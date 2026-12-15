@@ -607,8 +607,9 @@
 }
 
 .album-inspector__head {
+  flex: none;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
   padding-bottom: 10px;
@@ -642,10 +643,15 @@
 
 .album-inspector__name-wrap {
   display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.album-inspector__title-line {
+  display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 10px;
-  min-width: 0;
+  gap: 4px 8px;
 }
 .album-inspector__name {
   margin: 0;
@@ -659,6 +665,21 @@
   color: var(--arc-dim);
   font-size: 12px;
   font-weight: 600;
+}
+.album-inspector__meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  color: var(--arc-dim);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.album-inspector__subjob-tag {
+  color: var(--arc-ink);
+  cursor: help;
+  border-bottom: 1px dashed color-mix(in srgb, var(--arc-dim) 55%, transparent);
 }
 
 .album-inspector__split {
@@ -678,7 +699,7 @@
 .album-inspector__right {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0;
   min-width: 0;
   min-height: 0;
 }
@@ -707,91 +728,199 @@
   flex: none;
 }
 
-.album-inspector__stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.album-inspector__stats.is-meta {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.album-inspector__stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 6px 6px;
-  border-radius: 10px;
-  background: rgb(6 8 14 / 0.36);
-  border: 1px solid rgb(255 255 255 / 0.08);
-}
-:root.light.flat-ui .album-inspector__stat {
-  background: rgb(255 255 255 / 0.65);
-  border-color: rgb(15 23 42 / 0.09);
-}
-.album-inspector__stat > span {
-  color: var(--arc-dim);
-  font-size: 11px;
-}
-.album-inspector__stat > b {
-  color: var(--arc-ink);
-  font-size: 13.5px;
-  font-weight: 800;
-}
-
 .album-inspector__body {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
-  gap: 8px;
+  gap: 0;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding-right: 2px;
 }
 
-.album-inspector__skills {
+.album-inspector__sect {
+  box-sizing: border-box;
+  padding: 12px 10px;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--bk-line) 55%, transparent);
+  border-radius: 0;
+  background: none;
+}
+.album-inspector__sect:last-child {
+  border-bottom: 0;
+}
+.album-inspector__sect.card-inspect__tone--amber {
+  background: linear-gradient(180deg, rgb(245 158 11 / 0.055), rgb(245 158 11 / 0.014) 55%, transparent);
+}
+.album-inspector__sect.card-inspect__tone--cool {
+  background: linear-gradient(180deg, rgb(71 85 129 / 0.14), rgb(71 85 129 / 0.05));
+}
+:root.light.flat-ui .album-inspector__sect.card-inspect__tone--amber {
+  background: linear-gradient(180deg, rgb(245 158 11 / 0.1), rgb(245 158 11 / 0.025) 55%, transparent);
+}
+:root.light.flat-ui .album-inspector__sect.card-inspect__tone--cool {
+  background: linear-gradient(180deg, rgb(51 65 140 / 0.07), rgb(51 65 140 / 0.025));
+}
+
+/* ①-b 核心战力快照 */
+.album-inspector__snapshot {
   display: flex;
   flex-direction: column;
+  gap: 10px;
+}
+.album-inspector__snap-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.album-inspector__bp {
+  cursor: help;
+}
+.album-inspector__bp i {
+  font-size: 13px;
+}
+.album-inspector__bp b {
+  font-size: 26px;
+}
+.album-inspector__con {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 96px;
+  cursor: help;
+}
+.album-inspector__con-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--arc-dim);
+}
+.album-inspector__con-row > b {
+  color: var(--arc-ink);
+  font-weight: 800;
+}
+.album-inspector__con-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.1);
+  overflow: hidden;
+}
+:root.light.flat-ui .album-inspector__con-track {
+  background: rgb(15 23 42 / 0.1);
+}
+.album-inspector__con-track > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+}
+.album-inspector__bars .card-stats-bars__list {
   gap: 7px;
 }
-.album-inspector__skill,
-.album-inspector__trait,
+.album-inspector__bars .card-stats-bars__row {
+  grid-template-columns: 62px minmax(0, 1fr) 68px;
+  gap: 8px;
+}
+
+/* ④ 等级与经验进度 */
+.album-inspector__level {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.album-inspector__lv-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+.album-inspector__lv-title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.album-inspector__lv-title > h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--arc-ink);
+}
+.album-inspector__lv-badge {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--arc-ink);
+}
+.album-inspector__pool {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--arc-dim);
+}
+.album-inspector__exp-block {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.album-inspector__exp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--arc-ink);
+}
+.album-inspector__muted {
+  color: var(--arc-dim);
+}
+.album-inspector__level .card-inspect__exp-track {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.1);
+  overflow: hidden;
+}
+:root.light.flat-ui .album-inspector__level .card-inspect__exp-track {
+  background: rgb(15 23 42 / 0.1);
+}
+.album-inspector__level .card-inspect__exp-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #38bdf8, #a855f7);
+  transition: width 240ms ease;
+}
+.album-inspector__cost-hints {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: var(--arc-dim);
+}
+.album-inspector__cost-hints .is-short {
+  color: #f87171;
+  font-weight: 600;
+}
+:root.light.flat-ui .album-inspector__cost-hints .is-short {
+  color: #be123c;
+}
+
 .album-inspector__archive {
   padding: 8px 10px;
   border-radius: 10px;
   background: rgb(6 8 14 / 0.34);
   border: 1px solid rgb(255 255 255 / 0.08);
 }
-:root.light.flat-ui .album-inspector__skill,
-:root.light.flat-ui .album-inspector__trait,
 :root.light.flat-ui .album-inspector__archive {
   background: rgb(255 255 255 / 0.62);
   border-color: rgb(15 23 42 / 0.08);
-}
-.album-inspector__trait-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.album-inspector__trait-head > b {
-  color: var(--arc-ink);
-  font-size: 12.5px;
-  font-weight: 700;
-}
-.album-inspector__trait-tag {
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--arc-good, #34d399) 16%, transparent);
-  color: var(--arc-good-text, #4ade80);
-  font-size: 10.5px;
-  font-weight: 700;
-}
-.album-inspector__trait-quip {
-  margin: 4px 0 0;
-  color: var(--arc-dim);
-  font-size: 11.5px;
-  font-style: italic;
 }
 .album-inspector__archive-grid {
   margin: 0;
@@ -913,46 +1042,13 @@
   color: var(--arc-dim);
   font-size: 11px;
 }
-.album-inspector__skill-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.album-inspector__skill-head > b {
-  color: var(--arc-ink);
-  font-size: 13px;
-  font-weight: 700;
-}
-.album-inspector__ap {
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--arc-osu) 16%, transparent);
-  color: var(--arc-osu-text);
-  font-size: 11px;
-  font-weight: 800;
-}
-.album-inspector__skill-desc {
-  margin: 5px 0 0;
-  color: var(--arc-dim);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
 .album-inspector__foot {
+  flex: none;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: auto;
   padding-top: 10px;
   border-top: 1px solid color-mix(in srgb, var(--bk-line) 55%, transparent);
-}
-.album-inspector__cost {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  color: var(--arc-dim);
 }
 .album-inspector__ok {
   margin: 0;
@@ -1211,7 +1307,7 @@
 /* ---------- 窄屏：右侧栏放下方或自然堆叠 ---------- */
 @media (max-width: 899px) {
   .arc-page.album-page {
-    padding-bottom: 14px;
+    padding-bottom: var(--arc-dock-safe);
   }
   /* 列表不能撑高测量视口，否则每次追加都会再次触发下一页。 */
   .album-body {
@@ -1387,8 +1483,18 @@
   display: flex;
   gap: 8px;
 }
+.album-inspector__level-primary-tip {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.album-inspector__btn-tip {
+  display: flex;
+  width: 100%;
+}
+.album-inspector__btn-tip > .arc-btn--primary,
 .album-inspector__level-btns > .arc-btn--primary {
   flex: 1 1 auto;
+  width: 100%;
 }
 .album-context-menu {
   position: fixed;

@@ -75,7 +75,7 @@ import { FlatSelect } from "@/flat/ui/FlatSelect"
 import { useResource } from "@/flat/ui/useResource"
 import { useLocale, type Locale } from "@/i18n/locale"
 import { useT, type MessageKey } from "@/i18n/messages"
-import { jobName, shardName, type Translate } from "@/i18n/labels"
+import { shardName, type Translate } from "@/i18n/labels"
 import { rarityName } from "@/i18n/rarity"
 import { skillName } from "@/i18n/skills"
 import { emitTutorialEvent } from "@/tutorial/events"
@@ -99,10 +99,10 @@ import {
   refundExpOf,
 } from "@choke/shared/progression"
 import { TRAITS } from "@choke/shared/content"
-import { describeSkill } from "@choke/shared/skill-check"
 import { skillById } from "@choke/shared/skills"
 import { isTraitId } from "@choke/shared/traits"
 import { AlbumFacetMenus } from "./AlbumFacetMenus"
+import { AlbumInspectorRight } from "./AlbumInspectorRight"
 import { CardPageTabs, CardSearch, useCardSearch } from "./CardPages"
 import { formatHistoryEntry } from "./history-label"
 import { InteractiveCardStage } from "./InteractiveCardStage"
@@ -2500,204 +2500,27 @@ export function AlbumPage() {
                   </div>
                 </div>
 
-                <div className="album-inspector__right">
-                  <div className="album-inspector__head">
-                    <div className="album-inspector__name-wrap">
-                      <h2 className="album-inspector__name">
-                        {inspectorCard.name}
-                      </h2>
-                      {(inspectorCard.stackCount ?? 1) > 1 && (
-                        <span className="album-inspector__sub">
-                          同款 ×{inspectorCard.stackCount}
-                        </span>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      className="arc-btn arc-btn--ghost arc-btn--sm"
-                      aria-label={t("common.close")}
-                      onClick={() => {
-                        setFocused(null)
-                        setUpgradeNotice(null)
-                      }}
-                    >
-                      <LuX aria-hidden />
-                    </button>
-                  </div>
-
-                  <div className="album-inspector__stats is-meta">
-                    <div className="album-inspector__stat">
-                      <span>品质</span>
-                      <b>{rarityName(inspectorCard.rarity, locale)}</b>
-                    </div>
-                    <div className="album-inspector__stat">
-                      <span>职业</span>
-                      <b>{jobName(inspectorCard.job, t)}</b>
-                    </div>
-                  </div>
-
-                  <div className="album-inspector__stats bk-num">
-                    <div className="album-inspector__stat">
-                      <span>Lv.</span>
-                      <b>
-                        {inspectorCard.level} / {focusedCap}
-                      </b>
-                    </div>
-                    <div className="album-inspector__stat">
-                      <span>BP</span>
-                      <b>
-                        {battlePower(cachedToFace(inspectorCard)).toLocaleString(
-                          "en-US"
-                        )}
-                      </b>
-                    </div>
-                    <div className="album-inspector__stat">
-                      <span>命座</span>
-                      <b>
-                        {inspectorCard.constellation} / {focusedConCap}
-                      </b>
-                    </div>
-                  </div>
-
-                  <div className="album-inspector__body">
-                    <div className="album-inspector__skills">
-                      {inspectorCard.skillRefs.map((ref, idx) => {
-                        const def = skillById(ref.skillId)
-                        const name = def
-                          ? skillName(def.name, locale)
-                          : ref.skillId
-                        const desc = def ? describeSkill(def) : ""
-                        return (
-                          <div
-                            key={`${ref.skillId}-${idx}`}
-                            className="album-inspector__skill"
-                          >
-                            <div className="album-inspector__skill-head">
-                              <b>{name}</b>
-                              {def && (
-                                <span className="album-inspector__ap bk-num">
-                                  {def.ap} AP
-                                </span>
-                              )}
-                            </div>
-                            {desc && (
-                              <p className="album-inspector__skill-desc">{desc}</p>
-                            )}
-                          </div>
-                        )
-                      })}
-                    </div>
-
-                    {isTraitId(inspectorCard.trait) && (
-                      <div className="album-inspector__trait">
-                        <div className="album-inspector__trait-head">
-                          <b>特质 · {TRAITS[inspectorCard.trait].name}</b>
-                          {inspectorCard.traitVerified && (
-                            <span className="album-inspector__trait-tag">
-                              本人认领
-                            </span>
-                          )}
-                        </div>
-                        <p className="album-inspector__skill-desc">
-                          {TRAITS[inspectorCard.trait].effect}
-                        </p>
-                        <p className="album-inspector__trait-quip">
-                          「{TRAITS[inspectorCard.trait].quip}」
-                        </p>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="album-inspector__foot">
-                    {!focusedMax && (
-                      <div className="album-inspector__cost bk-num">
-                        <span>
-                          EXP {userExpPool.toLocaleString("en-US")} /{" "}
-                          {focusedNeedExp.toLocaleString("en-US")}
-                        </span>
-                        {focusedBtCoins > 0 && (
-                          <span>
-                            金币 {focusedBtCoins.toLocaleString("en-US")}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    {upgradeNotice && (
-                      <p
-                        className={
-                          upgradeNotice.error
-                            ? "album-batch__alert"
-                            : "album-inspector__ok"
-                        }
-                        role="status"
-                      >
-                        {upgradeNotice.text}
-                      </p>
-                    )}
-                    <div className="album-inspector__btns">
-                      {inspectorCard.uuid ? (
-                        <a
-                          className="arc-btn arc-btn--sm"
-                          href={`/cards/${inspectorCard.uuid}`}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          <LuSparkles aria-hidden />
-                          完整详情 / 养成
-                        </a>
-                      ) : (
-                        <button
-                          type="button"
-                          className="arc-btn arc-btn--sm"
-                          disabled
-                        >
-                          <LuSparkles aria-hidden />
-                          完整详情 / 养成
-                        </button>
-                      )}
-                      {listingMode && !focusedHero && (
-                        <button
-                          type="button"
-                          className="arc-btn arc-btn--sm"
-                          onClick={() => setListModal(inspectorCard)}
-                        >
-                          <LuTag aria-hidden />
-                          上架市场
-                        </button>
-                      )}
-                    </div>
-                    <div className="album-inspector__level-btns">
-                      <button
-                        type="button"
-                        className="arc-btn arc-btn--primary"
-                        disabled={upgrading || !canUpgradeNow}
-                        onClick={() =>
-                          void handleQuickLevelUp(inspectorCard, 1)
-                        }
-                      >
-                        {upgrading
-                          ? "升级中…"
-                          : focusedMax
-                            ? "已达等级上限"
-                            : focusedBtCoins > 0
-                              ? "突破并升级"
-                              : "升级 +1"}
-                      </button>
-                      {!focusedMax && (
-                        <button
-                          type="button"
-                          className="arc-btn"
-                          disabled={upgrading || !canUpgradeNow}
-                          onClick={() =>
-                            void handleQuickLevelUp(inspectorCard, 5)
-                          }
-                        >
-                          连升 +5
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
+                <AlbumInspectorRight
+                  card={inspectorCard}
+                  face={cachedToFace(inspectorCard)}
+                  isHero={focusedHero}
+                  levelCap={focusedCap}
+                  conCap={focusedConCap}
+                  userExpPool={userExpPool}
+                  userCoins={userCoins}
+                  upgrading={upgrading}
+                  canUpgradeNow={canUpgradeNow}
+                  upgradeNotice={upgradeNotice}
+                  listingMode={listingMode}
+                  onClose={() => {
+                    setFocused(null)
+                    setUpgradeNotice(null)
+                  }}
+                  onOpenListModal={() => setListModal(inspectorCard)}
+                  onQuickLevelUp={(count) =>
+                    void handleQuickLevelUp(inspectorCard, count)
+                  }
+                />
               </div>
             </div>
           ) : null}
