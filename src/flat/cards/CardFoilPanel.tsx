@@ -95,7 +95,7 @@ export function CardFoilPanel({
   const working = busy === "foil" || busy === "reroll"
 
   return (
-    <section className="card-inspect__panel">
+    <section className="card-inspect__flat card-inspect__tone--tint">
       <div className="card-inspect__panel-head">
         <div className="card-inspect__foil-head">
           <h3>

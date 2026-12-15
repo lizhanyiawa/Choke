@@ -1,0 +1,305 @@
+/* =========================================================
+   原生特质 / 技能配置：无外框平铺，版式对齐上方「命座突破」等模块。
+   主体排版用 Tailwind 工具类；这里只放工具类表达不了的部分：
+   按元素动态变色的技能图标与行内微光、微徽标、语义色数值，
+   以及浅色主题下的文字与分割线覆盖。
+   每个技能行通过内联变量 --sk-c 带入自己的元素色。
+   ========================================================= */
+
+/* 全局语义色：深色主题取亮一档，浅色主题取深一档 */
+.card-sk {
+  --sk-hp: #6ccf8a;
+  --sk-atk: #f2796b;
+  --sk-def: #9bb8cb;
+  --sk-int: #b88cf2;
+  --sk-boost: #f5c542;
+}
+:root.light.flat-ui .card-sk {
+  --sk-hp: #15803d;
+  --sk-atk: #b91c1c;
+  --sk-def: #3f6076;
+  --sk-int: #6d28d9;
+  --sk-boost: #a16207;
+}
+
+.card-sk__t {
+  font-weight: 700;
+  color: var(--ci-heading, #fff);
+}
+.card-sk__t--hp {
+  color: var(--sk-hp);
+}
+.card-sk__t--atk {
+  color: var(--sk-atk);
+}
+.card-sk__t--def {
+  color: var(--sk-def);
+}
+.card-sk__t--int {
+  color: var(--sk-int);
+}
+.card-sk__t--boost {
+  color: var(--sk-boost);
+}
+.card-sk__dot {
+  opacity: 0.45;
+}
+
+/* ---------- 技能行：左侧淡淡的元素色氛围，悬停时更亮 ---------- */
+.card-sk__list {
+  margin-inline: -12px;
+}
+.card-inspect__wb-collapse .card-sk__list {
+  margin-inline: 0;
+}
+.card-inspect__wb-collapse .card-sk__row {
+  padding-inline: 0;
+}
+.card-sk__pool-list {
+  max-height: 440px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.card-sk__row {
+  --sk-c: #8a9099;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--sk-c) 7%, transparent), transparent 70%);
+  transition: background-color 300ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+.card-sk__row:hover {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--sk-c) 14%, transparent), transparent 80%);
+}
+
+/* ---------- 技能图标：36×36，底块与图标色都取技能元素色 ---------- */
+.card-sk__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  outline: none;
+  color: color-mix(in srgb, var(--sk-c) 78%, #fff);
+  background: radial-gradient(
+    circle at 30% 25%,
+    color-mix(in srgb, var(--sk-c) 30%, transparent),
+    color-mix(in srgb, var(--sk-c) 8%, transparent) 75%
+  );
+}
+.card-sk__icon svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+/* 主动：外圈微光；被动：细描边，和主动一眼区分 */
+.card-sk__icon.is-active {
+  box-shadow: 0 0 14px color-mix(in srgb, var(--sk-c) 22%, transparent);
+}
+.card-sk__icon.is-passive {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sk-c) 45%, transparent);
+}
+.card-sk__icon:focus-visible {
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.35);
+}
+
+/* ---------- 微徽标：AP / 被动 / 元素 / 关联属性 / 费用与稀有度 ---------- */
+.card-sk__chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.card-sk__chip.is-active,
+.card-sk__chip.is-passive,
+.card-sk__chip.is-element {
+  background: color-mix(in srgb, var(--sk-c) 16%, transparent);
+  color: color-mix(in srgb, var(--sk-c) 70%, #fff);
+}
+.card-sk__chip.is-passive {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sk-c) 45%, transparent);
+}
+.card-sk__chip.is-stat {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px currentColor;
+  font-size: 12px;
+}
+.card-sk__chip.is-flag {
+  background: rgb(255 255 255 / 0.08);
+  color: rgb(255 255 255 / 0.7);
+}
+
+.card-sk__btn:focus-visible {
+  outline: 2px solid rgb(255 255 255 / 0.4);
+  outline-offset: 2px;
+}
+
+/* ---------- 「可洗出技能池 ▾」：样式对齐「22 种工艺图鉴 ▾」 ---------- */
+.card-sk__pool-toggle {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  gap: 5px;
+  background: transparent;
+  color: var(--arc-dim, var(--bk-muted, #9aa3b2));
+  box-shadow: inset 0 0 0 1px var(--ci-line);
+}
+.card-sk__pool-toggle:hover,
+.card-sk__pool-toggle.is-open {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  color: var(--arc-ink, var(--bk-ink));
+}
+
+/* ---------- 原生特质：战力评估标签 ---------- */
+.card-sk__bonus {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  color: #fcd34d;
+  background: rgb(245 158 11 / 0.16);
+  cursor: help;
+}
+.card-sk__bonus:focus-visible {
+  outline: 2px solid rgb(255 255 255 / 0.4);
+}
+
+/* ---------- 原生特质：本人认领徽标 / 技能槽位角标 ---------- */
+.card-sk__verified,
+.card-sk__slots {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: help;
+}
+.card-sk__verified {
+  color: #86efac;
+  background: rgb(74 222 128 / 0.12);
+}
+.card-sk__slots {
+  color: rgb(255 255 255 / 0.6);
+  background: rgb(255 255 255 / 0.07);
+}
+.card-sk__verified:focus-visible,
+.card-sk__slots:focus-visible {
+  outline: 2px solid rgb(255 255 255 / 0.4);
+}
+
+/* ---------- 浅色主题 ---------- */
+:root.light.flat-ui .card-sk .card-sk__verified {
+  color: #15803d;
+  background: rgb(22 163 74 / 0.12);
+}
+:root.light.flat-ui .card-sk .card-sk__slots {
+  color: #475569;
+  background: rgb(15 23 42 / 0.07);
+}
+:root.light.flat-ui .card-sk .card-sk__sep {
+  border-color: var(--ci-line, rgb(15 23 42 / 0.1));
+}
+:root.light.flat-ui .card-sk .divide-y > :not(:last-child) {
+  border-color: rgb(15 23 42 / 0.07);
+}
+:root.light.flat-ui .card-sk .card-sk__strong {
+  color: #0f172a;
+}
+:root.light.flat-ui .card-sk .card-sk__body {
+  color: #1e293b;
+}
+:root.light.flat-ui .card-sk .card-sk__sub {
+  color: #475569;
+}
+:root.light.flat-ui .card-sk .card-sk__quip {
+  color: #475569;
+}
+:root.light.flat-ui .card-sk .card-sk__dim {
+  color: #64748b;
+}
+:root.light.flat-ui .card-sk .card-sk__mark {
+  color: #b45309;
+}
+:root.light.flat-ui .card-sk .card-sk__shard {
+  color: #6d28d9;
+}
+:root.light.flat-ui .card-sk .card-sk__coin {
+  color: #b45309;
+}
+:root.light.flat-ui .card-sk .card-sk__short {
+  color: #be123c;
+}
+:root.light.flat-ui .card-sk .card-sk__t {
+  color: #0f172a;
+}
+:root.light.flat-ui .card-sk .card-sk__t--hp {
+  color: var(--sk-hp);
+}
+:root.light.flat-ui .card-sk .card-sk__t--atk {
+  color: var(--sk-atk);
+}
+:root.light.flat-ui .card-sk .card-sk__t--def {
+  color: var(--sk-def);
+}
+:root.light.flat-ui .card-sk .card-sk__t--int {
+  color: var(--sk-int);
+}
+:root.light.flat-ui .card-sk .card-sk__t--boost {
+  color: var(--sk-boost);
+}
+:root.light.flat-ui .card-sk__icon {
+  color: color-mix(in srgb, var(--sk-c) 85%, #000);
+  background: radial-gradient(
+    circle at 30% 25%,
+    color-mix(in srgb, var(--sk-c) 26%, transparent),
+    color-mix(in srgb, var(--sk-c) 7%, transparent) 75%
+  );
+}
+:root.light.flat-ui .card-sk__icon.is-active {
+  box-shadow: none;
+}
+:root.light.flat-ui .card-sk__chip.is-active,
+:root.light.flat-ui .card-sk__chip.is-passive,
+:root.light.flat-ui .card-sk__chip.is-element {
+  color: color-mix(in srgb, var(--sk-c) 80%, #000);
+}
+:root.light.flat-ui .card-sk__chip.is-flag {
+  background: rgb(15 23 42 / 0.07);
+  color: #475569;
+}
+:root.light.flat-ui .card-sk__bonus {
+  color: #92400e;
+  background: rgb(217 119 6 / 0.14);
+}
+:root.light.flat-ui .card-sk__row {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--sk-c) 9%, transparent), transparent 70%);
+}
+:root.light.flat-ui .card-sk__row:hover {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--sk-c) 16%, transparent), transparent 80%);
+}
+:root.light.flat-ui .card-sk .card-sk__btn {
+  border-color: rgb(15 23 42 / 0.18);
+  background: rgb(15 23 42 / 0.04);
+  color: #1e293b;
+}
+:root.light.flat-ui .card-sk .card-sk__btn:not([aria-disabled="true"]):not(:disabled):hover {
+  background: rgb(15 23 42 / 0.09);
+}
+:root.light.flat-ui .card-sk .card-sk__btn.is-primary {
+  border-color: rgb(15 23 42 / 0.3);
+  background: rgb(15 23 42 / 0.08);
+  color: #0f172a;
+}

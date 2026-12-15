@@ -15,14 +15,11 @@ import {
 } from "react-icons/lu"
 
 import {
-  ELEMENT_COLOR,
-  ELEMENT_LABEL,
   JOB_COLOR,
   JOB_LABEL,
   formatNo,
   serialTierClass,
 } from "@/card/data"
-import { ElementGlyph } from "@/card/CardFace"
 import { RARITY_COLOR } from "@/desk/lib/rarity"
 import { holoEffectText, type HoloEffect } from "@/card/holo/effects"
 import {
@@ -32,8 +29,13 @@ import {
 } from "@/card/economy"
 import { CardStatsBars } from "@/desk/panels/cards/CardStatsBars"
 import { showAchievementToast } from "@/components/achievement-toast/store"
+import { HoverTip } from "@/components/HoverTip"
+import { CardConstellationPanel } from "./CardConstellationPanel"
 import { CardFoilPanel } from "./CardFoilPanel"
 import { CardLevelPanel } from "./CardLevelPanel"
+import { CardSkillsPanel } from "./CardSkillsPanel"
+import { CardTraitPanel } from "./CardTraitPanel"
+import { FoldMore } from "./Collapse"
 import { InteractiveCardStage } from "./InteractiveCardStage"
 import {
   ascendCard,
@@ -69,16 +71,14 @@ import { FLAT_ROUTES, matchCardUuid, navigate, useRoutePath } from "@/flat/route
 import { FlatDialog } from "@/flat/ui/FlatDialog"
 import { getLocale } from "@/i18n/locale"
 import { rarityName } from "@/i18n/rarity"
-import { TRAITS } from "@choke/shared/content"
-import { CONSTELLATION_BONUS } from "@choke/shared/config"
 import {
   defaultListingPrice,
   marketListingFees,
   marketTradeTax,
   npcRecycleValue,
 } from "@choke/shared/economy"
-import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import { SHARDS_PER_DISMANTLE, shardItemId } from "@choke/shared/items"
+import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import {
   MOD_SLOT_COUNT,
   SUB_STATS,
@@ -89,18 +89,7 @@ import {
   subStatTotals,
 } from "@choke/shared/mod-chips/rules"
 import type { ModChipListingView, ModChipView } from "@choke/shared/mod-chips/view"
-import {
-  constellationCap,
-  isHeroCardId,
-  refundExpOf,
-} from "@choke/shared/progression"
-import {
-  RESONANCE_ATTRIBUTES,
-  RESONANCE_ATTR_CAP,
-  RESONANCE_TOTAL_CAP,
-} from "@choke/shared/resonance"
-import { describeSkill } from "@choke/shared/skill-check"
-import { skillById } from "@choke/shared/skills"
+import { isHeroCardId, constellationCap, refundExpOf } from "@choke/shared/progression"
 import {
   SUB_JOBS,
   defaultSubJobFor,
@@ -109,7 +98,6 @@ import {
   subJobsFor,
   type SubJob,
 } from "@choke/shared/sub-jobs"
-import { isTraitId } from "@choke/shared/traits"
 
 import { formatHistoryEntry } from "./history-label"
 
@@ -135,13 +123,6 @@ const MOD_NAME: Record<string, string> = {
   NF: "兜底",
   SD: "赌狗",
   FL: "聚光",
-}
-
-const RESONANCE_LABEL: Record<string, string> = {
-  ATK: "攻击",
-  DEF: "防御",
-  SPD: "速度",
-  CRIT: "暴击",
 }
 
 function chipLabel(chip: ModChipView): string {
@@ -386,13 +367,14 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
     isOverflowRecycle
   )
   const cardTypeLabel = isHero ? "神秘卡包" : card.cardType === "mirror" ? "镜像卡池" : "公共卡池"
-  const starRatePct = Math.round(CONSTELLATION_BONUS[card.rarity] * 100)
 
   const shardId = shardItemId(card.rarity)
   const shardOwned = wallet?.items[shardId] ?? 0
   const shardAscendCost = CONSTELLATION_SHARD_COST[card.rarity]
   const sameCardFuel = fuel.filter((f) => f.id === card.id)
-  const usedMirrorIds = new Set(data.resonance?.records.map((r) => r.sourceCardId) ?? [])
+  // 洗技能吃的碎片：本体卡按棱彩算，与服务端 reroll-skill 一致
+  const rerollShardLabel =
+    isHero || card.rarity === "Prismatic" ? "七彩碎片" : `${rarityName(card.rarity, getLocale())}碎片`
 
   const listPrice = listPriceInput ?? String(defaultListingPrice(card.rarity))
   const parsedPrice = Number.parseInt(listPrice, 10)
@@ -664,34 +646,42 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
 
               {isOwner && (
                 <>
-                  <button
-                    type="button"
-                    className="arc-btn arc-btn--sm card-inspect__btn--dispose"
-                    title={
+                  <HoverTip
+                    block
+                    tip={
                       isHero
                         ? "本体卡不可分解"
                         : `分解可得 ${SHARDS_PER_DISMANTLE} 碎片${refundExp > 0 ? ` + ${refundExp.toLocaleString("en-US")} 经验` : ""}${card.foil ? ` + ${essenceOf(card.rarity, true)} 精华` : ""}`
                     }
-                    disabled={isHero || busy !== null || card.listed || card.locked || card.isProtected}
-                    onClick={() => setConfirmKind("dismantle")}
                   >
-                    <LuTrash2 aria-hidden />
-                    分解
-                  </button>
-                  <button
-                    type="button"
-                    className="arc-btn arc-btn--sm card-inspect__btn--dispose"
-                    title={
+                    <button
+                      type="button"
+                      className="arc-btn arc-btn--sm card-inspect__btn--dispose"
+                      disabled={isHero || busy !== null || card.listed || card.locked || card.isProtected}
+                      onClick={() => setConfirmKind("dismantle")}
+                    >
+                      <LuTrash2 aria-hidden />
+                      分解
+                    </button>
+                  </HoverTip>
+                  <HoverTip
+                    block
+                    tip={
                       isHero
                         ? "本体卡不可回收"
                         : `回收可得 ${recycleCoins} 金币${recycleQuota ? (recycleQuota.remaining > 0 ? `（全价剩 ${recycleQuota.remaining}/${recycleQuota.dailyLimit}）` : "（超出全价按 25% 折价）") : ""}`
                     }
-                    disabled={isHero || busy !== null || card.listed || card.locked || card.isProtected}
-                    onClick={() => setConfirmKind("recycle")}
                   >
-                    <LuRecycle aria-hidden />
-                    回收
-                  </button>
+                    <button
+                      type="button"
+                      className="arc-btn arc-btn--sm card-inspect__btn--dispose"
+                      disabled={isHero || busy !== null || card.listed || card.locked || card.isProtected}
+                      onClick={() => setConfirmKind("recycle")}
+                    >
+                      <LuRecycle aria-hidden />
+                      回收
+                    </button>
+                  </HoverTip>
                 </>
               )}
               {card.profileUrl && (
@@ -780,7 +770,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
             )}
           </div>
 
-          <section className="card-inspect__panel card-inspect__archive">
+          <section className="card-inspect__flat card-inspect__archive">
             <h3>卡片档案</h3>
             <dl className="card-inspect__kv">
               <div>
@@ -841,22 +831,23 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
               <div>
                 <dt>UUID</dt>
                 <dd>
-                  <button
-                    type="button"
-                    className={`card-inspect__uuid-btn${copiedUuid ? " is-copied" : ""}`}
-                    title={`点击复制完整 UUID：${fullUuid}`}
-                    onClick={copyUuid}
-                  >
-                    <span>{copiedUuid ? "已复制" : "复制"}</span>
-                    {copiedUuid ? <LuCheck aria-hidden /> : <LuCopy aria-hidden />}
-                  </button>
+                  <HoverTip tip={`点击复制完整 UUID：${fullUuid}`} align="end">
+                    <button
+                      type="button"
+                      className={`card-inspect__uuid-btn${copiedUuid ? " is-copied" : ""}`}
+                      onClick={copyUuid}
+                    >
+                      <span>{copiedUuid ? "已复制" : "复制"}</span>
+                      {copiedUuid ? <LuCheck aria-hidden /> : <LuCopy aria-hidden />}
+                    </button>
+                  </HoverTip>
                 </dd>
               </div>
             </dl>
           </section>
         </aside>
 
-        {/* 中栏：战力属性 + 养成 + 原生特质 + 技能配置 + MOD 芯片 */}
+        {/* 中栏顺序：战斗属性 → 子职业流派 → 等级提升 → 命座突破 → 原生特质 → 技能配置 → MOD 芯片（总开关关闭时不渲染） → 闪卡与全息 */}
         <section className="card-inspect__middle" aria-label="卡牌属性、养成与技能配置">
           <CardStatsBars
             face={face}
@@ -865,7 +856,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
             showBp
           />
 
-          <section className="card-inspect__panel">
+          <section className="card-inspect__flat card-inspect__tone--tint">
             {(() => {
               const jobSubJobs = subJobsFor(card.job)
               const activeSubJob = isSubJobOf(card.subJob, card.job) ? card.subJob : defaultSubJobFor(card.job)
@@ -970,7 +961,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
             })()}
           </section>
 
-          {/* 养成：等级提升 / 独立闪卡与全息 / 命座突破 / 本体共鸣 */}
+          {/* 养成：等级提升 / 命座突破（含本体共鸣） */}
           <CardLevelPanel
             ownerId={ownerId}
             isOwner={isOwner}
@@ -985,297 +976,42 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
           />
           {errorOf("level")}
 
-          <CardFoilPanel
+          <CardConstellationPanel
             isOwner={isOwner}
+            isHero={isHero}
             card={card}
-            face={face}
-            essence={wallet?.essence ?? null}
+            conCap={conCap}
             busy={busy}
-            tradeLocked={Boolean(card.listed || data.listing)}
-            previewEffect={previewFoilEffect}
-            onPreviewChange={setPreviewFoilEffect}
-            onEnhance={(action) => void doEnhance(action)}
-            error={errorOf("foil")}
+            resonance={data.resonance}
+            mirrorCards={mirrorCards}
+            sameCardFuel={sameCardFuel}
+            shardOwned={shardOwned}
+            shardAscendCost={shardAscendCost}
+            confirmShard={confirmKind === "shard-ascend"}
+            onConfirmShard={(open) => setConfirmKind(open ? "shard-ascend" : null)}
+            onAscend={(opts) => void doAscend(opts)}
+            error={errorOf("constellation")}
           />
 
-          <section className="card-inspect__panel">
-            <div className="card-inspect__panel-head">
-              <h3>
-                命座突破
-                <span className="card-inspect__title-stat">
-                  {card.constellation} / {conCap}
-                </span>
-              </h3>
-              <span className="card-inspect__muted">
-                {isHero ? "吞噬镜像卡提升星级并触发本体共鸣" : `每颗星基础强度 +${starRatePct}%`}
-              </span>
-            </div>
+          <CardTraitPanel trait={face.trait} verified={face.traitVerified} />
 
-            {!isHero && (
-              <div className="card-inspect__ascend-row">
-                <div className="card-inspect__tiers">
-                  {Array.from({ length: conCap }, (_, i) => {
-                    const star = i + 1
-                    const active = card.constellation >= star
-                    return (
-                      <div key={star} className={`card-inspect__tier${active ? " is-on" : ""}`}>
-                        <span>★{star}</span>
-                        <b>+{starRatePct * star}%</b>
-                      </div>
-                    )
-                  })}
-                </div>
-
-                {isOwner && card.constellation < conCap && (
-                  <div className="card-inspect__ascend-actions">
-                    <button
-                      type="button"
-                      className="arc-btn arc-btn--sm arc-btn--primary"
-                      disabled={busy !== null || sameCardFuel.length === 0}
-                      onClick={() => void doAscend(sameCardFuel[0]?.userCardId)}
-                    >
-                      用同名卡升命座（可用 {sameCardFuel.length} 张）
-                    </button>
-                    <button
-                      type="button"
-                      className="arc-btn arc-btn--sm"
-                      disabled={busy !== null || shardOwned < shardAscendCost}
-                      onClick={() => setConfirmKind("shard-ascend")}
-                    >
-                      用 {shardAscendCost} 碎片升命座（持有 {shardOwned}）
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {isOwner && card.constellation < conCap && !isHero && confirmKind === "shard-ascend" && (
-              <div className="card-inspect__subblock">
-                {confirmKind === "shard-ascend" && (
-                  <div className="card-inspect__confirm">
-                    <span>
-                      确认消耗 {shardAscendCost} 个同品质碎片将命座提升至 {card.constellation + 1} / {conCap}？
-                    </span>
-                    <div className="card-inspect__btn-row">
-                      <button
-                        type="button"
-                        className="arc-btn arc-btn--sm arc-btn--primary"
-                        onClick={() => void doAscend({ useShards: true })}
-                      >
-                        确认
-                      </button>
-                      <button
-                        type="button"
-                        className="arc-btn arc-btn--sm"
-                        onClick={() => setConfirmKind(null)}
-                      >
-                        取消
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {isOwner && isHero && card.constellation < conCap && (
-              <div className="card-inspect__subblock">
-                <p className="card-inspect__muted">选择一张镜像卡吞噬升命座并获得共鸣：</p>
-                {mirrorCards.length === 0 ? (
-                  <p className="card-inspect__muted">暂无可用镜像卡。</p>
-                ) : (
-                  <div className="card-inspect__btn-row">
-                    {mirrorCards.slice(0, 12).map((m) => {
-                      const used = usedMirrorIds.has(m.id)
-                      return (
-                        <button
-                          key={m.userCardId}
-                          type="button"
-                          className="arc-btn arc-btn--sm"
-                          disabled={busy !== null || used || m.locked || m.listed}
-                          onClick={() => void doAscend(m.userCardId)}
-                        >
-                          {m.name} · Lv.{m.level}
-                          {used ? "（已共鸣）" : ""}
-                        </button>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
-            {errorOf("constellation")}
-          </section>
-
-          {isHero && data.resonance && (
-            <section className="card-inspect__panel">
-              <div className="card-inspect__panel-head">
-                <h3>本体吞噬共鸣</h3>
-                <span className="card-inspect__muted">
-                  已用槽位 {data.resonance.summary.totalSlots} / {RESONANCE_TOTAL_CAP}
-                </span>
-              </div>
-              <div className="card-inspect__res-grid">
-                {RESONANCE_ATTRIBUTES.map((attr) => {
-                  const count = data.resonance!.summary.countsByAttr[attr]
-                  const bpAdd = data.resonance!.summary.totalBpByAttr[attr]
-                  return (
-                    <div className="card-inspect__res-item" key={attr}>
-                      <span>{RESONANCE_LABEL[attr] ?? attr}</span>
-                      <b>+{(bpAdd / 100).toFixed(1)}%</b>
-                      <small>
-                        {count} / {RESONANCE_ATTR_CAP} 层
-                      </small>
-                    </div>
-                  )
-                })}
-              </div>
-              {data.resonance.records.length > 0 && (
-                <div className="card-inspect__res-records">
-                  {data.resonance.records.map((rec) => (
-                    <div className="card-inspect__res-row" key={rec.slot}>
-                      <span>槽位 #{rec.slot}</span>
-                      <b>{rec.sourceCardName ?? rec.sourceCardId}</b>
-                      <small>
-                        {RESONANCE_LABEL[rec.attribute] ?? rec.attribute} +{(rec.valueBp / 100).toFixed(1)}%
-                      </small>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-          )}
-
-          <section className="card-inspect__panel">
-            <div className="card-inspect__panel-head">
-              <h3>原生特质</h3>
-              {isTraitId(face.trait) && face.traitVerified && (
-                <span className="card-inspect__badge is-owner">本人认领</span>
-              )}
-            </div>
-            {isTraitId(face.trait) ? (
-              <>
-                <div className="card-inspect__trait-head">
-                  <b>{TRAITS[face.trait].name}</b>
-                </div>
-                <p className="card-inspect__trait-effect">{TRAITS[face.trait].effect}</p>
-                <p className="card-inspect__trait-quip">「{TRAITS[face.trait].quip}」</p>
-              </>
-            ) : (
-              <p className="card-inspect__muted">该卡暂无原生特质。</p>
-            )}
-          </section>
-
-          <section className="card-inspect__panel">
-            <div className="card-inspect__panel-head">
-              <h3>技能配置</h3>
-              {isOwner && rerollInfo ? (
-                <span className="card-inspect__muted">
-                  重洗消耗 {rerollInfo.cost.shards} {isHero ? "七彩" : ""}碎片 + {rerollInfo.cost.coins} 金币 · 保底{" "}
-                  {rerollInfo.skillRerollCount} / {rerollInfo.pityInterval - 1}
-                  {rerollInfo.selectReady ? "（可自选！）" : ""}
-                </span>
-              ) : (
-                <span className="card-inspect__muted">
-                  {face.skills.length} 个技能
-                </span>
-              )}
-            </div>
-            <div className="card-inspect__skills">
-              {face.skills.map((skill, idx) => {
-                const def = skillById(skill.id)
-                const desc = def ? describeSkill(def) : "技能数据暂缺"
-                return (
-                  <div
-                    className="card-inspect__skill"
-                    key={`${skill.id}-${idx}`}
-                    style={{ "--el-color": ELEMENT_COLOR[skill.element] } as React.CSSProperties}
-                  >
-                    <div className="card-inspect__skill-head">
-                      <span
-                        className="card-inspect__el"
-                        style={{ color: ELEMENT_COLOR[skill.element] }}
-                        title={ELEMENT_LABEL[skill.element]}
-                        aria-label={ELEMENT_LABEL[skill.element]}
-                      >
-                        <ElementGlyph element={skill.element} />
-                      </span>
-                      <b>{skill.name}</b>
-                      <span className="card-inspect__skill-tag">
-                        {skill.passive ? "被动 · 0 AP" : `${skill.ap} AP`}
-                      </span>
-                      {isOwner && rerollInfo && (
-                        <button
-                          type="button"
-                          className="arc-btn arc-btn--sm"
-                          disabled={busy !== null || rerollInfo.candidates.length === 0}
-                          onClick={() =>
-                            rerollInfo.selectReady
-                              ? setSelectingSlot(selectingSlot === idx ? null : idx)
-                              : void doRerollSkill(idx)
-                          }
-                        >
-                          {rerollInfo.selectReady ? "自选替换" : "重洗"}
-                        </button>
-                      )}
-                    </div>
-                    <p>{desc}</p>
-                  </div>
-                )
-              })}
-            </div>
-
-            {isOwner && rerollInfo && selectingSlot !== null && (
-              <div className="card-inspect__candidates">
-                <div className="card-inspect__panel-head">
-                  <b>为槽位 {selectingSlot + 1} 自选目标技能：</b>
-                  <button
-                    type="button"
-                    className="arc-btn arc-btn--sm"
-                    onClick={() => setSelectingSlot(null)}
-                  >
-                    收起
-                  </button>
-                </div>
-                <div className="card-inspect__skills">
-                  {rerollInfo.candidates.map((cand) => (
-                    <div
-                      className="card-inspect__skill"
-                      key={cand.id}
-                      style={{ "--el-color": ELEMENT_COLOR[cand.element] } as React.CSSProperties}
-                    >
-                      <div className="card-inspect__skill-head">
-                        <span
-                          className="card-inspect__el"
-                          style={{ color: ELEMENT_COLOR[cand.element] }}
-                          title={ELEMENT_LABEL[cand.element]}
-                          aria-label={ELEMENT_LABEL[cand.element]}
-                        >
-                          <ElementGlyph element={cand.element} />
-                        </span>
-                        <b>{cand.name}</b>
-                        <span className="card-inspect__skill-tag">
-                          {cand.passive ? "被动 · 0 AP" : `${cand.ap} AP`}
-                        </span>
-                        <button
-                          type="button"
-                          className="arc-btn arc-btn--sm arc-btn--primary"
-                          disabled={busy !== null}
-                          onClick={() => void doRerollSkill(selectingSlot, cand.id)}
-                        >
-                          选定
-                        </button>
-                      </div>
-                      <p>{cand.desc}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-            {errorOf("skill")}
-          </section>
+          <CardSkillsPanel
+            isOwner={isOwner}
+            job={card.job}
+            poolRarity={isHero ? "Prismatic" : card.rarity}
+            skills={face.skills}
+            shardLabel={rerollShardLabel}
+            rerollInfo={rerollInfo}
+            wallet={wallet}
+            busy={busy}
+            selectingSlot={selectingSlot}
+            onSelectingSlotChange={setSelectingSlot}
+            onReroll={(slot, skillId) => void doRerollSkill(slot, skillId)}
+            error={errorOf("skill")}
+          />
 
           {MOD_SYSTEM_ENABLED && (
-            <section className="card-inspect__panel">
+            <section className="card-inspect__flat">
               <div className="card-inspect__panel-head">
                 <h3>MOD 芯片插槽</h3>
                 <span className="card-inspect__muted">
@@ -1343,12 +1079,13 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
               )}
 
               {inactiveSynergyList.length > 0 && (
-                <details className="card-inspect__syn-more">
-                  <summary>
-                    {activeSynergyList.length > 0
+                <FoldMore
+                  label={
+                    activeSynergyList.length > 0
                       ? `未激活联合机制（${inactiveSynergyList.length} 个）`
-                      : `查看全部联合机制（${inactiveSynergyList.length} 个未激活）`}
-                  </summary>
+                      : `查看全部联合机制（${inactiveSynergyList.length} 个未激活）`
+                  }
+                >
                   <div className="card-inspect__synergies">
                     {inactiveSynergyList.map((syn) => (
                       <span key={syn.id} className="card-inspect__syn">
@@ -1356,16 +1093,30 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                       </span>
                     ))}
                   </div>
-                </details>
+                </FoldMore>
               )}
               {pickerSlot === null && errorOf("mod")}
             </section>
           )}
+
+          {/* 外观与工艺试穿区放最底部：左栏卡面吸顶跟随，试穿预览不受影响 */}
+          <CardFoilPanel
+            isOwner={isOwner}
+            card={card}
+            face={face}
+            essence={wallet?.essence ?? null}
+            busy={busy}
+            tradeLocked={Boolean(card.listed || data.listing)}
+            previewEffect={previewFoilEffect}
+            onPreviewChange={setPreviewFoilEffect}
+            onEnhance={(action) => void doEnhance(action)}
+            error={errorOf("foil")}
+          />
         </section>
 
         {/* 右栏：市场挂牌 + 卡片档案 + 全服流通与撕卡统计 + 流转历史 */}
         <main className="card-inspect__workbench">
-          <section className="card-inspect__panel">
+          <section className="card-inspect__flat">
             <h3>市场挂牌</h3>
                 {data.listing && (
                   <div className="card-inspect__market-banner">
@@ -1419,7 +1170,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
             {errorOf("market")}
           </section>
 
-          <section className="card-inspect__panel">
+          <section className="card-inspect__flat">
             <h3>全服流通与撕卡统计</h3>
             <dl className="card-inspect__kv">
               <div>
@@ -1455,7 +1206,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
             </dl>
           </section>
 
-          <section className="card-inspect__panel">
+          <section className="card-inspect__flat">
             <div className="card-inspect__panel-head">
               <h3>流转历史</h3>
               <span className="card-inspect__muted">
@@ -1572,8 +1323,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
           )}
 
           {marketChipsForSale.length > 0 && (
-            <details className="card-inspect__syn-more" style={{ marginTop: 10 }}>
-              <summary>芯片市场在售（{marketChipsForSale.length} 个）</summary>
+            <FoldMore label={`芯片市场在售（${marketChipsForSale.length} 个）`}>
               <div className="card-inspect__chip-picker-list">
                 {marketChipsForSale.map((listing) => (
                   <div key={listing.id} className="card-inspect__chip-picker-item">
@@ -1596,7 +1346,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                   </div>
                 ))}
               </div>
-            </details>
+            </FoldMore>
           )}
           {errorOf("mod")}
         </FlatDialog>

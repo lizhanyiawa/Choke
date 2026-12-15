@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { LuCheck, LuChevronDown, LuCircleHelp, LuLayers, LuSparkles } from "react-icons/lu"
 
 import { bpColor } from "@/card/data"
+import { HoverTip } from "@/components/HoverTip"
 import { RARITY_COLOR } from "@/desk/lib/rarity"
 import {
   allocateExpPool,
@@ -375,7 +376,7 @@ export function CardLevelPanel({
   const intDelta = nextBp.finalStats.int - curBp.finalStats.int
 
   return (
-    <section className="card-inspect__panel">
+    <section className="card-inspect__flat">
       <div className="card-inspect__panel-head">
         <h3>
           等级提升
@@ -755,10 +756,9 @@ export function CardLevelPanel({
                   const ivPct = (rollBp / 10).toFixed(1).replace(/\.0$/, "")
                   const rarityColor = RARITY_COLOR[f.rarity]
                   return (
+                    <HoverTip key={f.userCardId} block tip={f.name}>
                     <button
-                      key={f.userCardId}
                       type="button"
-                      title={f.name}
                       style={{ "--fodder-rarity": rarityColor } as CSSProperties}
                       className={`card-inspect__wb-fodder${selected ? " is-selected" : ""}`}
                       onClick={() =>
@@ -813,6 +813,7 @@ export function CardLevelPanel({
                         </span>
                       )}
                     </button>
+                    </HoverTip>
                   )
                 })}
                 {filteredFodders.length > fodderRenderLimit && (

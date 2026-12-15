@@ -20,7 +20,7 @@
   max-width: none;
   width: 100%;
   margin: 0;
-  padding: 16px 24px 72px;
+  padding: 16px 24px 112px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -35,7 +35,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-bottom: calc(var(--arc-dock-safe, 24px) + 72px);
+  padding-bottom: calc(var(--arc-dock-safe, 24px) + 96px);
 }
 
 /* ---------- 顶栏：左操作 / 中名片 / 右对称留空（去框通透） ---------- */
@@ -128,9 +128,10 @@
   color: rgb(212 87 74);
 }
 
-/* ---------- 三栏主体：栏间 24px；主模块是第一层卡片，模块间 20px ----------
-   边界最多两层：主模块外框（L1）+ 末端条目卡（碎片格、卡牌条目、流派卡等，L2）。
-   中间的功能分区一律用留白和极淡的顶部分隔线，不再套边框。 */
+/* ---------- 三栏主体：栏间 24px；中栏、右栏的模块无外框平铺 ----------
+   模块之间只留 py-6 的呼吸感和一条水平细分割线（--ci-divider，深浅主题各一套）；
+   边界最多一层：末端条目卡（碎片格、卡牌条目、流派卡等）。
+   右栏与中栏之间用一条贯穿上下的竖线分隔。 */
 .card-inspect__grid {
   display: grid;
   grid-template-columns: clamp(320px, 23vw, 440px) minmax(440px, 1fr) clamp(300px, 24vw, 420px);
@@ -149,24 +150,72 @@
   min-width: 0;
 }
 
-.card-inspect__panel,
+.card-inspect__middle,
+.card-inspect__workbench {
+  gap: 0;
+}
+
+.card-inspect__workbench {
+  align-self: stretch;
+  border-left: 1px solid var(--ci-divider);
+}
+
+.card-inspect__sect,
+.card-inspect__flat,
 .card-inspect .card-stats-bars {
   box-sizing: border-box;
-  padding: 20px;
-  border: 1px solid var(--ci-card-border);
-  border-radius: 16px;
-  background: var(--ci-card-bg);
+  padding: 24px 20px;
+  border: 0;
+  border-bottom: 1px solid var(--ci-divider);
+  border-radius: 0;
+  background: none;
   backdrop-filter: none;
   box-shadow: none;
 }
 
-.card-inspect__panel {
+.card-inspect__sect:last-child,
+.card-inspect__flat:last-child {
+  border-bottom: 0;
+}
+
+/* .card-inspect__flat = 平铺模块 + 16px 纵向节奏；.card-inspect__sect 只有留白与分割线，内部自行排版 */
+.card-inspect__flat {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.card-inspect__panel h3 {
+/* ---------- 通栏背景微区分：相邻模块交替，仍是无圆角、无边框的平铺 ----------
+   tint 极淡微透底；amber 是「原生特质」的暖琥珀氛围渐变；cool 是「技能配置」的冷调微深底。 */
+.card-inspect__sect.card-inspect__tone--tint,
+.card-inspect__flat.card-inspect__tone--tint {
+  background: rgb(255 255 255 / 0.02);
+}
+.card-inspect__sect.card-inspect__tone--amber {
+  background: linear-gradient(180deg, rgb(245 158 11 / 0.05), rgb(245 158 11 / 0.012) 55%, transparent);
+}
+.card-inspect__sect.card-inspect__tone--cool {
+  background: linear-gradient(180deg, rgb(71 85 129 / 0.16), rgb(71 85 129 / 0.07));
+}
+:root.light.flat-ui .card-inspect__sect.card-inspect__tone--tint,
+:root.light.flat-ui .card-inspect__flat.card-inspect__tone--tint {
+  background: rgb(15 23 42 / 0.03);
+}
+:root.light.flat-ui .card-inspect__sect.card-inspect__tone--amber {
+  background: linear-gradient(180deg, rgb(245 158 11 / 0.1), rgb(245 158 11 / 0.025) 55%, transparent);
+}
+:root.light.flat-ui .card-inspect__sect.card-inspect__tone--cool {
+  background: linear-gradient(180deg, rgb(51 65 140 / 0.07), rgb(51 65 140 / 0.03));
+}
+
+/* 左栏「卡片档案」：顶部细横线分隔，字段与上方按钮左右对齐（放在 .card-inspect__flat 之后以覆盖其内边距） */
+.card-inspect__archive.card-inspect__flat {
+  padding: 24px 0 0;
+  border-bottom: 0;
+  border-top: 1px solid var(--ci-divider);
+}
+
+.card-inspect__flat h3 {
   margin: 0;
   display: inline-flex;
   align-items: baseline;
@@ -292,7 +341,7 @@
 }
 
 /* ---------- 中栏：属性 + 养成 + 特质 + 只读技能 ---------- */
-/* 容器外观与 .card-inspect__panel 共用（见上），标题行与内容间距合计 16px */
+/* 容器外观与 .card-inspect__flat 共用（见上），标题行与内容间距合计 16px */
 .card-inspect .card-stats-bars__head {
   margin-bottom: 6px;
 }
@@ -315,76 +364,6 @@
   border-radius: 0;
   padding: 8px 0 0;
   font-size: 12px;
-}
-
-.card-inspect__trait-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.card-inspect__trait-effect,
-.card-inspect__trait-quip {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.55;
-}
-.card-inspect__trait-quip {
-  font-size: 12px;
-  color: var(--arc-dim, var(--bk-muted, #9aa3b2));
-}
-
-.card-inspect__skills {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.card-inspect__skill {
-  padding: 8px 0 10px 12px;
-  border-radius: 0;
-  background: none;
-  border: 0;
-  border-left: 3px solid var(--el-color, var(--ci-line-strong));
-  border-bottom: 1px solid var(--ci-line);
-}
-.card-inspect__skill:last-child {
-  border-bottom: 0;
-  padding-bottom: 2px;
-}
-.card-inspect__skill-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
-  font-size: 14px;
-}
-.card-inspect__el {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  background: color-mix(in srgb, currentColor 14%, transparent);
-  flex: none;
-}
-.card-inspect__el svg {
-  width: 16px;
-  height: 16px;
-  display: block;
-}
-.card-inspect__skill-tag {
-  margin-left: auto;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--arc-dim, var(--bk-muted, #9aa3b2));
-}
-.card-inspect__skill p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.55;
-  color: var(--arc-dim, var(--bk-muted, #9aa3b2));
 }
 
 /* ---------- 右栏：3 个方形芯片插槽 + 折叠联合词条 ---------- */
@@ -479,15 +458,25 @@
   background: rgb(5 150 105 / 0.1);
 }
 
-.card-inspect__syn-more summary {
+.card-inspect__syn-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   font-size: 12px;
   font-weight: 700;
   color: var(--arc-dim, var(--bk-muted, #9aa3b2));
   cursor: pointer;
   user-select: none;
 }
-.card-inspect__syn-more[open] .card-inspect__synergies {
-  margin-top: 8px;
+.card-inspect__syn-toggle:hover {
+  color: var(--ci-heading);
+}
+.card-inspect__syn-body {
+  padding-top: 8px;
 }
 
 .card-inspect__chip-picker-list {
@@ -740,56 +729,6 @@
   transition: width 240ms ease;
 }
 
-.card-inspect__ascend-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 16px;
-}
-.card-inspect__ascend-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  flex: 1 1 210px;
-  max-width: 280px;
-}
-.card-inspect__tiers {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.card-inspect__tier {
-  width: 68px;
-  height: 68px;
-  aspect-ratio: 1;
-  padding: 6px;
-  border-radius: 12px;
-  background: transparent;
-  border: 1px solid var(--ci-line);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  font-size: 14px;
-  opacity: 0.6;
-}
-.card-inspect__tier.is-on {
-  opacity: 1;
-  border-color: rgb(212 166 74 / 0.65);
-  background: rgb(212 166 74 / 0.12);
-}
-
-.card-inspect__subblock,
-.card-inspect__candidates {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 6px;
-}
-
 .card-inspect__confirm {
   display: flex;
   flex-wrap: wrap;
@@ -801,46 +740,6 @@
   background: rgb(212 87 74 / 0.14);
   border: 1px solid rgb(212 87 74 / 0.35);
   font-size: 16px;
-}
-
-.card-inspect__res-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-.card-inspect__res-item {
-  padding: 8px 10px;
-  border-radius: 0;
-  border-left: 2px solid var(--ci-line-strong);
-  background: transparent;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 16px;
-}
-.card-inspect__res-item b {
-  font-size: 18px;
-}
-.card-inspect__res-records {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-top: 6px;
-  border-top: 1px dashed var(--ci-line);
-}
-.card-inspect__res-row {
-  display: grid;
-  grid-template-columns: 70px 1fr auto;
-  align-items: center;
-  gap: 8px;
-  font-size: 16px;
-  padding: 5px 0;
-  border-radius: 0;
-  border-bottom: 1px solid var(--ci-line);
-  background: transparent;
-}
-.card-inspect__res-row:last-child {
-  border-bottom: 0;
 }
 
 .card-inspect__history {
@@ -933,6 +832,8 @@
   }
   .card-inspect__workbench {
     grid-column: 1 / -1;
+    border-left: 0;
+    border-top: 1px solid var(--ci-divider);
   }
 }
 
@@ -946,13 +847,6 @@
   .card-inspect__face-stage,
   .card-inspect__flip-btn {
     width: min(100%, 340px);
-  }
-  .card-inspect__res-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .card-inspect__tier {
-    width: 62px;
-    height: 62px;
   }
   .card-inspect__lv-split {
     grid-template-columns: minmax(0, 1fr);
@@ -1519,7 +1413,7 @@
 }
 
 .card-inspect__wb-chevron {
-  transition: transform 200ms ease-out;
+  transition: transform 300ms cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 .card-inspect__wb-chevron.is-up,
