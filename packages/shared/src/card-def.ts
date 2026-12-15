@@ -1,4 +1,5 @@
 import { HERO_ROLL_BP } from "./config"
+import { MOD_SYSTEM_ENABLED } from "./feature-flags"
 import { cardSkillsFromRefs } from "./skills"
 import { chipPowerBonus, subStatTotals, type ChipSnapshot } from "./mod-chips/rules"
 import type { ResonanceSummaryMap } from "./resonance"
@@ -62,7 +63,7 @@ export function faceFromDef(
     pulled?: number
   } = {},
 ): CardFaceData {
-  const chips = state.chips ?? []
+  const chips = MOD_SYSTEM_ENABLED ? (state.chips ?? []) : []
   return makeCard({
     id: def.id,
     name: def.name,

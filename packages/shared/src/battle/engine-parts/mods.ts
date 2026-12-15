@@ -1,4 +1,5 @@
 import type { Mod } from "../../types"
+import { MOD_SYSTEM_ENABLED } from "../../feature-flags"
 import type { ModEffects, SynergyId } from "../../mod-chips/rules"
 import type { BattleCard, BattleState } from "../types"
 
@@ -7,10 +8,12 @@ import { log } from "./core"
 type Equipped = { modFx?: ModEffects }
 
 export function hasMod(card: Equipped, mod: Mod): boolean {
+  if (!MOD_SYSTEM_ENABLED) return false
   return card.modFx?.kinds.includes(mod) ?? false
 }
 
 export function hasSynergy(card: Equipped, id: SynergyId): boolean {
+  if (!MOD_SYSTEM_ENABLED) return false
   return card.modFx?.synergies.includes(id) ?? false
 }
 

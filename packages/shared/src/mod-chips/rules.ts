@@ -1,3 +1,4 @@
+import { MOD_SYSTEM_ENABLED } from "../feature-flags"
 import type { Mod } from "../types"
 
 /**
@@ -184,22 +185,22 @@ export function subStatTotals(chips: readonly ChipSnapshot[]): Record<SubStat, n
 
 /** 芯片小词条折成战力加成（0.06 = +6%）：攻、智、防、血四项面板的平均；暴击、打断等由战力公式单独折算 */
 export function chipPowerBonus(chips: readonly ChipSnapshot[]): number {
-  if (chips.length === 0) return 0
+  if (!MOD_SYSTEM_ENABLED || chips.length === 0) return 0
   const totals = subStatTotals(chips)
   return Math.round(((totals.atk + totals.int + totals.def + totals.hp) / 4) * 10000) / 10000
 }
 
 /** 小词条与联合机制之外的单件：NF 每场一次免疫导致 DOWN 的攻击。用掉返回 true */
 export function takeNfCharge(card: { modFx?: ModEffects }): boolean {
-  const fx = card.modFx
+  const fx = MOD_SYSTEM_ENABLED ? card.modFx : undefined
   if (!fx || fx.nfCharges <= 0) return false
   fx.nfCharges -= 1
   return true
 }
 
-/** 由装备的芯片快照算出战斗效果；没有芯片返回 null */
+/** 由装备的芯片快照算出战斗效果；没有芯片或 MOD 系统关闭时返回 null */
 export function buildModEffects(chips: readonly ChipSnapshot[]): ModEffects | null {
-  if (chips.length === 0) return null
+  if (!MOD_SYSTEM_ENABLED || chips.length === 0) return null
   const kinds = chips.map((chip) => chip.kind)
   const has = (mod: Mod) => kinds.includes(mod)
   const subs = subStatTotals(chips)

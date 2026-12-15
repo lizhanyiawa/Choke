@@ -1,3 +1,4 @@
+import { MOD_SYSTEM_ENABLED } from "../feature-flags"
 import { deriveStream, nextRandom } from "../rng"
 import type { Mod } from "../types"
 import {
@@ -29,6 +30,7 @@ const round4 = (value: number) => Math.round(value * 10000) / 10000
  * 同一个种子、同一个流名字永远掷出同样的结果，服务端重算和玩家看到的一致。
  */
 export function rollChipDrafts(seed: string, stream: string, specs: readonly ChipDropSpec[]): ChipDraft[] {
+  if (!MOD_SYSTEM_ENABLED) return []
   let rng = deriveStream(seed, `${stream}:mod-chips`)
   const drafts: ChipDraft[] = []
   const next = () => {

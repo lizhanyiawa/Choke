@@ -8,6 +8,7 @@ import assert from "node:assert/strict"
 
 import { faceFromDef, type CardDef } from "@choke/shared/card-def"
 import { basePower, battlePowerBreakdown, battlePowerOf } from "@choke/shared/battle/types"
+import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import { SUB_STAT_CARD_CAP, chipPowerBonus, type ChipSnapshot } from "@choke/shared/mod-chips/rules"
 
 let passed = 0
@@ -15,6 +16,15 @@ function test(name: string, fn: () => void) {
   fn()
   passed += 1
   console.log(`  ok  ${name}`)
+}
+
+/** 只在 MOD 系统开启时才有意义的用例：总开关关闭时跳过，二期重启后自动恢复 */
+function testWhenModOpen(name: string, fn: () => void) {
+  if (!MOD_SYSTEM_ENABLED) {
+    console.log(`  skip ${name}（MOD 系统已关闭）`)
+    return
+  }
+  test(name, fn)
 }
 
 function chip(id: number, kind: ChipSnapshot["kind"], subs: ChipSnapshot["subs"]): ChipSnapshot {
@@ -34,7 +44,7 @@ test("只有暴击的小词条不进战力", () => {
   assert.equal(chipPowerBonus([chip(1, "HR", [{ stat: "crit", init: 0.05 }])]), 0)
 })
 
-test("攻击小词条计入战力，且 BP 比基础强度高", () => {
+testWhenModOpen("攻击小词条计入战力，且 BP 比基础强度高", () => {
   const bonus = chipPowerBonus([chip(2, "HD", [{ stat: "atk", init: 0.06 }])])
   assert.ok(bonus > 0)
   const face = faceFromDef(def, { chips: [chip(2, "HD", [{ stat: "atk", init: 0.06 }])] })
@@ -42,7 +52,7 @@ test("攻击小词条计入战力，且 BP 比基础强度高", () => {
   assert.ok(battlePowerOf(face) > battlePowerOf(plain))
 })
 
-test("小词条总量有上限：攻防血平均不超过 SUB_STAT_CARD_CAP / 3", () => {
+testWhenModOpen("小词条总量有上限：攻防血平均不超过 SUB_STAT_CARD_CAP / 3", () => {
   const big = [
     chip(3, "DT", [{ stat: "atk", init: 0.2 }, { stat: "def", init: 0.2 }]),
     chip(4, "SD", [{ stat: "hp", init: 0.2 }, { stat: "atk", init: 0.2 }]),
@@ -51,25 +61,25 @@ test("小词条总量有上限：攻防血平均不超过 SUB_STAT_CARD_CAP / 3"
   assert.ok(chipPowerBonus(big) <= SUB_STAT_CARD_CAP / 3 + 1e-4)
 })
 
-test("卡面 MOD 标签按槽位顺序从芯片推出", () => {
+testWhenModOpen("卡面 MOD 标签按槽位顺序从芯片推出", () => {
   const face = faceFromDef(def, {
     chips: [chip(6, "HR", []), chip(7, "DT", []), chip(8, "NF", [])],
   })
   assert.deepEqual(face.mods, ["HR", "DT", "NF"])
 })
 
-test("同一张卡的 BP 只由它自己的数值决定，重复计算结果一致", () => {
+testWhenModOpen("同一张卡的 BP 只由它自己的数值决定，重复计算结果一致", () => {
   const face = faceFromDef(def, { chips: [chip(9, "FL", [{ stat: "hp", init: 0.05 }])] })
   assert.equal(battlePowerOf(face), battlePowerOf(face))
 })
 
-test("法师装智力小词条比装等量攻击小词条 BP 涨得多", () => {
+testWhenModOpen("法师装智力小词条比装等量攻击小词条 BP 涨得多", () => {
   const mageInt = faceFromDef(def, { level: 80, chips: [chip(10, "HD", [{ stat: "int", init: 0.06 }])] })
   const mageAtk = faceFromDef(def, { level: 80, chips: [chip(11, "HD", [{ stat: "atk", init: 0.06 }])] })
   assert.ok(battlePowerOf(mageInt) > battlePowerOf(mageAtk))
 })
 
-test("暴击与爆伤词条、穿透/维护词条会真实提升 BP", () => {
+testWhenModOpen("暴击与爆伤词条、穿透/维护词条会真实提升 BP", () => {
   const plain80 = faceFromDef(def, { level: 80 })
   const critBuild = faceFromDef(def, {
     level: 80,
@@ -81,6 +91,20 @@ test("暴击与爆伤词条、穿透/维护词条会真实提升 BP", () => {
   })
   assert.ok(battlePowerOf(critBuild) > battlePowerOf(plain80))
   assert.ok(battlePowerOf(penBuild) > battlePowerOf(plain80))
+})
+
+test("总开关关闭时：历史芯片不进战力、不上卡面，BP 等于白板", () => {
+  if (MOD_SYSTEM_ENABLED) return
+  const chips = [chip(20, "HR", [{ stat: "crit", init: 0.045 }, { stat: "critDmg", init: 0.12 }]), chip(21, "HD", [{ stat: "atk", init: 0.06 }])]
+  assert.equal(chipPowerBonus(chips), 0)
+  const face = faceFromDef(def, { level: 80, chips })
+  const white = faceFromDef(def, { level: 80 })
+  assert.deepEqual(face.mods ?? [], [])
+  assert.equal(face.chipPower ?? 0, 0)
+  assert.equal(battlePowerOf(face), battlePowerOf(white))
+  // 直接手填 mods / chipSubs 的脸（如后端 BP 缓存补算）也不能抬高战力
+  const forced = { ...white, mods: ["HR", "HD"], chipSubs: { crit: 0.05, critDmg: 0.12 } } as typeof white
+  assert.equal(battlePowerOf(forced), battlePowerOf(white))
 })
 
 test("白板四职业同稀有度同等级同BP基准一致", () => {

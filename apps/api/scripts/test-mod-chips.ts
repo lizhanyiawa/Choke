@@ -1,6 +1,7 @@
 // pnpm test:mod-chips —— MOD 芯片的纯函数：装备规则、联合机制、小词条上限、掉落掷骰、升级与分解。不碰数据库。
 import assert from "node:assert/strict"
 
+import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import { rollChipDrafts } from "@choke/shared/mod-chips/roll"
 import { BASE_SLOTS, FREE_MAX_RARITY, allocationCost, allocationError } from "@choke/shared/expedition-points"
 import {
@@ -66,7 +67,12 @@ test("小词条数值：Lv0 为初始档位，满级为范围上限", () => {
 
 test("战斗效果：没有芯片返回 null；DT 给 Combo，HR 提高暴击倍率", () => {
   assert.equal(buildModEffects([]), null)
-  const fx = buildModEffects([chip(1, "DT", 1, 0, []), chip(2, "HR", 1, 0, [])])!
+  const built = buildModEffects([chip(1, "DT", 1, 0, []), chip(2, "HR", 1, 0, [])])
+  if (!MOD_SYSTEM_ENABLED) {
+    assert.equal(built, null, "总开关关闭时历史芯片不产生战斗效果")
+    return
+  }
+  const fx = built!
   assert.equal(fx.comboBonus, 1)
   assert.ok(Math.abs(fx.critMult - 1.65) < 1e-9)
   assert.equal(fx.nfCharges, 0)
@@ -80,6 +86,10 @@ test("掷骰：同种子同结果，类型与小词条数量符合星级", () =>
   const a = rollChipDrafts("seed-x", "reward-chips", specs)
   const b = rollChipDrafts("seed-x", "reward-chips", specs)
   assert.deepEqual(a, b)
+  if (!MOD_SYSTEM_ENABLED) {
+    assert.equal(a.length, 0, "总开关关闭时不掷出任何芯片")
+    return
+  }
   assert.equal(a.length, 3)
   assert.equal(a[0]!.subs.length, 1)
   assert.equal(a[2]!.subs.length, 2)

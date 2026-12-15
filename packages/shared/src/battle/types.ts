@@ -1,4 +1,5 @@
 import { CONSTELLATION_BONUS, RARITY_BASE, heroConstellationFactor } from "../config"
+import { MOD_SYSTEM_ENABLED } from "../feature-flags"
 import { ARCHETYPE_COEF, skillDefFromCardSkill, type SkillDef } from "../skills"
 import { statWeightsFor, type SubJob } from "../sub-jobs"
 import type { CardFaceData, Element, Job, Rarity } from "../types"
@@ -501,7 +502,7 @@ export function battlePowerBreakdown(face: CardFaceData): BattlePowerBreakdown {
   const job: Job = face.job ?? "warrior"
   const skills = (face.skills ?? []).map((skill) => skillDefFromCardSkill(skill))
   const baseStats = statsFor({ ...face, job }, skills)
-  const subs = resolveFaceSubs(face)
+  const subs = MOD_SYSTEM_ENABLED ? resolveFaceSubs(face) : {}
   const finalStats = applyChipSubsToStats(baseStats, subs)
 
   const w = JOB_BP_WEIGHTS[job]
@@ -512,7 +513,7 @@ export function battlePowerBreakdown(face: CardFaceData): BattlePowerBreakdown {
     finalStats.int * w.int
   const effectiveStat = weightedSum / jobBpDivisor(job, face.subJob)
 
-  const mods = face.mods ?? []
+  const mods = MOD_SYSTEM_ENABLED ? (face.mods ?? []) : []
   const critDmg = 1.5 + (mods.includes("HR") ? 0.15 : 0) + (subs.critDmg ?? 0)
   const critHitRaw = (finalStats.hit / 100) * (1 + (finalStats.crit / 100) * (critDmg - 1))
   const critHitNorm = critHitRaw / BASE_CRIT_HIT_EXPECTATION
@@ -596,7 +597,7 @@ export function createBattleCard(
   for (const skill of skills) {
     if (skill.passive && skill.openingStatus) initialStatuses.push({ ...skill.openingStatus })
   }
-  const modFx = buildModEffects(chips) ?? undefined
+  const modFx = MOD_SYSTEM_ENABLED ? (buildModEffects(chips) ?? undefined) : undefined
   const base = statsFor(face, skills)
   return {
     uid,

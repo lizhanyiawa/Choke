@@ -9,6 +9,7 @@
     "./sub-jobs": "./src/sub-jobs.ts",
     "./skill-check": "./src/skill-check.ts",
     "./config": "./src/config.ts",
+    "./feature-flags": "./src/feature-flags.ts",
     "./progression": "./src/progression.ts",
     "./economy": "./src/economy.ts",
     "./items": "./src/items.ts",
