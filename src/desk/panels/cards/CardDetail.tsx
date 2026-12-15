@@ -6,6 +6,7 @@ import { LuTrash2 } from "react-icons/lu"
 
 import { playSfx } from "@/audio/sfx"
 import { CardStatsBars } from "./CardStatsBars"
+import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import { ModChipPanel } from "./ModChipPanel"
 import { GameCardFace } from "@/card/GameCardFace"
 import { ELEMENT_COLOR, ELEMENT_LABEL, JOB_LABEL, formatNo } from "@/card/data"
@@ -411,7 +412,7 @@ export function CardDetail(props: CardDetailProps) {
             </div>
           )}
 
-          {!readOnly && userId && tab === "manage" && (
+          {MOD_SYSTEM_ENABLED && !readOnly && userId && tab === "manage" && (
             <ModChipPanel userId={userId} userCardId={current.userCardId} onChanged={onChanged} />
           )}
 

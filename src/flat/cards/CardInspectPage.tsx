@@ -77,6 +77,7 @@ import {
   marketTradeTax,
   npcRecycleValue,
 } from "@choke/shared/economy"
+import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import { SHARDS_PER_DISMANTLE, shardItemId } from "@choke/shared/items"
 import {
   MOD_SLOT_COUNT,
@@ -261,20 +262,22 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
         })
         .catch(() => undefined)
 
-      void fetchModChips(ownerId)
-        .then((payload) => {
-          if (!signal?.aborted) {
-            setModChips(payload.chips)
-            setModMaterial(payload.material)
-          }
-        })
-        .catch(() => undefined)
+      if (MOD_SYSTEM_ENABLED) {
+        void fetchModChips(ownerId)
+          .then((payload) => {
+            if (!signal?.aborted) {
+              setModChips(payload.chips)
+              setModMaterial(payload.material)
+            }
+          })
+          .catch(() => undefined)
 
-      void fetchModChipListings()
-        .then((listings) => {
-          if (!signal?.aborted) setModListings(listings)
-        })
-        .catch(() => undefined)
+        void fetchModChipListings()
+          .then((listings) => {
+            if (!signal?.aborted) setModListings(listings)
+          })
+          .catch(() => undefined)
+      }
 
       void fetchSkillRerollInfo(ownerId, userCardId, signal)
         .then((info) => {
@@ -366,7 +369,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
 
   const isOwner = data.isOwner
   const conCap = constellationCap(isHero)
-  const chips = card.chips ?? []
+  const chips = MOD_SYSTEM_ENABLED ? (card.chips ?? []) : []
   const modKinds = chips.map((c) => c.kind)
   const synergies = activeSynergies(modKinds)
   const activeSynergyList = SYNERGIES.filter((s) => synergies.includes(s.id))
@@ -1271,91 +1274,93 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
             {errorOf("skill")}
           </section>
 
-          <section className="card-inspect__panel">
-            <div className="card-inspect__panel-head">
-              <h3>MOD 芯片插槽</h3>
-              <span className="card-inspect__muted">
-                小词条 +{(subSum * 100).toFixed(1)}% / 上限 +{(SUB_STAT_CARD_CAP * 100).toFixed(0)}%
-                {isOwner ? ` · 素材 ${modMaterial}` : ""}
-              </span>
-            </div>
-
-            <div className="card-inspect__sockets">
-              {Array.from({ length: MOD_SLOT_COUNT }, (_, slot) => {
-                const chipView = isOwner ? equippedBySlot[slot] : null
-                const chipSnap = chipView ?? chips[slot] ?? null
-                const filled = Boolean(chipSnap)
-                return (
-                  <button
-                    key={slot}
-                    type="button"
-                    className={`card-inspect__socket${filled ? " is-filled" : ""}`}
-                    disabled={!isOwner || busy !== null}
-                    onClick={() => isOwner && setPickerSlot(slot)}
-                  >
-                    <span className="card-inspect__socket-slot">槽位 {slot + 1}</span>
-                    {chipSnap ? (
-                      <>
-                        <b className="card-inspect__socket-title">
-                          {chipSnap.kind} · {"★".repeat(chipSnap.stars)}
-                        </b>
-                        <span className="card-inspect__socket-sub">Lv.{chipSnap.level}</span>
-                        <div className="card-inspect__socket-subs">
-                          {chipSnap.subs.slice(0, 2).map((sub, sIdx) => (
-                            <span key={sIdx}>
-                              {SUB_STAT_LABEL[sub.stat] ?? sub.stat} +
-                              {(
-                                ("value" in sub
-                                  ? sub.value
-                                  : chipSubValue(sub, chipSnap.stars, chipSnap.level)) * 100
-                              ).toFixed(1)}%
-                            </span>
-                          ))}
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <span className="card-inspect__socket-plus" aria-hidden>
-                          <LuPlus />
-                        </span>
-                        <span className="card-inspect__socket-sub">
-                          {isOwner ? "点击装配芯片" : "空槽位"}
-                        </span>
-                      </>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-
-            {activeSynergyList.length > 0 && (
-              <div className="card-inspect__synergies">
-                {activeSynergyList.map((syn) => (
-                  <span key={syn.id} className="card-inspect__syn is-on">
-                    {syn.mods.join("+")} · {syn.name}
-                  </span>
-                ))}
+          {MOD_SYSTEM_ENABLED && (
+            <section className="card-inspect__panel">
+              <div className="card-inspect__panel-head">
+                <h3>MOD 芯片插槽</h3>
+                <span className="card-inspect__muted">
+                  小词条 +{(subSum * 100).toFixed(1)}% / 上限 +{(SUB_STAT_CARD_CAP * 100).toFixed(0)}%
+                  {isOwner ? ` · 素材 ${modMaterial}` : ""}
+                </span>
               </div>
-            )}
 
-            {inactiveSynergyList.length > 0 && (
-              <details className="card-inspect__syn-more">
-                <summary>
-                  {activeSynergyList.length > 0
-                    ? `未激活联合机制（${inactiveSynergyList.length} 个）`
-                    : `查看全部联合机制（${inactiveSynergyList.length} 个未激活）`}
-                </summary>
+              <div className="card-inspect__sockets">
+                {Array.from({ length: MOD_SLOT_COUNT }, (_, slot) => {
+                  const chipView = isOwner ? equippedBySlot[slot] : null
+                  const chipSnap = chipView ?? chips[slot] ?? null
+                  const filled = Boolean(chipSnap)
+                  return (
+                    <button
+                      key={slot}
+                      type="button"
+                      className={`card-inspect__socket${filled ? " is-filled" : ""}`}
+                      disabled={!isOwner || busy !== null}
+                      onClick={() => isOwner && setPickerSlot(slot)}
+                    >
+                      <span className="card-inspect__socket-slot">槽位 {slot + 1}</span>
+                      {chipSnap ? (
+                        <>
+                          <b className="card-inspect__socket-title">
+                            {chipSnap.kind} · {"★".repeat(chipSnap.stars)}
+                          </b>
+                          <span className="card-inspect__socket-sub">Lv.{chipSnap.level}</span>
+                          <div className="card-inspect__socket-subs">
+                            {chipSnap.subs.slice(0, 2).map((sub, sIdx) => (
+                              <span key={sIdx}>
+                                {SUB_STAT_LABEL[sub.stat] ?? sub.stat} +
+                                {(
+                                  ("value" in sub
+                                    ? sub.value
+                                    : chipSubValue(sub, chipSnap.stars, chipSnap.level)) * 100
+                                ).toFixed(1)}%
+                              </span>
+                            ))}
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <span className="card-inspect__socket-plus" aria-hidden>
+                            <LuPlus />
+                          </span>
+                          <span className="card-inspect__socket-sub">
+                            {isOwner ? "点击装配芯片" : "空槽位"}
+                          </span>
+                        </>
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+
+              {activeSynergyList.length > 0 && (
                 <div className="card-inspect__synergies">
-                  {inactiveSynergyList.map((syn) => (
-                    <span key={syn.id} className="card-inspect__syn">
+                  {activeSynergyList.map((syn) => (
+                    <span key={syn.id} className="card-inspect__syn is-on">
                       {syn.mods.join("+")} · {syn.name}
                     </span>
                   ))}
                 </div>
-              </details>
-            )}
-            {pickerSlot === null && errorOf("mod")}
-          </section>
+              )}
+
+              {inactiveSynergyList.length > 0 && (
+                <details className="card-inspect__syn-more">
+                  <summary>
+                    {activeSynergyList.length > 0
+                      ? `未激活联合机制（${inactiveSynergyList.length} 个）`
+                      : `查看全部联合机制（${inactiveSynergyList.length} 个未激活）`}
+                  </summary>
+                  <div className="card-inspect__synergies">
+                    {inactiveSynergyList.map((syn) => (
+                      <span key={syn.id} className="card-inspect__syn">
+                        {syn.mods.join("+")} · {syn.name}
+                      </span>
+                    ))}
+                  </div>
+                </details>
+              )}
+              {pickerSlot === null && errorOf("mod")}
+            </section>
+          )}
         </section>
 
         {/* 右栏：市场挂牌 + 卡片档案 + 全服流通与撕卡统计 + 流转历史 */}
@@ -1482,7 +1487,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
       </div>
 
       {/* 芯片槽位选择弹窗（替代原生下拉框） */}
-      {pickerSlot !== null && isOwner && ownerId && (
+      {MOD_SYSTEM_ENABLED && pickerSlot !== null && isOwner && ownerId && (
         <FlatDialog
           title={`装配槽位 ${pickerSlot + 1} · MOD 芯片`}
           onClose={() => setPickerSlot(null)}

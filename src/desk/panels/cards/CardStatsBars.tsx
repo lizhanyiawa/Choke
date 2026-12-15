@@ -8,6 +8,7 @@ import {
   withChipStats,
 } from "@choke/shared/battle/types"
 import { RARITY_BASE } from "@choke/shared/config"
+import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import { buildModEffects, subStatTotals, type ChipSnapshot } from "@choke/shared/mod-chips/rules"
 import { ARCHETYPE_COEF, skillDefFromCardSkill } from "@choke/shared/skills"
 import type { CardFaceData } from "@choke/shared/types"
@@ -77,7 +78,8 @@ function AnimatedNumber({
   return <>{format(reducedMotion ? value : display)}</>
 }
 
-export function CardStatsBars({ face, chips = [], compact = true, titleExtra, showBp = false }: Props) {
+export function CardStatsBars({ face, chips: chipsProp = [], compact = true, titleExtra, showBp = false }: Props) {
+  const chips = MOD_SYSTEM_ENABLED ? chipsProp : []
   const [battleScale, setBattleScale] = useState(false)
   // 构成拆解默认收起，点击顶部「构成 ▾」按需展开
   const [showFormula, setShowFormula] = useState(false)
@@ -113,7 +115,7 @@ export function CardStatsBars({ face, chips = [], compact = true, titleExtra, sh
   const critVal = Number(calc.finalStats.crit.toFixed(1))
   const critDmgVal = Math.round(bd.critDmg * 100)
 
-  const hasHdMod = (face.mods ?? []).includes("HD")
+  const hasHdMod = MOD_SYSTEM_ENABLED && (face.mods ?? []).includes("HD")
   const penPct = Number(((bd.subs.pen ?? 0) * 100).toFixed(1))
   const upkeepPct = Number((((hasHdMod ? 0.05 : 0) + (bd.subs.upkeep ?? 0)) * 100).toFixed(1))
   const interruptPct = Number(((bd.subs.interrupt ?? 0) * 100).toFixed(1))

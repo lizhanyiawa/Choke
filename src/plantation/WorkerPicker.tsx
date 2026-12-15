@@ -4,6 +4,7 @@ import { LuBookOpen, LuCheck, LuChevronLeft, LuChevronRight, LuShield, LuSparkle
 
 import { ApiError, fetchUserCards, toFace, type ApiUserCard } from "@/desk/session/api"
 import { calcGuardRate, calcWorkerBonus } from "@choke/shared/plantation"
+import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 
 import { GUARD_SEAT, setPlantationWorkers } from "./api"
 
@@ -173,7 +174,7 @@ export function WorkerPicker({ userId, seats, seatIndex, onClose, onSaved, onErr
           {rows.map((row) => {
             const isSelected = currentCardId === row.userCardId
             const occupied = occupiedLabel(row.userCardId)
-            const mods = (row.chips ?? []).map((chip) => chip.kind)
+            const mods = MOD_SYSTEM_ENABLED ? (row.chips ?? []).map((chip) => chip.kind) : []
             const disabled = saving || Boolean(row.locked) || Boolean(row.listed)
             return (
               <button

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom"
 import { LuTrash2 } from "react-icons/lu"
 
 import { playSfx } from "@/audio/sfx"
+import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import { ModChipPanel } from "./ModChipPanel"
 import { ElementGlyph, JobGlyph } from "@/card/CardFace"
 import { GameCardFace } from "@/card/GameCardFace"
@@ -394,7 +395,7 @@ export function CardDetail(props: CardDetailProps & { hud?: boolean }) {
                     />
                   )}
                 </section>
-                {userId && (
+                {MOD_SYSTEM_ENABLED && userId && (
                   <section className="card-detail__group">
                     <SectionHead icon="sparkle" title="MOD 芯片" />
                     <ModChipPanel

@@ -14,6 +14,7 @@ import {
   totalExpAtLevel,
 } from "@choke/shared/progression"
 import { defaultListingPrice } from "@choke/shared/economy"
+import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import { ITEMS, shardItemId, type ItemStack } from "@choke/shared/items"
 import { skillById } from "@choke/shared/skills"
 import { useT } from "@/i18n/messages"
@@ -582,7 +583,7 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
   }
 
   return {
-    listingNote: current.chips?.length ? t("market.chipsStay") : "上架后其他玩家可以购买；下架后继续留在卡册。",
+    listingNote: MOD_SYSTEM_ENABLED && current.chips?.length ? t("market.chipsStay") : "上架后其他玩家可以购买；下架后继续留在卡册。",
     progress, marketUnlocked, dialogRef, face, loadFailures, close, hero, cap, conCap,
     need, maxed, canLevel, btCoins, ownShardCount, sameCardFuel, resonatedSources,
     availableMirrors, canAscend, expPct, expRoom, dismantleEssence, dismantleExp, reroll, bp, levelUp, allocateExp,

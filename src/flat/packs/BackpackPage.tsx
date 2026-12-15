@@ -44,6 +44,7 @@ import { useT } from "@/i18n/messages"
 import { rarityName } from "@/i18n/rarity"
 import { refreshProgress } from "@/tutorial/store"
 import { CONTENT, MYSTERY_PACK_ID } from "@choke/shared/content"
+import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import { SHARD_ITEMS, shardItemId } from "@choke/shared/items"
 import { RARITIES } from "@choke/shared/types"
 
@@ -170,7 +171,10 @@ export function BackpackPage() {
   } = useFlat()
   const config = useResource(fetchGameConfig)
   const loadChips = useCallback(
-    (signal: AbortSignal) => fetchModChips(user.id, signal),
+    (signal: AbortSignal): Promise<ModChipsPayload> =>
+      MOD_SYSTEM_ENABLED
+        ? fetchModChips(user.id, signal)
+        : Promise.resolve({ material: 0, chips: [] }),
     [user.id]
   )
   const chips = useResource(loadChips)
@@ -515,59 +519,61 @@ export function BackpackPage() {
               </div>
             </section>
 
-            <section
-              className="bp-section"
-              style={{ "--bp-sec-accent": MOD_GLOW } as CSSProperties}
-            >
-              <div className="bp-section__head">
-                <i className="bp-section__slash" aria-hidden="true" />
-                <h2 className="bp-section__title">{t("backpack.mod")}</h2>
-              </div>
-              {chips.error ? (
-                <PackLoadError
-                  message={t("backpack.chipsLoadFail")}
-                  retry={chips.reload}
-                />
-              ) : (
-                <div
-                  ref={modRef}
-                  className="bp-slots arc-stagger"
-                  role="group"
-                  aria-label={t("backpack.mod")}
-                >
-                  {MOD_ITEMS.map(({ id, nameKey, Art }) => {
-                    const held = chipHeld[id]
-                    const name = t(nameKey)
-                    return (
-                      <button
-                        type="button"
-                        key={id}
-                        className={["bp-slot", (held ?? 0) <= 0 && "is-empty"]
-                          .filter(Boolean)
-                          .join(" ")}
-                        style={{ "--bp-glow": MOD_GLOW } as CSSProperties}
-                        aria-pressed={modFocus === id}
-                        aria-label={`${name} ×${held === null ? "—" : num(held)}`}
-                        onClick={() => choose({ kind: "mod", id })}
-                      >
-                        <span className="bp-slot__art is-icon">
-                          <Art />
-                        </span>
-                        <span className="bp-slot__name">{name}</span>
-                        <span className="bp-slot__count">
-                          {held === null ? (
-                            <span className="arc-num">—</span>
-                          ) : (
-                            <AnimatedNumber value={held} />
-                          )}
-                        </span>
-                      </button>
-                    )
-                  })}
-                  {cursor}
+            {MOD_SYSTEM_ENABLED && (
+              <section
+                className="bp-section"
+                style={{ "--bp-sec-accent": MOD_GLOW } as CSSProperties}
+              >
+                <div className="bp-section__head">
+                  <i className="bp-section__slash" aria-hidden="true" />
+                  <h2 className="bp-section__title">{t("backpack.mod")}</h2>
                 </div>
-              )}
-            </section>
+                {chips.error ? (
+                  <PackLoadError
+                    message={t("backpack.chipsLoadFail")}
+                    retry={chips.reload}
+                  />
+                ) : (
+                  <div
+                    ref={modRef}
+                    className="bp-slots arc-stagger"
+                    role="group"
+                    aria-label={t("backpack.mod")}
+                  >
+                    {MOD_ITEMS.map(({ id, nameKey, Art }) => {
+                      const held = chipHeld[id]
+                      const name = t(nameKey)
+                      return (
+                        <button
+                          type="button"
+                          key={id}
+                          className={["bp-slot", (held ?? 0) <= 0 && "is-empty"]
+                            .filter(Boolean)
+                            .join(" ")}
+                          style={{ "--bp-glow": MOD_GLOW } as CSSProperties}
+                          aria-pressed={modFocus === id}
+                          aria-label={`${name} ×${held === null ? "—" : num(held)}`}
+                          onClick={() => choose({ kind: "mod", id })}
+                        >
+                          <span className="bp-slot__art is-icon">
+                            <Art />
+                          </span>
+                          <span className="bp-slot__name">{name}</span>
+                          <span className="bp-slot__count">
+                            {held === null ? (
+                              <span className="arc-num">—</span>
+                            ) : (
+                              <AnimatedNumber value={held} />
+                            )}
+                          </span>
+                        </button>
+                      )
+                    })}
+                    {cursor}
+                  </div>
+                )}
+              </section>
+            )}
           </div>
 
           <section

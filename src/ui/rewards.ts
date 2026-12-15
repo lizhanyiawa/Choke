@@ -10,6 +10,7 @@ import {
 
 import type { ItemStack } from "@choke/shared/content"
 import type { Reward } from "@choke/shared/expedition/content"
+import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import { ITEMS, isItemId } from "@choke/shared/items"
 import type { MailAttachmentLine } from "@choke/shared/mail"
 
@@ -55,8 +56,10 @@ export function rewardLines(reward: Reward, itemName: (id: string) => string, pa
   }
   const cards = (reward.cards ?? []).reduce((sum, card) => sum + card.count, 0)
   if (cards > 0) lines.push({ kind: "card", label: "卡牌", count: cards })
-  for (const chip of reward.modChips ?? []) {
-    lines.push({ kind: "item", label: `${chip.stars}★ MOD 芯片`, count: chip.count })
+  if (MOD_SYSTEM_ENABLED) {
+    for (const chip of reward.modChips ?? []) {
+      lines.push({ kind: "item", label: `${chip.stars}★ MOD 芯片`, count: chip.count })
+    }
   }
   return lines
 }

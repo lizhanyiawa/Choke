@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react"
 import { GiTwoCoins } from "react-icons/gi"
+import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 
 import { GameCardFace } from "@/card/GameCardFace"
 import {
@@ -234,7 +235,7 @@ export function ListCardDialog({
               <p className="market-note">
                 {t("market.listIntro", { n: COINS.format(user.coins) })}
               </p>
-              {!!card.chips?.length && <p className="market-note">{t("market.chipsStay")}</p>}
+              {MOD_SYSTEM_ENABLED && !!card.chips?.length && <p className="market-note">{t("market.chipsStay")}</p>}
               {band && (
                 <p className="market-note">
                   {t("market.listBand", {
