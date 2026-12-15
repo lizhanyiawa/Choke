@@ -14,6 +14,7 @@ import { ARCHETYPE_COEF, skillDefFromCardSkill } from "@choke/shared/skills"
 import type { CardFaceData } from "@choke/shared/types"
 
 import { bpColor } from "@/card/data"
+import { HoverTip } from "@/components/HoverTip"
 
 import "./card-stats-bars.css"
 
@@ -35,7 +36,7 @@ const STAT_ROWS = [
   { key: "int", label: "智力", short: "INT", bpKey: "int", color: "#8a5bc0" },
 ] as const
 
-function AnimatedNumber({
+export function AnimatedNumber({
   value,
   format = (n) => Math.round(n).toLocaleString("en-US"),
   duration = 280,
@@ -78,13 +79,9 @@ function AnimatedNumber({
   return <>{format(reducedMotion ? value : display)}</>
 }
 
-export function CardStatsBars({ face, chips: chipsProp = [], compact = true, titleExtra, showBp = false }: Props) {
+export function useCardStatsCalc(face: CardFaceData, chipsProp: readonly ChipSnapshot[] = []) {
   const chips = MOD_SYSTEM_ENABLED ? chipsProp : []
-  const [battleScale, setBattleScale] = useState(false)
-  // 构成拆解默认收起，点击顶部「构成 ▾」按需展开
-  const [showFormula, setShowFormula] = useState(false)
-
-  const calc = useMemo(() => {
+  return useMemo(() => {
     const skillDefs = face.skills.map((s) => skillDefFromCardSkill(s))
     const levelOnlyStats = statsFor({ ...face, constellation: 0, resonance: null }, skillDefs)
     const constellationStats = statsFor({ ...face, resonance: null }, skillDefs)
@@ -100,11 +97,118 @@ export function CardStatsBars({ face, chips: chipsProp = [], compact = true, tit
     const globalRef = RARITY_BASE.Prismatic * 7.32 * 1.96 * 1.85
     return { levelOnlyStats, constellationStats, baseStats, finalStats, breakdown, globalRef }
   }, [face, chips])
+}
+
+export function CardStatBarsList({
+  face,
+  calc,
+  mult = 1,
+}: {
+  face: CardFaceData
+  calc: ReturnType<typeof useCardStatsCalc>
+  mult?: number
+}) {
+  const bpWeights = JOB_BP_WEIGHTS[face.job]
+  const maxBpWeight = Math.max(bpWeights.hp, bpWeights.atk, bpWeights.def, bpWeights.int)
+
+  return (
+    <div className="card-stats-bars__list">
+      {STAT_ROWS.map((row) => {
+        const rawLvl = calc.levelOnlyStats[row.key]
+        const rawCon = calc.constellationStats[row.key]
+        const rawBase = calc.baseStats[row.key]
+        const rawFinal = calc.finalStats[row.key]
+
+        const lvlBaseVal = Math.min(rawFinal, rawLvl)
+        const conDelta = Math.max(0, Math.min(rawFinal, rawCon) - lvlBaseVal)
+        const resDelta = Math.max(0, Math.min(rawFinal, rawBase) - lvlBaseVal - conDelta)
+        const chipDelta = Math.max(0, rawFinal - rawBase)
+
+        const totalPct = rawFinal > 0 ? Math.min(100, Math.sqrt(rawFinal / calc.globalRef) * 100) : 0
+        const lvlPct = rawFinal > 0 ? totalPct * (lvlBaseVal / rawFinal) : 0
+        const conPct = rawFinal > 0 ? totalPct * (conDelta / rawFinal) : 0
+        const resPct = rawFinal > 0 ? totalPct * (resDelta / rawFinal) : 0
+        const chipPct = rawFinal > 0 ? totalPct * (chipDelta / rawFinal) : 0
+
+        const isPrimary = bpWeights[row.bpKey] === maxBpWeight
+        const totalBonusPct =
+          lvlBaseVal > 0 && rawFinal > lvlBaseVal
+            ? Math.round(((rawFinal - lvlBaseVal) / lvlBaseVal) * 100)
+            : 0
+        const hoverTitle = [
+          `等级基底 ${Math.round(lvlBaseVal * mult).toLocaleString("en-US")}`,
+          conDelta > 0 ? `命座 +${Math.round(conDelta * mult).toLocaleString("en-US")}` : "",
+          resDelta > 0 ? `共鸣 +${Math.round(resDelta * mult).toLocaleString("en-US")}` : "",
+          chipDelta > 0 ? `芯片 +${Math.round(chipDelta * mult).toLocaleString("en-US")}` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ")
+
+        return (
+          <HoverTip key={row.key} block tip={hoverTitle}>
+            <div
+              className={`card-stats-bars__row${isPrimary ? " is-primary" : ""}`}
+              style={isPrimary ? ({ "--stat-color": row.color } as CSSProperties) : undefined}
+            >
+              <span className="card-stats-bars__label">
+                <b>{row.short}</b>
+                <small>{row.label}</small>
+              </span>
+              <div className="card-stats-bars__track" aria-hidden>
+                <div
+                  className="card-stats-bars__seg card-stats-bars__seg--base"
+                  style={{ width: `${lvlPct}%`, background: row.color }}
+                />
+                {conDelta > 0 && (
+                  <div
+                    className="card-stats-bars__seg card-stats-bars__seg--con"
+                    style={{ width: `${conPct}%` }}
+                  />
+                )}
+                {resDelta > 0 && (
+                  <div
+                    className="card-stats-bars__seg card-stats-bars__seg--res"
+                    style={{ width: `${resPct}%` }}
+                  />
+                )}
+                {chipDelta > 0 && (
+                  <div
+                    className="card-stats-bars__seg card-stats-bars__seg--chip"
+                    style={{ width: `${chipPct}%` }}
+                  />
+                )}
+              </div>
+              <span className="card-stats-bars__val">
+                <b>
+                  <AnimatedNumber value={Math.round(rawFinal * mult)} />
+                </b>
+                <small>
+                  {totalBonusPct > 0 ? (
+                    <>
+                      +<AnimatedNumber value={totalBonusPct} format={(n) => String(Math.round(n))} />%
+                    </>
+                  ) : (
+                    ""
+                  )}
+                </small>
+              </span>
+            </div>
+          </HoverTip>
+        )
+      })}
+    </div>
+  )
+}
+
+export function CardStatsBars({ face, chips: chipsProp = [], compact = true, titleExtra, showBp = false }: Props) {
+  const [battleScale, setBattleScale] = useState(false)
+  // 构成拆解默认收起，点击顶部「构成 ▾」按需展开
+  const [showFormula, setShowFormula] = useState(false)
+
+  const calc = useCardStatsCalc(face, chipsProp)
 
   const mult = battleScale ? BATTLE_STAT_SCALE : 1
   const bd = calc.breakdown
-  const bpWeights = JOB_BP_WEIGHTS[face.job]
-  const maxBpWeight = Math.max(bpWeights.hp, bpWeights.atk, bpWeights.def, bpWeights.int)
 
   // 个体值颜色：≥102.5%（含本体 105%）金，≥101% 绿，<99% 灰
   const rollRaw = face.isHero ? 1050 : (face.rollBp ?? 1000)
@@ -132,19 +236,24 @@ export function CardStatsBars({ face, chips: chipsProp = [], compact = true, tit
   const hasSkillWarn = skillScore < 0.98 || skillHints.length > 0
 
   const formulaBtn = (
-    <button
-      type="button"
-      className={`card-stats-bars__formula-toggle${showFormula ? " is-open" : ""}${hasSkillWarn ? " is-warn" : ""}`}
-      onClick={() => setShowFormula((v) => !v)}
-      aria-expanded={showFormula}
-      title={
+    <HoverTip
+      side="bottom"
+      align="end"
+      tip={
         hasSkillWarn
           ? `技能评估偏低（×${skillScore.toFixed(2)}）${skillHints.length ? `：${skillHints.join("、")}` : ""}，点击查看构成`
           : "展开或收起 BP 四段计算构成"
       }
     >
-      构成 {showFormula ? "▴" : "▾"}
-    </button>
+      <button
+        type="button"
+        className={`card-stats-bars__formula-toggle${showFormula ? " is-open" : ""}${hasSkillWarn ? " is-warn" : ""}`}
+        onClick={() => setShowFormula((v) => !v)}
+        aria-expanded={showFormula}
+      >
+        构成 {showFormula ? "▴" : "▾"}
+      </button>
+    </HoverTip>
   )
 
   const utilityParts = [
@@ -266,91 +375,7 @@ export function CardStatsBars({ face, chips: chipsProp = [], compact = true, tit
       {/* 2 & 3. 主体两栏：左 4 根分段条 + 右极简参数列表 */}
       <div className="card-stats-bars__body">
         <div className="card-stats-bars__bars-col">
-          <div className="card-stats-bars__list">
-            {STAT_ROWS.map((row) => {
-              const rawLvl = calc.levelOnlyStats[row.key]
-              const rawCon = calc.constellationStats[row.key]
-              const rawBase = calc.baseStats[row.key]
-              const rawFinal = calc.finalStats[row.key]
-
-              const lvlBaseVal = Math.min(rawFinal, rawLvl)
-              const conDelta = Math.max(0, Math.min(rawFinal, rawCon) - lvlBaseVal)
-              const resDelta = Math.max(0, Math.min(rawFinal, rawBase) - lvlBaseVal - conDelta)
-              const chipDelta = Math.max(0, rawFinal - rawBase)
-
-              const totalPct = rawFinal > 0 ? Math.min(100, Math.sqrt(rawFinal / calc.globalRef) * 100) : 0
-              const lvlPct = rawFinal > 0 ? totalPct * (lvlBaseVal / rawFinal) : 0
-              const conPct = rawFinal > 0 ? totalPct * (conDelta / rawFinal) : 0
-              const resPct = rawFinal > 0 ? totalPct * (resDelta / rawFinal) : 0
-              const chipPct = rawFinal > 0 ? totalPct * (chipDelta / rawFinal) : 0
-
-              const isPrimary = bpWeights[row.bpKey] === maxBpWeight
-              const totalBonusPct =
-                lvlBaseVal > 0 && rawFinal > lvlBaseVal
-                  ? Math.round(((rawFinal - lvlBaseVal) / lvlBaseVal) * 100)
-                  : 0
-              const hoverTitle = [
-                `等级基底 ${Math.round(lvlBaseVal * mult).toLocaleString("en-US")}`,
-                conDelta > 0 ? `命座 +${Math.round(conDelta * mult).toLocaleString("en-US")}` : "",
-                resDelta > 0 ? `共鸣 +${Math.round(resDelta * mult).toLocaleString("en-US")}` : "",
-                chipDelta > 0 ? `芯片 +${Math.round(chipDelta * mult).toLocaleString("en-US")}` : "",
-              ]
-                .filter(Boolean)
-                .join(" · ")
-
-              return (
-                <div
-                  className={`card-stats-bars__row${isPrimary ? " is-primary" : ""}`}
-                  key={row.key}
-                  style={isPrimary ? ({ "--stat-color": row.color } as CSSProperties) : undefined}
-                  title={hoverTitle}
-                >
-                  <span className="card-stats-bars__label">
-                    <b>{row.short}</b>
-                    <small>{row.label}</small>
-                  </span>
-                  <div className="card-stats-bars__track" aria-hidden>
-                    <div
-                      className="card-stats-bars__seg card-stats-bars__seg--base"
-                      style={{ width: `${lvlPct}%`, background: row.color }}
-                    />
-                    {conDelta > 0 && (
-                      <div
-                        className="card-stats-bars__seg card-stats-bars__seg--con"
-                        style={{ width: `${conPct}%` }}
-                      />
-                    )}
-                    {resDelta > 0 && (
-                      <div
-                        className="card-stats-bars__seg card-stats-bars__seg--res"
-                        style={{ width: `${resPct}%` }}
-                      />
-                    )}
-                    {chipDelta > 0 && (
-                      <div
-                        className="card-stats-bars__seg card-stats-bars__seg--chip"
-                        style={{ width: `${chipPct}%` }}
-                      />
-                    )}
-                  </div>
-                  <span className="card-stats-bars__val">
-                    <b>
-                      <AnimatedNumber value={Math.round(rawFinal * mult)} />
-                    </b>
-                    <small>
-                      {totalBonusPct > 0 ? (
-                        <>
-                          +<AnimatedNumber value={totalBonusPct} format={(n) => String(Math.round(n))} />%
-                        </>
-                      ) : (
-                        ""
-                      )}
-                    </small>
-                  </span>
-                </div>
-              )
-            })}
-          </div>
+          <CardStatBarsList face={face} calc={calc} mult={mult} />
           {!compact && <div className="card-stats-bars__scale-row">{segmentedControl}</div>}
         </div>
 
