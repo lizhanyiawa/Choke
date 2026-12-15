@@ -8,6 +8,7 @@ import {
   marketListingFees,
   marketTradeTax,
 } from "@choke/shared/economy"
+import { MOD_SYSTEM_CLOSED_MESSAGE, MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import { CHIP_MAX_LEVEL, chipDismantleMaterial, chipUpgradeCost, loadoutError, MOD_SLOT_COUNT, type ChipStars, type SubStat } from "@choke/shared/mod-chips/rules"
 import { chipView, type ModChipListingView, type ModChipView } from "@choke/shared/mod-chips/view"
 import type { Mod } from "@choke/shared/types"
@@ -76,6 +77,15 @@ function listingRowsWhere(now: number) {
 }
 
 export async function modChipRoutes(app: FastifyInstance) {
+  // 总开关关闭时，芯片的所有接口（背包、强化、分解、装卸、市场）一律不可用；路由和实现保留，二期重启
+  app.addHook("onRequest", async (_request, reply) => {
+    if (MOD_SYSTEM_ENABLED) return
+    return reply.code(403).send({
+      ok: false,
+      error: { code: "feature_closed", message: MOD_SYSTEM_CLOSED_MESSAGE },
+    })
+  })
+
   app.get("/users/:userId/mod-chips", async (request, reply) => {
     const params = userParams.parse(request.params)
     const userId = requireSelf(request, reply, params.userId)

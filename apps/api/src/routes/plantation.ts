@@ -2,6 +2,7 @@ import { and, desc, eq, gte, inArray, sql } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import { z } from "zod"
 
+import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import {
   CROPS,
   DAILY_WHIP_LIMIT,
@@ -115,7 +116,7 @@ export async function loadContext(tx: Tx, userId: string): Promise<Context> {
   const guardKept = guardId !== null && byId.has(guardId) ? guardId : null
 
   const chipIds = [...kept.map((row) => row.userCardId), ...(guardKept !== null ? [guardKept] : [])]
-  const chipRows = chipIds.length
+  const chipRows = MOD_SYSTEM_ENABLED && chipIds.length
     ? await tx
         .select({ userCardId: userCardModSlots.userCardId, kind: userModChips.kind })
         .from(userCardModSlots)

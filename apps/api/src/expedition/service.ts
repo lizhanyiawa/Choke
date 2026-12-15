@@ -39,6 +39,7 @@ import {
 } from "@choke/shared/expedition/difficulty"
 import { dailyMapSeed, materializeMap } from "@choke/shared/expedition/generator"
 import { isRewardEmpty, mapStarTier, mergeRewards, rollRewardTable } from "@choke/shared/expedition/loot"
+import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import { rollChipDrafts } from "@choke/shared/mod-chips/roll"
 import { grantModChips, loadEquippedChips } from "../mod-chips/service"
 import type {
@@ -792,7 +793,7 @@ async function finalize(tx: Tx, exp: ExpRow, end: ExpeditionEnd, now: number): P
 
   const { playerExp = 0, cardExp = 0, expPool = 0, modChips: chipSpecs = [], ...attachment } = rewards
   // 芯片的类型和小词条在这里一次性掷定（同一远征种子永远一样），不在掉落表里写死
-  if (chipSpecs.length > 0) {
+  if (MOD_SYSTEM_ENABLED && chipSpecs.length > 0) {
     await grantModChips(tx, exp.userId, rollChipDrafts(exp.seed, "reward-chips", chipSpecs))
   }
   const viaMail = end === "expired"

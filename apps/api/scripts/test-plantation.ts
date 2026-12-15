@@ -7,6 +7,7 @@
  */
 import assert from "node:assert/strict"
 
+import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import { setupTestDb } from "./test-db"
 
 const dropTestDb = await setupTestDb("plantation")
@@ -217,7 +218,7 @@ await test("一键收菜：只收成熟的地，合并到账", async () => {
   assert.equal(empty.body.error.code, "nothing_to_harvest")
 })
 
-await test("打工席加成与失效自动清理：DT+HR 加速增产，卡删除后接口仍 200 并清掉打工席", async () => {
+await test("打工席加成与失效自动清理：DT+HR 加速增产（MOD 关闭时历史芯片不生效），卡删除后接口仍 200 并清掉打工席", async () => {
   const userId = await newUser({ coins: 1000 })
   const cardId = await give(userId, "pt-Mythic")
   const chipDt = await db
@@ -236,11 +237,15 @@ await test("打工席加成与失效自动清理：DT+HR 加速增产，卡删�
   const set = await call(userId, "PUT", `/users/${userId}/plantation/workers`, { cardIds: [cardId] })
   assert.equal(set.status, 200, JSON.stringify(set.body))
 
-  const bonus = calcWorkerBonus("Mythic", ["DT", "HR"])
+  const bonus = calcWorkerBonus("Mythic", MOD_SYSTEM_ENABLED ? ["DT", "HR"] : [])
   const view = await call(userId, "GET", `/users/${userId}/plantation`)
   assert.equal(view.body.data.workers.length, 1)
   assert.ok(Math.abs(view.body.data.speedBonus - bonus.speedBonus) < 1e-9)
   assert.ok(Math.abs(view.body.data.yieldBonus - bonus.yieldBonus) < 1e-9)
+  if (!MOD_SYSTEM_ENABLED) {
+    // 库里虽然装着 DT+HR，关闭时加成必须与白板打工席完全一致
+    assert.ok(bonus.speedBonus <= calcWorkerBonus("Mythic", []).speedBonus + 1e-9)
+  }
 
   await call(userId, "POST", `/users/${userId}/plantation/plant`, { slot: 0, cropId: "pp-tree" })
   const planted = await call(userId, "GET", `/users/${userId}/plantation`)

@@ -1,5 +1,6 @@
 import { asc, eq, inArray, sql } from "drizzle-orm"
 
+import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import { type ChipDraft } from "@choke/shared/mod-chips/roll"
 import { type ChipSnapshot, type ChipStars, type SubStat } from "@choke/shared/mod-chips/rules"
 import type { Mod } from "@choke/shared/types"
@@ -13,7 +14,8 @@ type ChipRow = typeof userModChips.$inferSelect
  * 卡上装备的芯片快照（槽位顺序）。卡册、市场、牌组等列表查询都用它补 `chips`，
  * 卡面的 MOD 标签和战力加成都由它推出。
  */
-export const equippedChipsSql = sql<ChipSnapshot[]>`(
+export const equippedChipsSql = MOD_SYSTEM_ENABLED
+  ? sql<ChipSnapshot[]>`(
   select coalesce(jsonb_agg(jsonb_build_object(
     'id', ${userModChips.id},
     'kind', ${userModChips.kind},
@@ -25,6 +27,7 @@ export const equippedChipsSql = sql<ChipSnapshot[]>`(
   inner join ${userModChips} on ${userModChips.id} = ${userCardModSlots.chipId}
   where ${userCardModSlots.userCardId} = ${userCards.id}
 )`
+  : sql<ChipSnapshot[]>`'[]'::jsonb`
 
 export function chipSnapshotOf(row: Pick<ChipRow, "id" | "kind" | "stars" | "level" | "subs">): ChipSnapshot {
   return {
@@ -39,7 +42,7 @@ export function chipSnapshotOf(row: Pick<ChipRow, "id" | "kind" | "stars" | "lev
 /** 一次性读出一批卡身上装备的芯片快照：按 userCardId 分组，槽位顺序 */
 export async function loadEquippedChips(tx: Tx, userCardIds: number[]): Promise<Map<number, ChipSnapshot[]>> {
   const byCard = new Map<number, ChipSnapshot[]>()
-  if (userCardIds.length === 0) return byCard
+  if (!MOD_SYSTEM_ENABLED || userCardIds.length === 0) return byCard
   const rows = await tx
     .select({
       userCardId: userCardModSlots.userCardId,
@@ -63,7 +66,7 @@ export async function loadEquippedChips(tx: Tx, userCardIds: number[]): Promise<
 
 /** 把掷好的芯片入库（未绑定、未强化）。调用方必须已经 lockUser */
 export async function grantModChips(tx: Tx, userId: string, drafts: readonly ChipDraft[]): Promise<void> {
-  if (drafts.length === 0) return
+  if (!MOD_SYSTEM_ENABLED || drafts.length === 0) return
   await tx.insert(userModChips).values(
     drafts.map((draft) => ({
       userId,

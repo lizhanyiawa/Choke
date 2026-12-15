@@ -7,6 +7,7 @@
  */
 import assert from "node:assert/strict"
 
+import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import { setupTestDb } from "./test-db"
 
 const dropTestDb = await setupTestDb("ledger")
@@ -291,6 +292,13 @@ await test("同一账户同时买两张卡，余额只够一张，另一笔完�
 })
 
 await test("过期芯片从公开市场消失后，卖家仍能凭背包里的挂单号下架，押金只退一次", async () => {
+  if (!MOD_SYSTEM_ENABLED) {
+    const seller = await newUser({ coins: 1000 })
+    const closed = await call(seller, "GET", `/users/${seller}/mod-chips`)
+    assert.equal(closed.status, 403)
+    assert.equal(closed.body.error.code, "feature_closed")
+    return
+  }
   const seller = await newUser({ coins: 1000 })
   const chip = await giveChip(seller)
   const base = `/users/${seller}/mod-chips`
@@ -313,6 +321,17 @@ await test("过期芯片从公开市场消失后，卖家仍能凭背包里的�
 
 for (const mode of ["成交", "过期", "撤销", "归属变化"] as const) {
   await test(`MOD 并发购买：${mode}，过户、扣款、退押金与流水保持一致`, async () => {
+    if (!MOD_SYSTEM_ENABLED) {
+      // 总开关关闭：挂单入口直接 403，不产生挂单、押金和流水
+      const seller = await newUser({ coins: 1000 })
+      const chip = await giveChip(seller)
+      const closed = await call(seller, "POST", `/users/${seller}/mod-chips/${chip}/list`, { price: 300 })
+      assert.equal(closed.status, 403)
+      assert.equal(closed.body.error.code, "feature_closed")
+      assert.equal((await userOf(seller)).coins, 1000)
+      assert.equal(await sumOf(seller, "coins"), 0)
+      return
+    }
     const seller = await newUser({ coins: 1000 })
     const buyers = await Promise.all(Array.from({ length: 4 }, () => newUser({ coins: 1000 })))
     const chip = await giveChip(seller)

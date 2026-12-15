@@ -11,6 +11,7 @@
  */
 import assert from "node:assert/strict"
 
+import { MOD_SYSTEM_CLOSED_MESSAGE, MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import { MARKET_LISTING_TTL_MS, marketListingFees } from "@choke/shared/economy"
 import { chipDismantleMaterial, chipUpgradeCost } from "@choke/shared/mod-chips/rules"
 
@@ -83,6 +84,13 @@ await test("芯片市场并发购买只允许一人成交，无双花", async ()
   const seller = "fix-chip-seller"
   const buyerA = "fix-chip-buyer-a"
   const buyerB = "fix-chip-buyer-b"
+  if (!MOD_SYSTEM_ENABLED) {
+    // 总开关关闭：芯片市场所有接口一律 403「功能暂未开放」，不触达业务逻辑
+    const closed = await app.inject({ method: "POST", url: `/users/${buyerA}/mod-chips/listings/1/buy`, headers: authHeaders(buyerA) })
+    assert.equal(closed.statusCode, 403)
+    assert.equal(closed.json().error.code, "feature_closed")
+    return
+  }
   await db.insert(users).values([
     { id: seller, username: seller, osuId: 71001, tutorialDone: true, playerLevel: 60, coins: 1000 },
     { id: buyerA, username: buyerA, osuId: 71002, tutorialDone: true, playerLevel: 60, coins: 5000 },
@@ -257,6 +265,26 @@ await test("公开档案接口对非本人裁剪 ownerTorn 与非卡面流水", 
 })
 
 await test("芯片接口全流程、过期退款、市场浏览鉴权与下架解锁校验", async () => {
+  if (!MOD_SYSTEM_ENABLED) {
+    // 总开关关闭：所有芯片接口（背包、装卸、强化、分解、挂单、市场浏览）统一 403「功能暂未开放」
+    const user = "fix-chip-closed"
+    const closedCalls = [
+      { method: "GET", url: `/users/${user}/mod-chips` },
+      { method: "PUT", url: `/users/${user}/user-cards/1/mod-slots`, payload: { slots: [null, null, null] } },
+      { method: "POST", url: `/users/${user}/mod-chips/1/upgrade` },
+      { method: "POST", url: `/users/${user}/mod-chips/1/dismantle` },
+      { method: "POST", url: `/users/${user}/mod-chips/1/list`, payload: { price: 300 } },
+      { method: "DELETE", url: `/users/${user}/mod-chips/listings/1` },
+      { method: "GET", url: "/mod-chips/listings" },
+    ] as const
+    for (const req of closedCalls) {
+      const res = await app.inject({ ...req, headers: authHeaders(user) })
+      assert.equal(res.statusCode, 403, `${req.method} ${req.url}`)
+      assert.equal(res.json().error.code, "feature_closed")
+      assert.equal(res.json().error.message, MOD_SYSTEM_CLOSED_MESSAGE)
+    }
+    return
+  }
   const lockedUser = "fix-chip-locked"
   const seller = "fix-chip-lifecycle-seller"
   const buyer = "fix-chip-lifecycle-buyer"
