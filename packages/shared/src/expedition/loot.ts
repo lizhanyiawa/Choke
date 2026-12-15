@@ -1,3 +1,4 @@
+import { MOD_SYSTEM_ENABLED } from "../feature-flags"
 import { deriveStream, nextRandom, pickWeightedBy } from "../rng"
 import type { Reward, RewardTable } from "./content"
 import { scaleReward } from "./difficulty"
@@ -22,7 +23,7 @@ export function isRewardEmpty(reward: Reward | undefined | null): boolean {
     reward.items?.length ||
     reward.packs?.length ||
     reward.cards?.length ||
-    reward.modChips?.length
+    (MOD_SYSTEM_ENABLED && reward.modChips?.length)
   )
 }
 
@@ -40,7 +41,9 @@ export function mergeRewards(...parts: (Reward | undefined | null)[]): Reward {
     }
     for (const { itemId, count } of part.items ?? []) items.set(itemId, (items.get(itemId) ?? 0) + count)
     for (const { pool, count } of part.packs ?? []) packs.set(pool, (packs.get(pool) ?? 0) + count)
-    for (const { stars, count } of part.modChips ?? []) chips.set(stars, (chips.get(stars) ?? 0) + count)
+    for (const { stars, count } of MOD_SYSTEM_ENABLED ? (part.modChips ?? []) : []) {
+      chips.set(stars, (chips.get(stars) ?? 0) + count)
+    }
     for (const { cardId, count, foil } of part.cards ?? []) {
       const key = `${cardId}|${foil ? 1 : 0}`
       const hit = cards.get(key)
