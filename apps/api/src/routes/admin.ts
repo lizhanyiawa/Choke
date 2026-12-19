@@ -5,13 +5,14 @@ import { z } from "zod"
 import { mailAudienceSchema } from "@choke/shared/mail"
 
 import { broadcastMail, listBatches, previewAudience } from "../admin-mail"
-import { requireAdmin } from "../auth/admin"
+import { isEffectiveAdmin, isSuperAdmin, requireAdmin, requireSuperAdmin, superAdminOsuIds } from "../auth/admin"
 import { db } from "../db/client"
 import { users } from "../db/schema"
 import { guardAbort } from "../tx"
 
 const searchSchema = z.object({ q: z.string().trim().min(1).max(60) })
 const previewSchema = z.object({ audience: mailAudienceSchema })
+const setAdminSchema = z.object({ userId: z.string().min(1).max(64), isAdmin: z.boolean() })
 
 /** LIKE 里的 % _ \ 要转义，否则搜 "_" 会命中所有人 */
 const likePattern = (q: string) => `%${q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`
@@ -26,7 +27,14 @@ export async function adminRoutes(app: FastifyInstance) {
     const { q } = searchSchema.parse(request.query)
     const asNumber = /^\d+$/.test(q) ? Number(q) : null
     const rows = await db
-      .select({ id: users.id, username: users.username, publicId: users.publicId, level: users.playerLevel })
+      .select({
+        id: users.id,
+        username: users.username,
+        publicId: users.publicId,
+        level: users.playerLevel,
+        osuId: users.osuId,
+        isAdmin: users.isAdmin,
+      })
       .from(users)
       .where(
         or(
@@ -37,7 +45,19 @@ export async function adminRoutes(app: FastifyInstance) {
       )
       .orderBy(asc(users.username))
       .limit(20)
-    return { ok: true, data: { users: rows } }
+    return {
+      ok: true,
+      data: {
+        users: rows.map((r) => ({
+          id: r.id,
+          username: r.username,
+          publicId: r.publicId,
+          level: r.level,
+          isAdmin: isEffectiveAdmin(r),
+          isSuperAdmin: isSuperAdmin(r.id, r.osuId),
+        })),
+      },
+    }
   })
 
   app.post("/admin/mails/preview", async (request, reply) => {
@@ -64,6 +84,86 @@ export async function adminRoutes(app: FastifyInstance) {
       ok: true,
       data: {
         batches: batches.map((batch) => ({ ...batch, createdAt: batch.createdAt.toISOString() })),
+      },
+    }
+  })
+
+  app.get("/admin/admins", async (request, reply) => {
+    if (!(await requireSuperAdmin(request, reply))) return
+    const superIds = [...superAdminOsuIds()]
+    const rows = await db
+      .select({
+        id: users.id,
+        username: users.username,
+        publicId: users.publicId,
+        level: users.playerLevel,
+        osuId: users.osuId,
+        isAdmin: users.isAdmin,
+      })
+      .from(users)
+      .where(
+        or(
+          eq(users.isAdmin, true),
+          ...superIds.map((osuId) => eq(users.osuId, osuId)),
+          ...superIds.map((osuId) => eq(users.id, `osu-${osuId}`)),
+        ),
+      )
+      .orderBy(asc(users.username))
+    return {
+      ok: true,
+      data: {
+        superAdminOsuIds: superIds,
+        admins: rows.map((r) => ({
+          id: r.id,
+          username: r.username,
+          publicId: r.publicId,
+          level: r.level,
+          isAdmin: isEffectiveAdmin(r),
+          isSuperAdmin: isSuperAdmin(r.id, r.osuId),
+        })),
+      },
+    }
+  })
+
+  app.post("/admin/admins", async (request, reply) => {
+    const actorId = await requireSuperAdmin(request, reply)
+    if (!actorId) return
+    const { userId, isAdmin: nextAdmin } = setAdminSchema.parse(request.body)
+    const [target] = await db
+      .select({ id: users.id, username: users.username, publicId: users.publicId, level: users.playerLevel, osuId: users.osuId, isAdmin: users.isAdmin })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1)
+    if (!target) {
+      return reply.code(404).send({ ok: false, error: { code: "user_not_found", message: `找不到用户：${userId}` } })
+    }
+    if (!nextAdmin && isSuperAdmin(target.id, target.osuId)) {
+      return reply.code(400).send({ ok: false, error: { code: "cannot_revoke_super", message: "超级管理员由服务端配置指定，不能在后台撤销" } })
+    }
+    const [updated] = await db
+      .update(users)
+      .set({ isAdmin: nextAdmin })
+      .where(eq(users.id, userId))
+      .returning({
+        id: users.id,
+        username: users.username,
+        publicId: users.publicId,
+        level: users.playerLevel,
+        osuId: users.osuId,
+        isAdmin: users.isAdmin,
+      })
+    request.log.info({ actorId, targetId: userId, isAdmin: nextAdmin }, "admin role updated")
+    return {
+      ok: true,
+      data: {
+        user: {
+          id: updated!.id,
+          username: updated!.username,
+          publicId: updated!.publicId,
+          level: updated!.level,
+          isAdmin: isEffectiveAdmin(updated!),
+          isSuperAdmin: isSuperAdmin(updated!.id, updated!.osuId),
+        },
       },
     }
   })

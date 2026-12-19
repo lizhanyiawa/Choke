@@ -201,6 +201,32 @@ await test("撤销管理员立刻生效", async () => {
   assert.equal((await call("boss", "GET", "/admin/mail-batches")).status, 403)
 })
 
+await test("两档管理员：服务端 SUPER_ADMIN_OSU_IDS 恒有效，且可册封/撤销普通管理员", async () => {
+  const prevEnv = process.env.SUPER_ADMIN_OSU_IDS
+  process.env.SUPER_ADMIN_OSU_IDS = "13928307"
+  try {
+    await addUser("osu-13928307", { osuId: 13928307, isAdmin: false, playerLevel: 10 })
+    // 超级管理员即使数据库 isAdmin=false 也能进后台并查看管理员列表
+    const listRes = await call("osu-13928307", "GET", "/admin/admins")
+    assert.equal(listRes.status, 200)
+    // 普通管理员（boss 恢复 isAdmin=true）不能调 /admin/admins
+    const grantRes = await call("osu-13928307", "POST", "/admin/admins", { userId: "boss", isAdmin: true })
+    assert.equal(grantRes.status, 200)
+    assert.equal((await call("boss", "GET", "/admin/admins")).status, 403)
+    assert.equal((await call("boss", "GET", "/admin/mail-batches")).status, 200)
+    // 不能在后台撤销超级管理员
+    const revokeSuper = await call("osu-13928307", "POST", "/admin/admins", { userId: "osu-13928307", isAdmin: false })
+    assert.equal(revokeSuper.status, 400)
+    // 超级管理员可以撤销普通管理员
+    const revokeNormal = await call("osu-13928307", "POST", "/admin/admins", { userId: "boss", isAdmin: false })
+    assert.equal(revokeNormal.status, 200)
+    assert.equal((await call("boss", "GET", "/admin/mail-batches")).status, 403)
+  } finally {
+    if (prevEnv === undefined) delete process.env.SUPER_ADMIN_OSU_IDS
+    else process.env.SUPER_ADMIN_OSU_IDS = prevEnv
+  }
+})
+
 console.log(`\n${passed} admin tests passed`)
 await cleanup()
 process.exit(0)

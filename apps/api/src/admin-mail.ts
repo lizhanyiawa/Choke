@@ -9,14 +9,19 @@ import {
   type MailAudience,
 } from "@choke/shared/mail"
 
+import { isEffectiveAdmin } from "./auth/admin"
 import { db } from "./db/client"
 import { adminMailBatches, users } from "./db/schema"
 import { sendMailBulk } from "./mail"
 import { TxAbort, type Tx } from "./tx"
 
 export async function isAdmin(userId: string): Promise<boolean> {
-  const [row] = await db.select({ isAdmin: users.isAdmin }).from(users).where(eq(users.id, userId)).limit(1)
-  return row?.isAdmin === true
+  const [row] = await db
+    .select({ id: users.id, osuId: users.osuId, isAdmin: users.isAdmin })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1)
+  return row ? isEffectiveAdmin(row) : false
 }
 
 /** 收件人名单。指定玩家里有不存在的 id 时整笔拒绝，不会只发一部分 */
