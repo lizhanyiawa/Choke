@@ -51,6 +51,9 @@ export function matchFlatRoute(pathname: string): FlatRouteId | null {
 
 const listeners = new Set<() => void>()
 
+/** 壳内换页（navigate 或浏览器前进 / 后退）时通知；返回取消订阅函数 */
+export const subscribeRoute = subscribe
+
 function subscribe(listener: () => void) {
   listeners.add(listener)
   window.addEventListener("popstate", listener)

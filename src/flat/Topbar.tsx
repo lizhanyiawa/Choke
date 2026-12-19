@@ -28,10 +28,12 @@ import {
   useTriangleSetting,
 } from "@/quality"
 import { refreshProgress } from "@/tutorial/store"
+import { useTelemetryOptOut } from "@/telemetry"
 import { expToNextPlayerLevel } from "@choke/shared/player"
 
 import { useFlat } from "./context"
 import { Link } from "./Link"
+import { PrivacyDialog } from "./ui/PrivacyDialog"
 import { FLAT_ROUTES, type FlatRouteId } from "./router"
 import { useDismiss } from "./ui/useDismiss"
 import { WB_THEMES } from "./ui/workbenchThemes"
@@ -199,6 +201,8 @@ function SettingsButton() {
   const triangleCount = useTriangleCount()
   const fastDock = useFastDock()
   const [open, setOpen] = useState(false)
+  const [privacyOpen, setPrivacyOpen] = useState(false)
+  const [telemetryOptOut, setTelemetryOptOut] = useTelemetryOptOut()
   const [muted, setMuted] = useState(() => getSfxVolume() === 0)
   const unmutedVolume = useRef(getSfxVolume() || 0.8)
   const root = useRef<HTMLDivElement>(null)
@@ -315,6 +319,28 @@ function SettingsButton() {
           >
             {t("menu.fastDock")} <small>{fastDock ? t("menu.on") : t("menu.off")}</small>
           </button>
+          <button
+            type="button"
+            className="fl-menu__item"
+            role="menuitem"
+            data-sfx="toggle"
+            title={t("menu.telemetryTitle")}
+            onClick={() => setTelemetryOptOut(!telemetryOptOut)}
+          >
+            {t("menu.telemetry")} <small>{telemetryOptOut ? t("menu.off") : t("menu.on")}</small>
+          </button>
+          <button
+            type="button"
+            className="fl-menu__item"
+            role="menuitem"
+            data-sfx="tab"
+            onClick={() => {
+              setOpen(false)
+              setPrivacyOpen(true)
+            }}
+          >
+            {t("menu.privacy")}
+          </button>
           <button type="button" className="fl-menu__item" role="menuitem" data-sfx="none" onClick={toggleMute}>
             {t("menu.sound")} <small>{muted ? t("menu.muted") : t("menu.soundOn")}</small>
           </button>
@@ -326,6 +352,7 @@ function SettingsButton() {
           </Link>
         </div>
       )}
+      {privacyOpen && <PrivacyDialog onClose={() => setPrivacyOpen(false)} />}
     </div>
   )
 }

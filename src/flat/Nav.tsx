@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react"
 
+import { MARKET_ENABLED } from "@choke/shared/feature-flags"
 import { playSfx } from "@/audio/sfx"
 import { useTheme } from "@/components/theme-provider"
 import { useT } from "@/i18n/messages"
@@ -70,7 +71,7 @@ export function useBadges(): Partial<Record<string, Badge>> {
         ? { text: String(quests.claimable), good: true }
         : undefined,
     market:
-      incomingTrades > 0
+      MARKET_ENABLED && incomingTrades > 0
         ? {
             text: incomingTrades > 99 ? "99+" : String(incomingTrades),
             alert: true,
@@ -132,7 +133,13 @@ export function NavEntry({
   }
   if (item.route === "chat" && route !== "chat") {
     return (
-      <button type="button" className={className} data-sfx="tab" onClick={toggleChat}>
+      <button
+        type="button"
+        className={className}
+        data-sfx="tab"
+        data-telemetry="chat.toggle"
+        onClick={toggleChat}
+      >
         {children}
       </button>
     )
@@ -144,13 +151,14 @@ export function NavEntry({
         className={className}
         aria-current={(current ?? item.route === route) ? "page" : undefined}
         data-sfx="tab"
+        data-telemetry={`nav.${item.id}`}
       >
         {children}
       </Link>
     )
   }
   return (
-    <a href={hrefOf(item)} className={className}>
+    <a href={hrefOf(item)} className={className} data-telemetry={`nav.${item.id}`}>
       {children}
     </a>
   )

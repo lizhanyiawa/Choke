@@ -21,6 +21,7 @@ import {
   readSession,
   takeState,
 } from "../auth/osu"
+import { isEffectiveAdmin, isSuperAdmin } from "../auth/admin"
 import { WEB_BASE } from "../auth/env"
 import { rejectMissingUser, requireSession, setSessionCookie } from "../auth/guard"
 import { rateLimit } from "../auth/rate-limit"
@@ -396,7 +397,8 @@ export async function authRoutes(app: FastifyInstance) {
         profileUrl: user.osuId == null ? null : `https://osu.ppy.sh/users/${user.osuId}`,
         onboarded: user.onboarded,
         /** 只用来决定要不要显示后台入口；真正的权限每次请求都在服务端查 */
-        isAdmin: user.isAdmin,
+        isAdmin: isEffectiveAdmin(user),
+        isSuperAdmin: isSuperAdmin(user.id, user.osuId),
         essence: user.essence,
         expPool: user.expPool,
         items,

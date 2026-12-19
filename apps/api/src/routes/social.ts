@@ -6,6 +6,7 @@ import { z } from "zod"
 import { BLOCK_LIMIT, FOLLOW_LIMIT } from "@choke/shared/chat"
 import { ONLINE_WINDOW_MS } from "@choke/shared/plantation"
 
+import { isEffectiveAdmin } from "../auth/admin"
 import { requireSession } from "../auth/guard"
 import { blockStateBetween } from "../blocks"
 import { db } from "../db/client"
@@ -313,13 +314,13 @@ export async function socialRoutes(app: FastifyInstance) {
     const result = await runTx(reply, async (tx) => {
       await lockUser(tx, userId)
       const [target] = await tx
-        .select({ id: users.id, isAdmin: users.isAdmin })
+        .select({ id: users.id, osuId: users.osuId, isAdmin: users.isAdmin })
         .from(users)
         .where(and(eq(users.publicId, publicId), isNull(users.sealedAt)))
         .limit(1)
       if (!target) throw new TxAbort(404, "user_not_found", "找不到这位玩家")
       if (target.id === userId) throw new TxAbort(400, "self_block", "不能拉黑自己")
-      if (target.isAdmin) throw new TxAbort(403, "cannot_block_admin", "不能拉黑管理员")
+      if (isEffectiveAdmin(target)) throw new TxAbort(403, "cannot_block_admin", "不能拉黑管理员")
 
       const [existing] = await tx
         .select({ blockerId: userBlocks.blockerId })

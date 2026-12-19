@@ -7,6 +7,7 @@ import {
   marketListingFees,
   marketTradeTax,
 } from "@choke/shared/economy"
+import { MARKET_CLOSED_MESSAGE, MARKET_ENABLED } from "@choke/shared/feature-flags"
 import { RARITIES } from "@choke/shared/types"
 
 import { MARKET_MAX_PRICE } from "../shared/cards"
@@ -100,6 +101,14 @@ async function expireStaleListings(force = false) {
 }
 
 export async function marketRoutes(app: FastifyInstance) {
+  app.addHook("onRequest", async (_request, reply) => {
+    if (MARKET_ENABLED) return
+    return reply.code(403).send({
+      ok: false,
+      error: { code: "feature_closed", message: MARKET_CLOSED_MESSAGE },
+    })
+  })
+
   await app.register(marketBidRoutes)
 
   app.get("/market/history", async (request) => {

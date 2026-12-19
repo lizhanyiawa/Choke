@@ -5,7 +5,7 @@ import {
   useState,
   type CSSProperties,
 } from "react"
-import { GiTwoCoins } from "react-icons/gi"
+import { GiCutDiamond, GiTwoCoins, GiUpgrade } from "react-icons/gi"
 import { LuLock, LuMinus, LuPackage, LuPlus, LuTimer } from "react-icons/lu"
 
 import { RARITIES, type Rarity } from "@/card/types"
@@ -113,6 +113,12 @@ function grantedText(
     ...granted.packs.map(
       (pack) => `${packName(pack.pool)} ×${num(pack.count)}`
     ),
+    ...(granted.expPool
+      ? [`${translate(locale, "shop.expPool")} ×${num(granted.expPool)}`]
+      : []),
+    ...(granted.essence
+      ? [`${translate(locale, "shop.essence")} ×${num(granted.essence)}`]
+      : []),
   ].join(translate(locale, "common.listSep"))
 }
 
@@ -156,10 +162,10 @@ function rarityRange(stacks: readonly ItemStack[]) {
   return { low: rarities[0], high: rarities[rarities.length - 1] }
 }
 
-type ArtKind = "box" | "chest" | "gems" | "pack"
+type ArtKind = "box" | "chest" | "gems" | "pack" | "expPool" | "essence"
 
 /**
- * 商品主图：固定产出碎片的画一堆宝石，固定产出卡包的画卡包；
+ * 商品主图：固定产出碎片的画一堆宝石，固定产出卡包的画卡包，经验池/精华画对应图标；
  * 博弈箱按保底档位分：最低就到史诗以上的是赌箱，其余是盲盒。器身取最低档的颜色，底光取最高档
  */
 function artOf(reward: ShopReward): {
@@ -169,7 +175,7 @@ function artOf(reward: ShopReward): {
   pool?: PackPool
 } {
   if (reward.kind === "gamble") {
-    const { low, high } = rarityRange(reward.pool.flatMap((e) => e.items))
+    const { low, high } = rarityRange(reward.pool.flatMap((e) => e.items ?? []))
     const floor = low ?? "C"
     return {
       kind: rarityRank(floor) >= rarityRank("E") ? "chest" : "box",
@@ -181,9 +187,10 @@ function artOf(reward: ShopReward): {
   if (high) return { kind: "gems", body: high, glow: high }
   const pool = reward.packs?.find((pack) => Object.hasOwn(POOL_META, pack.pool))
     ?.pool as PackPool | undefined
-  return pool
-    ? { kind: "pack", body: "C", glow: "C", pool }
-    : { kind: "box", body: "C", glow: "C" }
+  if (pool) return { kind: "pack", body: "C", glow: "C", pool }
+  if (reward.essence) return { kind: "essence", body: "Prismatic", glow: "Prismatic" }
+  if (reward.expPool) return { kind: "expPool", body: "E", glow: "E" }
+  return { kind: "box", body: "C", glow: "C" }
 }
 
 /**
@@ -200,7 +207,10 @@ function revealCues(granted: ShopBuyResult["granted"]) {
   cue("open")
   cue(revealSfx(top), 120)
   const pops = Math.min(
-    granted.items.length + granted.packs.length,
+    granted.items.length +
+      granted.packs.length +
+      (granted.expPool ? 1 : 0) +
+      (granted.essence ? 1 : 0),
     REVEAL_POP_MAX
   )
   for (let index = 0; index < pops; index++) cue("pop", cellLandMs(index))
@@ -241,11 +251,16 @@ export function ShopPage() {
   })
   /** 刚买成的那一笔：弹出开盒展台 */
   const [reveal, setReveal] = useState<Reveal | null>(null)
-  /** 回包里的金币余额：外壳 refreshUser 回来之前先用它，焦点栏在回包那一刻就滚下去 */
-  const [paid, setPaid] = useState<{ coins: number; before: number } | null>(
-    null
-  )
-  const coins = paid && paid.before === user.coins ? paid.coins : user.coins
+  /** 回包里的金币/精华余额：外壳 refreshUser 回来之前先用它，焦点栏在回包那一刻就滚下去 */
+  const [paid, setPaid] = useState<{
+    coins: number
+    beforeCoins: number
+    essence: number
+    beforeEssence: number
+  } | null>(null)
+  const coins = paid && paid.beforeCoins === user.coins ? paid.coins : user.coins
+  const essence =
+    paid && paid.beforeEssence === user.essence ? paid.essence : user.essence
   /** 这一笔数量变了的碎片胶囊：换 seq 重挂，依次 bump */
   const [bump, setBump] = useState<{ ids: string[]; seq: number }>({
     ids: [],
@@ -278,7 +293,12 @@ export function ShopPage() {
       notify(t("shop.bought", { text: grantedText(granted, getLocale()) }), "success")
       return
     }
-    setPaid({ coins, before: user.coins })
+    setPaid({
+      coins,
+      beforeCoins: user.coins,
+      essence: result.essence ?? user.essence,
+      beforeEssence: user.essence,
+    })
     setBump((last) => ({
       ids: changedShards(walletBefore, wallet),
       seq: last.seq + 1,
@@ -351,6 +371,7 @@ export function ShopPage() {
                 shelf={shelf}
                 index={index}
                 coins={coins}
+                essence={essence}
                 wallet={shop.wallet}
                 buyingId={buyingId}
                 soldOutFx={soldOutFx}
@@ -379,6 +400,7 @@ function ShopShelf({
   shelf,
   index,
   coins,
+  essence,
   wallet,
   buyingId,
   soldOutFx,
@@ -387,6 +409,7 @@ function ShopShelf({
   shelf: { id: ShopSection; titleKey: MessageKey; items: ShopItemView[] }
   index: number
   coins: number
+  essence: number
   wallet: ItemWallet
   buyingId: string | null
   soldOutFx: { id: string; phase: "pending" | "stamp" } | null
@@ -414,6 +437,7 @@ function ShopShelf({
             key={item.id}
             item={item}
             coins={coins}
+            essence={essence}
             wallet={wallet}
             buyingId={buyingId}
             stamp={soldOutFx?.id === item.id ? soldOutFx.phase : undefined}
@@ -572,6 +596,20 @@ function ShopArt({ reward }: { reward: ShopReward }) {
       </span>
     )
   }
+  if (art.kind === "essence") {
+    return (
+      <span className="shop-art shop-art--essence" style={style}>
+        <GiCutDiamond className="shop-art__icon" aria-hidden />
+      </span>
+    )
+  }
+  if (art.kind === "expPool") {
+    return (
+      <span className="shop-art shop-art--exp" style={style}>
+        <GiUpgrade className="shop-art__icon" aria-hidden />
+      </span>
+    )
+  }
   return (
     <span className={`shop-art shop-art--${art.kind}`} style={style}>
       {art.kind === "chest" ? <ChestSvg /> : <BoxSvg />}
@@ -690,6 +728,7 @@ function ChestSvg() {
 interface ItemCardProps {
   item: ShopItemView
   coins: number
+  essence: number
   wallet: ItemWallet
   /** 全页正在买的那件商品；null = 没有购买在路上 */
   buyingId: string | null
@@ -701,6 +740,7 @@ interface ItemCardProps {
 function ItemCard({
   item,
   coins,
+  essence,
   wallet,
   buyingId,
   stamp,
@@ -730,6 +770,7 @@ function ItemCard({
 
   // 选了几件，价格就是几件的总价
   const coinCost = (item.cost.coins ?? 0) * count
+  const essenceCost = (item.cost.essence ?? 0) * count
   const itemCosts = (item.cost.items ?? []).map((stack) => ({
     ...stack,
     count: stack.count * count,
@@ -738,14 +779,17 @@ function ItemCard({
     (stack) => (wallet[stack.itemId] ?? 0) < stack.count
   )
   const coinsShort = coinCost > coins
+  const essenceShort = essenceCost > essence
   // 买不了的原因：按这个顺序判断，只说第一条。售罄不在这里，它连按钮都不留
   const blocked = soldOut
     ? null
     : coinsShort
       ? t("shop.coinsShort")
-      : lacking
-        ? t("shop.itemShort", { name: shardLabel(lacking.itemId, locale) })
-        : null
+      : essenceShort
+        ? t("shop.essenceShort")
+        : lacking
+          ? t("shop.itemShort", { name: shardLabel(lacking.itemId, locale) })
+          : null
 
   return (
     <article
@@ -801,6 +845,20 @@ function ItemCard({
               <b className="arc-num">×{num(pack.count)}</b>
             </span>
           ))}
+          {reward.expPool ? (
+            <span className="arc-pill shop-reward-pill--exp">
+              <GiUpgrade aria-hidden />
+              {t("shop.expPool")}
+              <b className="arc-num">×{num(reward.expPool)}</b>
+            </span>
+          ) : null}
+          {reward.essence ? (
+            <span className="arc-pill shop-reward-pill--essence">
+              <GiCutDiamond aria-hidden />
+              {t("shop.essence")}
+              <b className="arc-num">×{num(reward.essence)}</b>
+            </span>
+          ) : null}
         </div>
       ) : (
         <Odds pool={reward.pool} />
@@ -820,6 +878,22 @@ function ItemCard({
                 <AnimatedNumber value={coinCost} duration={240} />
               </b>
               <span className="arc-sr-only">{t("shop.coins")}</span>
+            </span>
+          )}
+          {essenceCost > 0 && (
+            <span
+              className={[
+                "shop-item__coins shop-item__essence",
+                essenceShort && "is-short",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+            >
+              <GiCutDiamond aria-hidden />
+              <b>
+                <AnimatedNumber value={essenceCost} duration={240} />
+              </b>
+              <span className="arc-sr-only">{t("shop.essence")}</span>
             </span>
           )}
           {itemCosts.map((stack) => (
@@ -971,20 +1045,31 @@ function Odds({
   const locale = useLocale()
   const total = pool.reduce((sum, entry) => sum + entry.weight, 0)
   const entries = pool.map((entry) => {
-    const { high } = rarityRange(entry.items)
+    const items = entry.items ?? []
+    const { high } = rarityRange(items)
+    const parts = [
+      ...items.map((stack) => {
+        const rarity = stackRarity(stack.itemId)
+        const name = rarity
+          ? rarityName(rarity, locale)
+          : itemName(stack.itemId)
+        return `${name} ×${num(stack.count)}`
+      }),
+      ...(entry.packs ?? []).map(
+        (pack) => `${packName(pack.pool)} ×${num(pack.count)}`
+      ),
+      ...(entry.expPool
+        ? [`${t("shop.expPool")} ×${num(entry.expPool)}`]
+        : []),
+      ...(entry.essence
+        ? [`${t("shop.essence")} ×${num(entry.essence)}`]
+        : []),
+    ]
     return {
       high,
       weight: entry.weight,
       color: high ? RARITY_COLOR[high] : "var(--arc-dim)",
-      name: entry.items
-        .map((stack) => {
-          const rarity = stackRarity(stack.itemId)
-          const name = rarity
-            ? rarityName(rarity, locale)
-            : itemName(stack.itemId)
-          return `${name} ×${num(stack.count)}`
-        })
-        .join(t("common.listSep")),
+      name: parts.join(t("common.listSep")),
       pct: ((entry.weight / total) * 100).toFixed(1),
     }
   })
@@ -1049,7 +1134,11 @@ function RevealDialog({
   const stageStyle = {
     "--rarity": high ? RARITY_COLOR[high] : "var(--arc-amber)",
   } as CSSProperties
-  const cellCount = granted.items.length + granted.packs.length
+  const cellCount =
+    granted.items.length +
+    granted.packs.length +
+    (granted.expPool ? 1 : 0) +
+    (granted.essence ? 1 : 0)
   /** 已经落定的格数：落一格发一枚光环（和 pop 音同一刻） */
   const [landed, setLanded] = useState(0)
   useEffect(() => {
@@ -1092,6 +1181,28 @@ function RevealDialog({
         count: pack.count,
       }
     }),
+    ...(granted.expPool
+      ? [
+          {
+            key: "expPool",
+            color: RARITY_COLOR.E,
+            art: <GiUpgrade />,
+            name: t("shop.expPool"),
+            count: granted.expPool,
+          },
+        ]
+      : []),
+    ...(granted.essence
+      ? [
+          {
+            key: "essence",
+            color: RARITY_COLOR.Prismatic,
+            art: <GiCutDiamond />,
+            name: t("shop.essence"),
+            count: granted.essence,
+          },
+        ]
+      : []),
   ]
 
   return (

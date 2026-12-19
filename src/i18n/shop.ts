@@ -17,6 +17,42 @@ const SHOP_EN: Record<string, { name: string; summary: string }> = {
     name: "Limited LEGENDARY Shard Pack",
     summary: "Exchange a fixed amount for 2 LEGENDARY shards each week (2 per week), a steady way to fill breakthrough and skill-reroll gaps",
   },
+  "daily-exp-pouch": {
+    name: "Daily EXP Pouch",
+    summary: "Daily limited exchange for 1,500 EXP Pool to speed up leveling your main squad",
+  },
+  "daily-bulk-bundle": {
+    name: "Daily Supply Pack Bundle",
+    summary: "Stock up on 20 Supply Packs every day for cheap fodder and COMMON / UNCOMMON / RARE shards",
+  },
+  "daily-normal-pack": {
+    name: "Daily Normal Pack",
+    summary: "Daily discounted Normal Pack for steady card pool expansion",
+  },
+  "daily-shard-uc-pack": {
+    name: "Daily UNCOMMON Shard Pack",
+    summary: "Convert surplus COMMON shards and coins into 12 UNCOMMON shards every day",
+  },
+  "daily-shard-r-pack": {
+    name: "Daily RARE Shard Pack",
+    summary: "Convert surplus UNCOMMON shards and coins into 8 RARE shards every day",
+  },
+  "weekly-exp-crate": {
+    name: "Weekly EXP Crate",
+    summary: "Bulk weekly supply of 8,000 EXP Pool for breakthrough and high-level training",
+  },
+  "weekly-golden-pack": {
+    name: "Weekly Golden Pack",
+    summary: "Weekly Golden Pack with elevated RARE / EPIC rates",
+  },
+  "weekly-radiant-pack": {
+    name: "Weekly Radiant Pack",
+    summary: "Weekly Radiant Pack with high LEGENDARY / MYTHIC rates",
+  },
+  "weekly-essence-vial": {
+    name: "Weekly Foil Essence Vial",
+    summary: "Refine EPIC shards and coins into 15 Foil Essence each week for foiling and holo rerolls",
+  },
 }
 
 export function shopName(id: string, zh: string, locale: Locale): string {

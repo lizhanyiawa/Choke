@@ -49,10 +49,9 @@
   z-index: -1;
   background: radial-gradient(
     ellipse 70% 62% at 50% 46%,
-    rgb(20 11 17 / 0.58),
-    rgb(10 5 9 / 0.84) 100%
+    rgb(20 11 17 / 0.68),
+    rgb(10 5 9 / 0.9) 100%
   );
-  backdrop-filter: blur(4px) saturate(0.85);
   pointer-events: none;
 }
 /* 亮色：柔和的深暖棕暗幕，前景换成浅底深字的胶囊，从暗幕里跳出来 */
@@ -294,18 +293,17 @@
   place-items: center;
 }
 
-/* 抬在正中的卡包 + 底下的操作带。卡包宽 240px，和开包层的大包一致；
-   舞台不够高时按高度等比缩小（开包层按实际位置接着放大，照样衔接） */
+/* 抬在正中的卡包 + 底下的操作带。尺寸收敛至 196px，桌面留白更舒适 */
 .gr-lift {
-  --band-h: 112px;
-  --lift-w: clamp(120px, calc((100cqh - var(--band-h)) * 5 / 7), 240px);
+  --band-h: 98px;
+  --lift-w: clamp(112px, calc((100cqh - var(--band-h)) * 5 / 7), 196px);
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 .gr-lift.has-notice {
-  --band-h: 172px;
+  --band-h: 152px;
 }
 /* 卡池色的柔光：只在卡包背后淡淡一团 */
 .gr-lift::before {
@@ -335,26 +333,23 @@
   aspect-ratio: 5 / 7;
   padding: 0;
   border: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   background: none;
   rotate: -1.5deg;
-  filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.45))
-    drop-shadow(8px 24px 22px rgb(0 0 0 / 0.55));
+  box-shadow: 0 18px 34px -10px rgb(0 0 0 / 0.62);
   cursor: pointer;
-  animation: gacha-lift-in 0.42s var(--hud-ease) backwards;
+  animation: gacha-lift-in 0.36s var(--hud-ease) backwards;
   transition:
-    rotate 0.3s var(--hud-ease),
-    translate 0.3s var(--hud-ease),
-    filter 0.3s;
+    rotate 0.25s var(--hud-ease),
+    translate 0.25s var(--hud-ease),
+    box-shadow 0.25s var(--hud-ease);
 }
 .gr-lift__pack:hover:not(:disabled) {
   rotate: 0deg;
-  translate: 0 -6px;
-  filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.4))
-    drop-shadow(8px 32px 26px rgb(0 0 0 / 0.55))
-    drop-shadow(
-      0 0 18px color-mix(in srgb, var(--pool, var(--gr-pink)) 28%, transparent)
-    );
+  translate: 0 -5px;
+  box-shadow:
+    0 24px 38px -10px rgb(0 0 0 / 0.64),
+    0 0 16px color-mix(in srgb, var(--pool, var(--gr-pink)) 26%, transparent);
 }
 .gr-lift__pack:focus-visible {
   outline: 2px solid var(--hud-pink);
@@ -377,8 +372,9 @@
 }
 /* 没库存：柔和地褪色，卡包图案还认得出来 */
 .gr-lift.is-empty .gr-lift__pack {
-  filter: saturate(0.5) brightness(0.85)
-    drop-shadow(8px 22px 20px rgb(0 0 0 / 0.45));
+  opacity: 0.68;
+  filter: saturate(0.45);
+  box-shadow: 0 14px 24px -10px rgb(0 0 0 / 0.45);
 }
 .gr-lift.is-empty .gr-lift__tilt {
   transform: none;
@@ -476,8 +472,8 @@
 .gr-fan__row {
   display: flex;
   justify-content: safe center;
-  gap: 4px;
-  padding: 30px 24px 18px;
+  gap: 6px;
+  padding: 20px 20px 12px;
   overflow: auto hidden;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
@@ -490,8 +486,8 @@
   flex: none;
   display: grid;
   justify-items: center;
-  gap: 8px;
-  width: 100px;
+  gap: 6px;
+  width: 82px;
   padding: 0;
   border: 0;
   background: none;
@@ -505,35 +501,31 @@
 .gr-slot__art {
   position: relative;
   display: block;
-  width: 82px;
+  width: 66px;
   aspect-ratio: 5 / 7;
   border-radius: 5px;
   rotate: var(--r);
-  /* 贴着桌面的接触阴影 + 一层软投影 */
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5))
-    drop-shadow(2px 8px 8px rgb(0 0 0 / 0.45));
+  box-shadow: 0 6px 12px -4px rgb(0 0 0 / 0.5);
   transition:
-    translate 0.25s var(--hud-ease),
-    rotate 0.25s var(--hud-ease),
-    filter 0.25s,
-    box-shadow 0.25s;
+    translate 0.2s var(--hud-ease),
+    rotate 0.2s var(--hud-ease),
+    box-shadow 0.2s var(--hud-ease);
 }
 .gr-slot:hover:not(:disabled) .gr-slot__art {
-  translate: 0 -8px;
+  translate: 0 -6px;
 }
 .gr-slot[aria-pressed="true"] .gr-slot__art {
   rotate: 0deg;
-  translate: 0 -20px;
+  translate: 0 -14px;
   box-shadow:
     0 0 0 2px color-mix(in srgb, var(--gr-pink) 85%, #fff),
-    0 0 22px color-mix(in srgb, var(--gr-pink) 45%, transparent);
-  filter: brightness(1.05) drop-shadow(0 1px 1px rgb(0 0 0 / 0.4))
-    drop-shadow(2px 16px 12px rgb(0 0 0 / 0.5));
+    0 12px 18px -6px rgb(0 0 0 / 0.55);
 }
 /* 0 库存：褪一点色，卡面仍认得出来 */
 .gr-slot.is-zero .gr-slot__art {
-  filter: saturate(0.5) brightness(0.85)
-    drop-shadow(2px 8px 8px rgb(0 0 0 / 0.4));
+  opacity: 0.6;
+  filter: saturate(0.45);
+  box-shadow: 0 5px 10px -4px rgb(0 0 0 / 0.4);
 }
 
 /* 卡包正下方的小胶囊：卡池短名 + 库存 */

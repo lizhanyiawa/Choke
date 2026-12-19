@@ -5,7 +5,7 @@
       "name": "普通卡包",
       "short": "普通",
       "color": "#E5484D",
-      "weights": { "C": 56.9, "UC": 26, "R": 11, "E": 5, "L": 0.85, "Mythic": 0.18, "Prismatic": 0.07 },
+      "weights": { "C": 56.91, "UC": 26, "R": 11, "E": 5, "L": 0.85, "Mythic": 0.18, "Prismatic": 0.06 },
       "foilRate": 0.03,
       "mirrorWeights": { "C": 20, "UC": 30, "R": 30, "E": 15, "L": 5 }
     },
@@ -13,7 +13,7 @@
       "name": "黄金卡包",
       "short": "黄金",
       "color": "#FFC24B",
-      "weights": { "C": 8, "UC": 30, "R": 30, "E": 28.15, "L": 3, "Mythic": 0.65, "Prismatic": 0.2 },
+      "weights": { "C": 8.05, "UC": 30, "R": 30, "E": 28.15, "L": 3, "Mythic": 0.65, "Prismatic": 0.15 },
       "foilRate": 0.05,
       "mirrorWeights": { "C": 10, "UC": 25, "R": 30, "E": 25, "L": 10 }
     },
@@ -21,7 +21,7 @@
       "name": "璀璨卡包",
       "short": "璀璨",
       "color": "#B98CFF",
-      "weights": { "UC": 8.5, "R": 22, "E": 30, "L": 25, "Mythic": 12, "Prismatic": 2.5 },
+      "weights": { "UC": 9.5, "R": 22, "E": 30, "L": 25, "Mythic": 12, "Prismatic": 1.5 },
       "foilRate": 0.08,
       "mirrorWeights": { "C": 5, "UC": 20, "R": 30, "E": 30, "L": 15 }
     },
@@ -29,7 +29,7 @@
       "name": "天穹卡包",
       "short": "天穹",
       "color": "#21E985",
-      "weights": { "R": 8, "E": 22, "L": 40, "Mythic": 25, "Prismatic": 5 },
+      "weights": { "R": 10, "E": 22, "L": 40, "Mythic": 25, "Prismatic": 3 },
       "foilRate": 0.1,
       "mirrorWeights": { "C": 5, "UC": 15, "R": 25, "E": 35, "L": 20 }
     },
@@ -37,7 +37,7 @@
       "name": "棱彩卡包",
       "short": "棱彩",
       "color": "#F4F4F6",
-      "weights": { "E": 3, "L": 27, "Mythic": 45, "Prismatic": 25 },
+      "weights": { "E": 3, "L": 35, "Mythic": 50, "Prismatic": 12 },
       "foilRate": 0.15,
       "mirrorWeights": { "C": 5, "UC": 15, "R": 20, "E": 35, "L": 25 }
     },
@@ -53,7 +53,7 @@
       "name": "新手卡包",
       "short": "新手",
       "color": "#FF66AA",
-      "weights": { "C": 44.9, "UC": 27.35, "R": 16, "E": 10, "L": 1.5, "Mythic": 0.18, "Prismatic": 0.07 },
+      "weights": { "C": 44.91, "UC": 27.35, "R": 16, "E": 10, "L": 1.5, "Mythic": 0.18, "Prismatic": 0.06 },
       "foilRate": 0.04,
       "mirrorWeights": { "C": 20, "UC": 30, "R": 30, "E": 15, "L": 5 },
       "event": true

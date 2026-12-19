@@ -523,10 +523,29 @@ export function GachaPanel({
           ) : null
         }
         actions={
-          canOpen && packCount >= MULTI_OPEN ? (
-            <button type="button" className="hud-btn hud-btn--primary" onClick={() => void drawMulti(pool)}>
-              连开 {MULTI_OPEN} 包
-            </button>
+          canOpen ? (
+            <>
+              <button
+                type="button"
+                className="hud-btn hud-btn--primary"
+                data-telemetry="pack.open_one"
+                data-telemetry-meta={`pool=${pool}`}
+                onClick={openLifted}
+              >
+                开 1 包
+              </button>
+              {packCount >= MULTI_OPEN && (
+                <button
+                  type="button"
+                  className="hud-btn hud-btn--ghost"
+                  data-telemetry="pack.open_multi"
+                  data-telemetry-meta={`pool=${pool}`}
+                  onClick={() => void drawMulti(pool)}
+                >
+                  开 {MULTI_OPEN} 包
+                </button>
+              )}
+            </>
           ) : loading ? <p role="status">开包中……</p> : needsStarter ? (
             <button
               type="button"

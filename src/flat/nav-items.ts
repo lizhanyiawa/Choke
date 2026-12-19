@@ -2,6 +2,7 @@ import type { FeatureId } from "@choke/shared/unlocks"
 
 import type { MessageKey } from "@/i18n/messages"
 
+import { MARKET_ENABLED } from "@choke/shared/feature-flags"
 import { FLAT_ROUTES, type FlatRouteId } from "./router"
 
 export interface NavItem {
@@ -145,7 +146,7 @@ export const RAIL_GROUPS: readonly (readonly NavItem[])[] = [
     ITEMS.quests,
     ITEMS.achievements,
     ITEMS.shop,
-    ITEMS.market,
+    ...(MARKET_ENABLED ? [ITEMS.market] : []),
     ITEMS.chat,
   ],
 ]
@@ -180,7 +181,7 @@ export const MORE_ITEMS: readonly NavItem[] = [
   ITEMS.achievements,
   ITEMS.shop,
   ITEMS.codex,
-  ITEMS.market,
+  ...(MARKET_ENABLED ? [ITEMS.market] : []),
   ITEMS.chat,
   ITEMS.backpack,
   ITEMS.account,

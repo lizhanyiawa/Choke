@@ -18,6 +18,7 @@ export const MAX_PER_BUY = 10
 const STALE_CODES: readonly string[] = [
   "shop_limit_reached",
   "not_enough_coins",
+  "not_enough_essence",
   "not_enough_items",
   "unknown_shop_item",
 ]
@@ -111,9 +112,14 @@ export function useShop({ userId, notify, onCoins, onPacks, loadError, buyError 
     return buyShopItem(userId, item.id, count)
       .then((result) => {
         const { used, remaining, items: wallet } = result
-        // 兼容旧回包省略空数组的情况。
-        const granted = { items: result.granted.items ?? [], packs: result.granted.packs ?? [] }
-        // 钱已经花了：就算人离开了，顶栏的数字也要跟上
+        // 兼容旧回包省略空字段的情况。
+        const granted = {
+          items: result.granted.items ?? [],
+          packs: result.granted.packs ?? [],
+          expPool: result.granted.expPool ?? 0,
+          essence: result.granted.essence ?? 0,
+        }
+        // 钱/经验池/精华可能变了：就算人离开了，顶栏的数字也要跟上
         onCoins()
         if (granted.packs.length > 0) onPacks()
         if (alive.current) {
@@ -135,8 +141,8 @@ export function useShop({ userId, notify, onCoins, onPacks, loadError, buyError 
       .catch((reason: unknown) => {
         notify(reason instanceof Error ? reason.message : buyError, "error")
         const code = reason instanceof ApiError ? reason.code : undefined
-        // 服务端说钱不够，而页面还让点：手里的数字过期了，对一次
-        if (code === "not_enough_coins") onCoins()
+        // 服务端说货币不够，而页面还让点：手里的数字过期了，对一次
+        if (code === "not_enough_coins" || code === "not_enough_essence") onCoins()
         if (alive.current && code && STALE_CODES.includes(code)) load()
         return null
       })

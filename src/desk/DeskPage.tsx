@@ -11,6 +11,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react"
 
+import { PLANTATION_ENABLED } from "@choke/shared/feature-flags"
 import { DeskObject, type DealButtonState, type MatExpedition } from "@/desk/shell/DeskObject"
 import { DeskItems } from "@/desk/shell/DeskItems"
 import { DeskDrawer, type DeskDrawerHandle } from "@/desk/shell/DeskDrawer"
@@ -84,6 +85,7 @@ import { POOL_META } from "@/desk/lib/rarity"
 import { useGameConfig } from "@/desk/session/useGameConfig"
 import { DEFAULT_SKIN } from "@/desk/lib/skins"
 import { publishDeskCardIds } from "@/desk/session/presence"
+import { trackClick, useDeskPanelTelemetry } from "@/telemetry"
 import { cardsToItems, ITEM_SIZE, newId, sizeOf, useDesk } from "@/desk/session/store"
 import type { CardData, DeskItem, PackPool } from "@/desk/lib/types"
 import { DeskCard, DeskPack, LevelMeter } from "@/desk/shell/DeskBits"
@@ -289,6 +291,7 @@ export function DeskPage() {
   useLayoutEffect(() => {
     slotsRef.current = { book, shelf }
   }, [book, shelf])
+  useDeskPanelTelemetry(book?.panel ?? null, shelf?.panel ?? null)
   /**
    * 同一格、同一个 key 的窗口还挂着（卡册 ↔ 图鉴、市场里再点「打开卡册」、收起动画还没播完）：
    * 不会重新挂载，提到最上面并打断收起，免得旧计时器把这一格清空。
@@ -1587,6 +1590,7 @@ export function DeskPage() {
         return
       }
       if (item.object === "plantation") {
+        if (!PLANTATION_ENABLED) return
         playSfx("tab")
         window.location.assign("/plantation")
         return
@@ -1634,6 +1638,7 @@ export function DeskPage() {
         request: async () => {
           let opened: OpenPackResult
           try {
+            trackClick("pack.open", { pool: packPool })
             opened = await openPack(packPool, packSize, item.token)
           } catch (reason) {
             const code = reason instanceof ApiError ? reason.code : undefined
@@ -1777,6 +1782,7 @@ export function DeskPage() {
 
         let opened: OpenPackResult
         try {
+          trackClick("pack.open", { pool })
           opened = await openPack(pool, packSize, taken.token)
         } catch (reason) {
           // 包已经从背包取出，开失败不能丢：先退回背包，退不回去就摆到桌面
@@ -1837,7 +1843,7 @@ export function DeskPage() {
     ? items.filter((item) => {
         if (item.card?.isHero && !user.hero) return false
         if (item.kind === "object" && item.object) {
-          if (item.object === "plantation" && !user.isAdmin) return false
+          if (item.object === "plantation" && !PLANTATION_ENABLED) return false
           return isModuleVisibleOnDesk(item.object, progress)
         }
         return true
@@ -1846,11 +1852,11 @@ export function DeskPage() {
   const stowedItems = useMemo(() => items.filter((item) => {
     if (!item.stowed) return false
     if (item.kind === "object" && item.object) {
-      if (item.object === "plantation" && !user?.isAdmin) return false
+      if (item.object === "plantation" && !PLANTATION_ENABLED) return false
       return isModuleVisibleOnDesk(item.object, progress)
     }
     return true
-  }), [items, progress, user?.isAdmin])
+  }), [items, progress])
   const deal = useMemo<DealButtonState>(() => ({
     pool: dealPool,
     available: !!user && poolPacks > 0,

@@ -256,7 +256,17 @@
     scale 260ms var(--arc-ease),
     rotate 260ms var(--arc-ease);
 }
-.shop-item:hover .shop-art__svg {
+.shop-art__icon {
+  width: 68%;
+  height: 68%;
+  color: var(--rarity, var(--arc-amber));
+  filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.35));
+  transition:
+    scale 260ms var(--arc-ease),
+    rotate 260ms var(--arc-ease);
+}
+.shop-item:hover .shop-art__svg,
+.shop-item:hover .shop-art__icon {
   scale: 1.08;
   rotate: -3deg;
 }
@@ -427,6 +437,18 @@
 }
 .shop-item__coins.is-short > b {
   color: var(--arc-bad-text);
+}
+.shop-item__essence {
+  color: var(--arc-ink);
+}
+.shop-item__essence > svg {
+  color: var(--arc-amber);
+}
+.shop-reward-pill--exp > svg {
+  color: var(--arc-amber);
+}
+.shop-reward-pill--essence > svg {
+  color: var(--arc-amber);
 }
 .shop-page .shop-stack {
   min-height: 28px;

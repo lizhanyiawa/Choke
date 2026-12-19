@@ -12,3 +12,18 @@
 export const MOD_SYSTEM_ENABLED: boolean = false
 
 export const MOD_SYSTEM_CLOSED_MESSAGE = "MOD 芯片系统暂未开放"
+
+/**
+ * 自由市场系统（挂单/求购）。核心玩法与关卡调优期间暂不开放；
+ * 保留代码与 private_trades 骨架，后续改做 1v1 卡片交换。
+ */
+export const MARKET_ENABLED: boolean = false
+
+export const MARKET_CLOSED_MESSAGE = "自由市场暂未开放"
+
+/**
+ * PP 种植园系统。内测期封存，桌面与入口默认隐藏。
+ */
+export const PLANTATION_ENABLED: boolean = false
+
+export const PLANTATION_CLOSED_MESSAGE = "种植园暂未开放"

@@ -7,9 +7,10 @@ import { nextReset, periodKey } from "@choke/shared/reset"
 
 import { requireSelf } from "../auth/guard"
 import { db } from "../db/client"
-import { shopPurchases, users } from "../db/schema"
+import { shopPurchases, userPacks, users } from "../db/schema"
 import { grantItems, loadItems, mergeStacks, spendItems } from "../items"
 import { recordLedger, type LedgerEntryInput } from "../ledger"
+import { PACK_POOLS, type PackPoolId } from "../packs/inventory"
 import { TxAbort, lockUser, runTx, type Tx } from "../tx"
 
 const paramsSchema = z.object({ userId: z.string() })
@@ -113,11 +114,19 @@ export async function shopRoutes(app: FastifyInstance) {
         )
       }
 
-      const [userRow] = await tx.select({ coins: users.coins }).from(users).where(eq(users.id, userId)).limit(1)
+      const [userRow] = await tx
+        .select({ coins: users.coins, essence: users.essence, expPool: users.expPool })
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1)
       if (!userRow) throw new TxAbort(404, "not_found", "用户不存在")
 
       const coinCost = (def.cost.coins ?? 0) * qty
+      const essenceCost = (def.cost.essence ?? 0) * qty
       let coins = userRow.coins
+      let essence = userRow.essence
+      let expPool = userRow.expPool
+
       if (coinCost > 0) {
         const [wallet] = await tx
           .update(users)
@@ -133,6 +142,21 @@ export async function shopRoutes(app: FastifyInstance) {
         coins = wallet.coins
       }
 
+      if (essenceCost > 0) {
+        const [wallet] = await tx
+          .update(users)
+          .set({ essence: sql`${users.essence} - ${essenceCost}` })
+          .where(and(eq(users.id, userId), gte(users.essence, essenceCost)))
+          .returning({ essence: users.essence })
+        if (!wallet) {
+          throw new TxAbort(400, "not_enough_essence", `闪卡精华不足：${userRow.essence} / ${essenceCost}`, {
+            need: essenceCost,
+            essence: userRow.essence,
+          })
+        }
+        essence = wallet.essence
+      }
+
       const costItems: ItemStack[] = (def.cost.items ?? []).map((s) => ({
         itemId: s.itemId as ItemId,
         count: s.count * qty,
@@ -142,23 +166,71 @@ export async function shopRoutes(app: FastifyInstance) {
       }
 
       const grantedItemsRaw: ItemStack[] = []
+      const packTotals = new Map<PackPoolId, number>()
+      let grantedExpPool = 0
+      let grantedEssence = 0
+
+      const collectPayload = (
+        payload: {
+          items?: readonly { itemId: string; count: number }[]
+          packs?: readonly { pool: string; count: number }[]
+          expPool?: number
+          essence?: number
+        },
+        mult: number,
+      ) => {
+        for (const stack of payload.items ?? []) {
+          grantedItemsRaw.push({ itemId: stack.itemId as ItemId, count: stack.count * mult })
+        }
+        for (const pack of payload.packs ?? []) {
+          if (!(PACK_POOLS as readonly string[]).includes(pack.pool)) {
+            throw new TxAbort(400, "unknown_pack", `商店商品里有不存在的卡包：${pack.pool}`)
+          }
+          const pool = pack.pool as PackPoolId
+          packTotals.set(pool, (packTotals.get(pool) ?? 0) + pack.count * mult)
+        }
+        if (payload.expPool) grantedExpPool += payload.expPool * mult
+        if (payload.essence) grantedEssence += payload.essence * mult
+      }
 
       if (def.reward.kind === "fixed") {
-        for (const stack of def.reward.items) {
-          grantedItemsRaw.push({ itemId: stack.itemId as ItemId, count: stack.count * qty })
-        }
+        collectPayload(def.reward, qty)
       } else {
         for (let i = 0; i < qty; i += 1) {
-          const picked = pickGambleEntry(def.reward.pool)
-          for (const s of picked.items) {
-            grantedItemsRaw.push({ itemId: s.itemId as ItemId, count: s.count })
-          }
+          collectPayload(pickGambleEntry(def.reward.pool), 1)
         }
       }
 
       const grantedItems = mergeStacks(grantedItemsRaw)
       if (grantedItems.length > 0) {
         await grantItems(tx, userId, grantedItems)
+      }
+
+      const grantedPacks = [...packTotals].map(([pool, count]) => ({ pool, count }))
+      for (const { pool, count } of grantedPacks) {
+        await tx
+          .insert(userPacks)
+          .values({ userId, pool, count })
+          .onConflictDoUpdate({
+            target: [userPacks.userId, userPacks.pool],
+            set: { count: sql`${userPacks.count} + ${count}` },
+          })
+      }
+
+      if (grantedExpPool > 0 || grantedEssence > 0) {
+        const [updated] = await tx
+          .update(users)
+          .set({
+            ...(grantedExpPool > 0 ? { expPool: sql`${users.expPool} + ${grantedExpPool}` } : {}),
+            ...(grantedEssence > 0 ? { essence: sql`${users.essence} + ${grantedEssence}` } : {}),
+          })
+          .where(eq(users.id, userId))
+          .returning({ coins: users.coins, essence: users.essence, expPool: users.expPool })
+        if (updated) {
+          coins = updated.coins
+          essence = updated.essence
+          expPool = updated.expPool
+        }
       }
 
       await tx
@@ -171,8 +243,12 @@ export async function shopRoutes(app: FastifyInstance) {
 
       const ledger: LedgerEntryInput[] = []
       if (coinCost > 0) ledger.push({ kind: "coins", delta: -coinCost })
+      if (essenceCost > 0) ledger.push({ kind: "essence", delta: -essenceCost })
       for (const s of costItems) ledger.push({ kind: "item", ref: s.itemId, delta: -s.count })
       for (const s of grantedItems) ledger.push({ kind: "item", ref: s.itemId, delta: s.count })
+      for (const p of grantedPacks) ledger.push({ kind: "pack", ref: p.pool, delta: p.count })
+      if (grantedExpPool > 0) ledger.push({ kind: "expPool", delta: grantedExpPool })
+      if (grantedEssence > 0) ledger.push({ kind: "essence", delta: grantedEssence })
       await recordLedger(tx, userId, ledger, { source: "shop", sourceRef: `${itemId}:${pKey}` })
 
       return {
@@ -181,8 +257,15 @@ export async function shopRoutes(app: FastifyInstance) {
         used: used + qty,
         remaining: Math.max(0, def.limit - (used + qty)),
         coins,
+        essence,
+        expPool,
         items: await loadItems(userId, tx),
-        granted: { items: grantedItems, packs: [] },
+        granted: {
+          items: grantedItems,
+          packs: grantedPacks,
+          expPool: grantedExpPool,
+          essence: grantedEssence,
+        },
       }
     })
     if (!result) return

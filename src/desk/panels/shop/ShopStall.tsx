@@ -50,6 +50,8 @@ function grantedText(granted: ShopBuyResult["granted"]): string {
   return [
     ...(granted.items.length > 0 ? [stackText(granted.items)] : []),
     ...granted.packs.map((pack) => `${packName(pack.pool)} ×${num(pack.count)}`),
+    ...(granted.expPool ? [`经验池 ×${num(granted.expPool)}`] : []),
+    ...(granted.essence ? [`闪卡精华 ×${num(granted.essence)}`] : []),
   ].join("、")
 }
 
@@ -93,6 +95,24 @@ function linesOf(granted: ShopBuyResult["granted"]): MailAttachmentLine[] {
       label: packName(pack.pool),
       count: pack.count,
     })),
+    ...(granted.expPool
+      ? [
+          {
+            kind: "playerExp" as const,
+            label: "经验池",
+            count: granted.expPool,
+          },
+        ]
+      : []),
+    ...(granted.essence
+      ? [
+          {
+            kind: "essence" as const,
+            label: "闪卡精华",
+            count: granted.essence,
+          },
+        ]
+      : []),
   ]
 }
 
@@ -470,6 +490,20 @@ function Goods({
                 <b>×{num(pack.count)}</b>
               </li>
             ))}
+            {item.reward.expPool ? (
+              <li>
+                <HudIcon name="star" />
+                经验池
+                <b>×{num(item.reward.expPool)}</b>
+              </li>
+            ) : null}
+            {item.reward.essence ? (
+              <li>
+                <HudIcon name="essence" />
+                闪卡精华
+                <b>×{num(item.reward.essence)}</b>
+              </li>
+            ) : null}
           </ul>
         )}
       </div>
@@ -480,6 +514,12 @@ function Goods({
               <span>
                 <HudIcon name="coin" />
                 {num(coinCost)}
+              </span>
+            )}
+            {(item.cost.essence ?? 0) > 0 && (
+              <span>
+                <HudIcon name="essence" />
+                {num((item.cost.essence ?? 0) * count)}
               </span>
             )}
             {itemCosts.map((stack) => (
@@ -568,6 +608,20 @@ function GoodsArt({ reward }: { reward: ShopReward }) {
       </div>
     )
   }
+  if (reward.essence) {
+    return (
+      <div className="ss-art" style={{ "--c": "var(--hud-pink)" } as CSSProperties} aria-hidden>
+        <HudIcon name="essence" />
+      </div>
+    )
+  }
+  if (reward.expPool) {
+    return (
+      <div className="ss-art" style={{ "--c": "var(--hud-green, var(--hud-amber))" } as CSSProperties} aria-hidden>
+        <HudIcon name="star" />
+      </div>
+    )
+  }
   const shard = reward.items?.[0]
   return (
     <div
@@ -610,14 +664,22 @@ function Odds({
   return (
     <ul className="ss-odds" aria-label="随机开出其中一项">
       {pool.map((entry, index) => {
-        const first = entry.items[0]
+        const items = entry.items ?? []
+        const first = items[0]
+        const fullParts = [
+          ...items.map((stack) => `${itemName(stack.itemId)} ×${stack.count}`),
+          ...(entry.packs ?? []).map((pack) => `${packName(pack.pool)} ×${pack.count}`),
+          ...(entry.expPool ? [`经验池 ×${entry.expPool}`] : []),
+          ...(entry.essence ? [`闪卡精华 ×${entry.essence}`] : []),
+        ]
+        const shortParts = [
+          ...items.map((stack) => `${shortName(stack.itemId)} ×${stack.count}`),
+          ...(entry.packs ?? []).map((pack) => `${packName(pack.pool)} ×${pack.count}`),
+          ...(entry.expPool ? [`经验池 ×${entry.expPool}`] : []),
+          ...(entry.essence ? [`闪卡精华 ×${entry.essence}`] : []),
+        ]
         return (
-          <li
-            key={index}
-            title={entry.items
-              .map((stack) => `${itemName(stack.itemId)} ×${stack.count}`)
-              .join(" + ")}
-          >
+          <li key={index} title={fullParts.join(" + ")}>
             <i
               className="ss-dot"
               style={
@@ -628,9 +690,7 @@ function Odds({
               }
               aria-hidden
             />
-            {entry.items
-              .map((stack) => `${shortName(stack.itemId)} ×${stack.count}`)
-              .join(" + ")}
+            {shortParts.join(" + ")}
             <b>{total > 0 ? percent((entry.weight / total) * 100) : "—"}</b>
           </li>
         )

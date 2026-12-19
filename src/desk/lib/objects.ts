@@ -1,3 +1,4 @@
+import { MARKET_ENABLED, PLANTATION_ENABLED } from "@choke/shared/feature-flags"
 import type { PanelId } from "@/desk/lib/panels"
 
 /**
@@ -41,10 +42,10 @@ export const OBJECT_ORDER: DeskObjectId[] = [
   "backpack",
   "packs",
   "battle",
-  "market",
+  ...(MARKET_ENABLED ? (["market"] as const) : []),
   "account",
   "quests",
   "shop",
   "button",
-  "plantation",
+  ...(PLANTATION_ENABLED ? (["plantation"] as const) : []),
 ]

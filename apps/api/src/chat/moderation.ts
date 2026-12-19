@@ -2,6 +2,7 @@ import { and, eq, isNull } from "drizzle-orm"
 
 import type { ChatChannelId } from "@choke/shared/chat"
 
+import { isEffectiveAdmin } from "../auth/admin"
 import { db } from "../db/client"
 import { chatMessages, chatMutes, users } from "../db/schema"
 import { TxAbort } from "../tx"
@@ -22,13 +23,13 @@ export async function deleteChannelMessage(adminId: string, id: number) {
 /** 禁言：覆盖之前的禁言。不能禁言自己和管理员 */
 export async function muteUser(adminId: string, targetId: string, minutes: number, reason: string) {
   const [target] = await db
-    .select({ id: users.id, isAdmin: users.isAdmin })
+    .select({ id: users.id, osuId: users.osuId, isAdmin: users.isAdmin })
     .from(users)
     .where(eq(users.id, targetId))
     .limit(1)
   if (!target) throw new TxAbort(404, "user_not_found", "找不到这位玩家")
   if (target.id === adminId) throw new TxAbort(400, "self_mute", "不能禁言自己")
-  if (target.isAdmin) throw new TxAbort(403, "forbidden", "不能禁言管理员")
+  if (isEffectiveAdmin(target)) throw new TxAbort(403, "forbidden", "不能禁言管理员")
 
   const until = new Date(Date.now() + minutes * 60_000)
   await db

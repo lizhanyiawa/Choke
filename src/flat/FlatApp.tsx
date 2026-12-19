@@ -13,6 +13,7 @@ import {
 } from "react"
 import { LuHouse, LuLock } from "react-icons/lu"
 
+import { MARKET_CLOSED_MESSAGE, MARKET_ENABLED } from "@choke/shared/feature-flags"
 import { playSfx } from "@/audio/sfx"
 import { PageLoading } from "@/components/PageLoading"
 import { useDeskSession } from "@/desk/session/useDeskSession"
@@ -519,12 +520,17 @@ function FlatShell({
   const t = useT()
   const item = PAGE_ITEMS.find((entry) => entry.route === renderedRoute)
   // 任务页自己管理锁定状态；新页面直接访问也要遵守导航上的同一套条件。
-  const lock =
-    item?.feature && renderedRoute !== "quests"
+  const marketClosed = renderedRoute === "market" && !MARKET_ENABLED
+  const lock = marketClosed
+    ? MARKET_CLOSED_MESSAGE
+    : item?.feature && renderedRoute !== "quests"
       ? featureLockHint(item.feature, progress)
       : null
-  const lockTag =
-    lock && item?.feature ? featureLockTag(item.feature, progress) : null
+  const lockTag = marketClosed
+    ? "暂未开放"
+    : lock && item?.feature
+      ? featureLockTag(item.feature, progress)
+      : null
   const isHome = renderedRoute === "home" && !lock
   const isExpedition = renderedRoute === "expedition" && !lock
   const isPacks = renderedRoute === "packs" && !lock
