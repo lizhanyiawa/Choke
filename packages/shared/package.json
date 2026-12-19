@@ -26,6 +26,7 @@
     "./lineup": "./src/lineup.ts",
     "./reset": "./src/reset.ts",
     "./presence": "./src/presence.ts",
+    "./telemetry": "./src/telemetry.ts",
     "./chat-flair": "./src/chat-flair.ts",
     "./chat": "./src/chat.ts",
     "./quests": "./src/quests.ts",
