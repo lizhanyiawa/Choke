@@ -90,9 +90,9 @@ export function playSkill(state: BattleState, cardIndex: number, skillId: string
 
     switch (skill.kind) {
       case "damage": {
-        applyDamageToEnemy(state, card, skill, consumedTrigger)
+        const hitCount = applyDamageToEnemy(state, card, skill, consumedTrigger)
         if (state.phase !== "player") break
-        if (skill.statusId) {
+        if (hitCount > 0 && skill.statusId) {
           tryApplySkillStatus(state, card, skill)
         }
         if (skill.clearEnemySupports) {
@@ -195,19 +195,31 @@ export function playSkill(state: BattleState, cardIndex: number, skillId: string
             (HARD_CONTROL_BASE_RATE[state.enemy.tier] + focusBonus) * (hasHardIntent ? HARD_CONTROL_HARD_FACTOR : 1),
           ),
         )
-        if (roll(state, "player") <= rate) {
-          const ctrlType = skill.statusId === "sleep" ? "sleep" : "stun"
+        const ctrlType = skill.statusId === "sleep" ? "sleep" : "stun"
+        const ratePct = Math.round(rate * 100)
+        if (roll(state, "player") < rate) {
           state.enemy.hardControl = ctrlType
           state.enemy.hardControlCount += 1
           if (state.enemy.tier !== "normal") {
             applyEnemyStatusById(state, "vigilant", 3)
           }
+          emit(state, {
+            type: "control_roll",
+            controlType: ctrlType,
+            success: true,
+          })
           breakEnemyChargeIfPresent(state, card.name)
           log(
             state,
             `💤 ${card.name} 施放【${skill.name}】成功！敌方本回合全部行动被封印（注意：后续攻击命中会将其打醒！）`,
           )
         } else {
+          emit(state, {
+            type: "control_roll",
+            controlType: ctrlType,
+            success: false,
+            reason: `成功率 ${ratePct}%`,
+          })
           log(state, `${card.name} 施放【${skill.name}】被敌方抵抗！`)
         }
         break

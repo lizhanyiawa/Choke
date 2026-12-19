@@ -18,6 +18,8 @@ const { users, userPacks, ledgerEntries, mapClears, supplyBoxes } = await import
 const { COOKIE_NAME, makeSession } = await import("../src/auth/osu")
 const { handleError } = await import("../src/error-handler")
 const { SUPPLY_CONTENT, WORLD_CONTENT } = await import("../src/content")
+const { installTestWorldFixtures } = await import("./lib/test-fixtures")
+installTestWorldFixtures()
 const shared = await import("@choke/shared/supply")
 
 // 给测试加一个要通关序章才开的箱子：必须赶在 supply 模块被加载之前

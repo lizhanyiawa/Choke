@@ -43,15 +43,14 @@ export function defenseReductionOf(tier: number, tankPresent: boolean): number {
 }
 
 /**
- * 九属性相克环（§1.2）：
+ * 九属性相克环纯倍率（§1.2，不含弱点加算）：
  * 顺时针 1 位 +25%，顺时针 2 位 +10%，逆时针 1 位 -20%，逆时针 2 位 -10%，同属性 -10%。
- * 物理对灵体（spirit 特性）+20%；命中弱点在属性乘区内加算 +15%（WEAKNESS_BONUS）。
+ * 物理对灵体（spirit 特性）+20%。
  */
-export function elementMultiplier(
+export function elementCycleMultiplier(
   attack: Element,
   defend: Element,
   traits: readonly EnemyTrait[] = [],
-  weaknesses: Element[] = [],
 ): number {
   let mult = 1
   if (attack === "physical") {
@@ -70,8 +69,21 @@ export function elementMultiplier(
       else if (diff === ELEMENT_CYCLE.length - 2) mult = ELEMENT_CYCLE_MULT.resisted2
     }
   }
+  return mult
+}
+
+/**
+ * 九属性相克环（§1.2，含弱点加算 +15%，用于前端预测展示与旧接口兼容）
+ */
+export function elementMultiplier(
+  attack: Element,
+  defend: Element,
+  traits: readonly EnemyTrait[] = [],
+  weaknesses: Element[] = [],
+): number {
+  const mult = elementCycleMultiplier(attack, defend, traits)
   if (weaknesses.includes(attack)) {
-    mult = Number((mult + WEAKNESS_BONUS).toFixed(4))
+    return Number((mult + WEAKNESS_BONUS).toFixed(4))
   }
   return mult
 }

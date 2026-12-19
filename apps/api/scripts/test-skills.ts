@@ -1084,12 +1084,18 @@ const logHas = (state: BattleState, text: string) => state.log.some((line) => li
     check(`${SKILLS[id]!.name}：脆弱不重复计入`, Math.abs(hitFor(id, job, ["vulnerable"]) / base - 1.3) < 0.03, "脆弱本身有 +30% 乘区，不应再叠 +15%")
   }
 
-  // 节拍阈值：强拍星落 Combo ≥ 5 伤害 +35%
+  // 节拍阈值：强拍星落 Combo ≥ 5 伤害 +35%（终伤加算区）
   {
-    const at = (combo: number) => hitFor("warlock_cadence", "mage", [], (s) => { s.combo = combo })
-    const expected = 1.35 * (comboMultiplier(6) / comboMultiplier(5))
-    check("强拍星落：Combo 5 比 Combo 4 多 35%（另计 Combo 倍率差）", Math.abs(at(5) / at(4) - expected) < 0.04, `${at(5) / at(4)} vs ${expected}`)
-    check("强拍星落：Combo 6 和 Combo 5 的差只剩 Combo 倍率", Math.abs(at(6) / at(5) - comboMultiplier(7) / comboMultiplier(6)) < 0.04)
+    const at = (combo: number) =>
+      hitFor("warlock_cadence", "mage", [], (s) => {
+        s.combo = combo
+        s.cards[0]!.stats.crit = 0
+        s.enemy.weaknesses = []
+        s.enemy.hiddenWeaknesses = []
+      })
+    const expected = (comboMultiplier(6) + 0.35) / comboMultiplier(5)
+    check("强拍星落：Combo 5 比 Combo 4 多 35%（终伤加算区）", Math.abs(at(5) / at(4) - expected) < 0.04, `${at(5) / at(4)} vs ${expected}`)
+    check("强拍星落：Combo 6 和 Combo 5 的差只剩 Combo 倍率", Math.abs(at(6) / at(5) - (comboMultiplier(7) + 0.35) / (comboMultiplier(6) + 0.35)) < 0.04)
   }
 
   // 高潮合拍：Combo ≥ 5 多点亮 2 名队友的 BOOST

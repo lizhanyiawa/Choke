@@ -8,6 +8,7 @@
  */
 import assert from "node:assert/strict"
 
+import { MARKET_ENABLED } from "@choke/shared/feature-flags"
 import { setupTestDb } from "./test-db"
 
 const dropTestDb = await setupTestDb("quests")
@@ -467,6 +468,7 @@ await test("埋点：分解", async () => {
 })
 
 await test("埋点：市场买入和卖出（只挂单不算，成交才算双方各一笔）", async () => {
+  if (!MARKET_ENABLED) return
   const seller = await newUser({ coins: 100, playerLevel: 50 })
   const buyer = await newUser({ coins: 1000, playerLevel: 50 })
   const card = await giveCard(seller)

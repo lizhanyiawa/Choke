@@ -174,7 +174,19 @@ export interface EnemyIntent {
 }
 
 /** 侧面支援栏单位（敌方在左侧 7 格，我方在右侧 7 格） */
-export const SUPPORT_KINDS = ["attack", "defense", "armor", "aura", "thorns", "charge", "shell"] as const
+export const SUPPORT_KINDS = [
+  "attack",
+  "defense",
+  "armor",
+  "aura",
+  "thorns",
+  "charge",
+  "shell",
+  "barrier",
+  "regen",
+  "ward",
+  "suppression",
+] as const
 
 export interface SideSupportUnit {
   id: string
@@ -193,6 +205,18 @@ export interface SideSupportUnit {
   defenseTier?: number
   stat?: "atk" | "int" | "def"
   amount?: number
+  /** regen 支援每回合回复最大生命比例 */
+  healPct?: number
+  /** ward 支援减免类型（物理 / 法术） */
+  wardKind?: "physical" | "magic"
+  /** ward 等百分比减免系数 */
+  pct?: number
+  /** suppression 压制：我方回合末 AP 回复减免（封顶 1） */
+  apPenalty?: number
+  /** suppression 压制：我方治疗效果惩罚比例 */
+  healPenalty?: number
+  /** suppression 压制：我方攻击支援触发率下降比例 */
+  supportProcPenalty?: number
   stacks?: number
   maxStacks?: number
   /** 硬壳支援：单段伤害低于此值只算 100；不能被拆除，也不受禁援影响 */
@@ -252,6 +276,10 @@ export interface Enemy {
   /** 本场已被硬控次数（精英/BOSS 上限 2 次） */
   hardControlCount: number
   buff: number
+  /** 本场各招式已使用次数 */
+  moveUses?: Record<string, number>
+  /** 各招式上次使用的回合数 */
+  moveLastTurn?: Record<string, number>
 }
 
 export type BattlePhase = "player" | "won" | "lost"
@@ -324,6 +352,12 @@ export type BattleEvent =
       type: "interrupt_roll"
       targetIntentIndex: number
       intentLabel: string
+      success: boolean
+      reason?: string
+    }
+  | {
+      type: "control_roll"
+      controlType: "sleep" | "stun"
       success: boolean
       reason?: string
     }
@@ -415,6 +449,11 @@ export interface BattleState {
   selectedCard: number | null
   events: BattleEvent[]
   actionSeq: number
+  /** 半血/残血撤退钩子配置（仅配置了 flee 的遭遇存在） */
+  fleeConfig?: { hpRatio: number; turnsAfterTrigger?: number; triggerLine?: string; fleeLine?: string }
+  fleeTriggered?: boolean
+  fleeTurnsLeft?: number
+  enemyFled?: boolean
 }
 
 /** 等级成长倍率：1~40 级每级 +0.06，40~60 级每级 +0.08，60~80 级每级 +0.12（80 级 = 7.34） */

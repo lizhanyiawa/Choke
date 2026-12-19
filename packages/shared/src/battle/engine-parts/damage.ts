@@ -9,8 +9,9 @@ import {
   LOW_HP_THRESHOLD,
   SHIELD_BREAK_VULNERABLE_TURNS,
   DEBUFF_SCALE_MAX_KINDS,
+  WEAKNESS_BONUS,
 } from "../config"
-import { comboMultiplier, elementMultiplier, mitigation } from "../rules"
+import { comboMultiplier, elementCycleMultiplier, mitigation } from "../rules"
 import {
   DT_SD_FIRST_HIT,
   FL_EXECUTE_BONUS,
@@ -24,7 +25,7 @@ import {
 import { hasMod, hasSynergy, takeTeamTurnOnce } from "./mods"
 
 import { roll, random, emit, log, passivesOf, teamEffectSum, hasSwift } from "./core"
-import { statOf, playerResist, effectiveEnemyDefenseTier, applyShell, enemyDefence } from "./stats"
+import { statOf, playerResist, effectiveEnemyDefenseTier, applyShell, enemyDefence, enemyWardFactor, suppressionEffects } from "./stats"
 import { applyEnemyStatusById, checkEnemyWakeUp } from "./status"
 
 /** 此刻实际生效的弱点：公开 + 隐藏 + 本回合露出的窗口 */
@@ -61,12 +62,25 @@ function cutEnemyShield(state: BattleState, card: BattleCard, amount: number) {
   log(state, `💥 击破 ${state.enemy.name} 的弱点护盾！施加 ${SHIELD_BREAK_VULNERABLE_TURNS} 回合【脆弱】！`)
 }
 
+/** 若敌方存在可用次数屏障（barrier），抵消本次直接命中并消耗 1 层 */
+export function consumeEnemyBarrier(state: BattleState): string | null {
+  const idx = state.enemySupports.findIndex((s) => s.kind === "barrier" && !s.bannedTurns && (s.stacks ?? 0) > 0)
+  if (idx < 0) return null
+  const barrier = state.enemySupports[idx]!
+  barrier.stacks = Math.max(0, (barrier.stacks ?? 1) - 1)
+  if (barrier.stacks <= 0) {
+    state.enemySupports.splice(idx, 1)
+  }
+  log(state, `🛡️ 敌方【${barrier.name}】抵消了本次攻击（剩余 ${barrier.stacks} 层）！`)
+  return barrier.name
+}
+
 export function applyDamageToEnemy(
   state: BattleState,
   card: BattleCard,
   skill: SkillDef,
   triggerUsed: CardTrigger | null,
-) {
+): number {
   const element = skill.element
   const magic = element !== "physical"
   const attack = statOf(state, card, skillAttackStat(skill))
@@ -92,29 +106,29 @@ export function applyDamageToEnemy(
   if (state.enemy.statuses.some((s) => s.id === "vulnerable")) statusVuln += 0.3
 
   // 斩杀加成：只认技能自己声明的条件（脆弱 / 低血），不再看任意负面状态
-  let execMult = 1.0
+  let execBonus = 0
   if (skill.executeBonus && skill.executeWhen) {
     const met = skill.executeWhen.some((cond) =>
       cond === "vulnerable"
         ? state.enemy.statuses.some((s) => s.id === "vulnerable")
         : state.enemy.hp / state.enemy.hpMax < EXECUTE_LOW_HP_RATIO,
     )
-    if (met) execMult += skill.executeBonus
+    if (met) execBonus += skill.executeBonus
   }
-  if (hasMod(card, "FL") && state.enemy.hp / state.enemy.hpMax <= FL_EXECUTE_HP) execMult += FL_EXECUTE_BONUS
+  if (hasMod(card, "FL") && state.enemy.hp / state.enemy.hpMax <= FL_EXECUTE_HP) execBonus += FL_EXECUTE_BONUS
 
-  // 异常计数增伤：目标身上每种不同的负面状态 +debuffScale（最多计 3 种），独立乘区；脆弱已有自己的 +30%，不重复计
+  // 异常计数增伤：目标身上每种不同的负面状态 +debuffScale（最多计 3 种）；脆弱已有自己的 +30%，不重复计
   const debuffKinds = new Set(state.enemy.statuses.filter((s) => s.isDebuff && s.id !== "vulnerable").map((s) => s.id)).size
-  const debuffMult = skill.debuffScale ? 1 + skill.debuffScale * Math.min(debuffKinds, DEBUFF_SCALE_MAX_KINDS) : 1
+  const debuffBonus = skill.debuffScale ? skill.debuffScale * Math.min(debuffKinds, DEBUFF_SCALE_MAX_KINDS) : 0
   // 节拍阈值：以"开始施放时"的 Combo 为准，多段技能不会被自己打出的 Combo 抬到阈值
-  const comboMult =
-    skill.comboThreshold && skill.comboDamageBonus && state.combo >= skill.comboThreshold ? 1 + skill.comboDamageBonus : 1
+  const comboCondBonus =
+    skill.comboThreshold && skill.comboDamageBonus && state.combo >= skill.comboThreshold ? skill.comboDamageBonus : 0
 
-  // 修饰乘区（无芯片时全部为 1）：本卡本回合首次攻击的 DT+SD 增伤、SD 随全队损血增伤
+  // 修饰乘区（无芯片时全部为 0）：本卡本回合首次攻击的 DT+SD 增伤、SD 随全队损血增伤
   const firstAttack = card.modFx ? !card.modFirstUsed : false
   if (card.modFx) card.modFirstUsed = true
-  const firstMult = firstAttack && hasSynergy(card, "dt-sd") && state.modRuntime?.idleLastTurn ? DT_SD_FIRST_HIT : 1
-  const sdMult = hasMod(card, "SD") ? 1 + sdDamageBonus(1 - state.teamHp / state.teamHpMax) : 1
+  const firstBonus = firstAttack && hasSynergy(card, "dt-sd") && state.modRuntime?.idleLastTurn ? DT_SD_FIRST_HIT - 1 : 0
+  const sdBonus = hasMod(card, "SD") ? sdDamageBonus(1 - state.teamHp / state.teamHpMax) : 0
   // HR+DT：队伍 Combo 够高时，本卡伤害不受硬壳的单段门槛压制
   const shellBypass = hasSynergy(card, "hr-dt") && state.combo >= HR_DT_SHELL_COMBO
 
@@ -167,8 +181,6 @@ export function applyDamageToEnemy(
     }
     if (card.traitFirstActionPending) card.traitFirstActionPending = false
   }
-  const traitMult = 1 + traitDmgBonus
-
   let total = 0
   let hitCount = 0
   let thornsReflectedCount = 0
@@ -179,7 +191,25 @@ export function applyDamageToEnemy(
   // DT：伤害技能额外叠加的 Combo 层数（每次使用一次，不随段数叠加）
   state.combo += card.modFx?.comboBonus ?? 0
 
+  const wardMult = enemyWardFactor(state, magic)
+
   for (let i = 0; i < hits; i += 1) {
+    const barrierName = consumeEnemyBarrier(state)
+    if (barrierName) {
+      emit(state, {
+        type: "damage",
+        target: "enemy",
+        amount: 0,
+        cardIndex: state.cards.indexOf(card),
+        element,
+        blocked: true,
+        combo: state.combo,
+        source: barrierName,
+        enemyHpAfter: state.enemy.hp,
+      })
+      continue
+    }
+
     // 命中敌方时：若敌方处于硬控（眠咒/击晕），立刻打醒！（§11.1 硬控打醒冲突）
     checkEnemyWakeUp(state)
 
@@ -209,37 +239,44 @@ export function applyDamageToEnemy(
       state.traitPendingCombo = (state.traitPendingCombo ?? 0) + 1
     }
     const weak = activeWeaknesses(state.enemy)
-    const elMult = elementMultiplier(element, state.enemy.element, state.enemy.traits, weak)
-    const isWeak = elMult >= 1.2 || weak.includes(element)
-    const weakMult =
-      (hasSynergy(card, "hd-hr") && isWeak ? 1 + HD_HR_WEAK_BONUS : 1) *
-      (trait === "ez_reader" && isWeak ? 1.04 : 1)
-    const specialistMult =
-      trait === "specialist_counter" && (elMult >= 1.1 || debuffKinds > 0) ? 1.05 : 1
+    const elCycleMult = elementCycleMultiplier(element, state.enemy.element, state.enemy.traits)
+    const weakHit = weak.includes(element)
+    const isWeak = elCycleMult >= 1.2 || weakHit
+    const weakTraitBonus =
+      (hasSynergy(card, "hd-hr") && isWeak ? HD_HR_WEAK_BONUS : 0) +
+      (trait === "ez_reader" && isWeak ? 0.04 : 0)
+    const specialistBonus =
+      trait === "specialist_counter" && (elCycleMult >= 1.1 || weakHit || debuffKinds > 0) ? 0.05 : 0
     const [varMin, varMax] =
       trait === "mash_master" ? [0.92, 1.13] : trait === "acc_perfectionist" ? [0.98, 1.07] : [0.95, 1.05]
     const critMult = (card.modFx?.critMult ?? 1.5) + (trait === "hd_purist" ? 0.08 : 0)
+
+    const finalAdditiveBonus =
+      (comboMultiplier(state.combo) - 1) +
+      (crit ? critMult - 1 : 0) +
+      (weakHit ? WEAKNESS_BONUS : 0) +
+      (statusVuln - 1) +
+      execBonus +
+      debuffBonus +
+      comboCondBonus +
+      weakTraitBonus +
+      specialistBonus +
+      traitDmgBonus +
+      sdBonus +
+      firstBonus
+    const finalDmgMult = 1 + finalAdditiveBonus
 
     let damage = Math.round(
       attack *
         skillPower *
         triggerMult *
-        execMult *
-        debuffMult *
-        comboMult *
+        elCycleMult *
         confuseMult *
-        statusVuln *
-        comboMultiplier(state.combo) *
-        elMult *
         (1 - mitigation(effectiveDef, attack)) *
         (1 - enemyArmorRed) *
+        wardMult *
         random(state, "player", varMin, varMax) *
-        (crit ? critMult : 1) *
-        sdMult *
-        weakMult *
-        specialistMult *
-        traitMult *
-        firstMult,
+        finalDmgMult,
     )
 
     damage = shellBypass ? damage : applyShell(state, damage)
@@ -285,7 +322,7 @@ export function applyDamageToEnemy(
         state.phase = "lost"
         emit(state, { type: "lost" })
         log(state, "队伍生命归零，讨伐失败")
-        return
+        return hitCount
       }
     }
 
@@ -336,14 +373,38 @@ export function applyDamageToEnemy(
     state.phase = "won"
     emit(state, { type: "won" })
     log(state, `讨伐成功！击败了 ${state.enemy.name}！`)
+  } else {
+    checkFleeTrigger(state)
   }
+  return hitCount
+}
+
+/** 半血/残血撤退剧情钩子：HP 首次降至阈值以下时触发；turnsAfterTrigger 为 0 时立即撤退胜利 */
+export function checkFleeTrigger(state: BattleState): boolean {
+  const cfg = state.fleeConfig
+  if (!cfg || state.fleeTriggered || state.enemy.hp <= 0 || state.phase === "won" || state.phase === "lost") {
+    return false
+  }
+  if (state.enemy.hp > Math.floor(state.enemy.hpMax * cfg.hpRatio)) return false
+  state.fleeTriggered = true
+  const turns = cfg.turnsAfterTrigger ?? 0
+  state.fleeTurnsLeft = turns
+  if (cfg.triggerLine) log(state, cfg.triggerLine)
+  if (turns === 0) {
+    state.enemyFled = true
+    state.phase = "won"
+    emit(state, { type: "won" })
+    log(state, cfg.fleeLine ?? `💨 ${state.enemy.name} 撤退了，讨伐胜利！`)
+  }
+  return true
 }
 
 export function healParty(state: BattleState, rawAmount: number, label = "治疗") {
   if (state.teamHp <= 0) return
   const healBonus = teamEffectSum(state.cards, "healBonus")
   const healBlock = state.teamStatuses.some((s) => s.id === "heal_block") ? 0.5 : 1.0
-  const amount = Math.round(rawAmount * (1 + healBonus) * healBlock * healEfficiency(state))
+  const supPenalty = 1 - suppressionEffects(state).healPenalty
+  const amount = Math.round(rawAmount * (1 + healBonus) * healBlock * supPenalty * healEfficiency(state))
   const before = state.teamHp
   state.teamHp = Math.min(state.teamHpMax, state.teamHp + amount)
   const actual = state.teamHp - before

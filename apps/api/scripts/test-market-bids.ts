@@ -7,6 +7,7 @@
  */
 import assert from "node:assert/strict"
 
+import { MARKET_CLOSED_MESSAGE, MARKET_ENABLED } from "@choke/shared/feature-flags"
 import { setupTestDb } from "./test-db"
 
 const dropTestDb = await setupTestDb("market-bids")
@@ -102,6 +103,19 @@ const fillBid = (userId: string, bidId: number, userCardId: number) =>
   call(userId, "POST", `/users/${userId}/market/bids/${bidId}/fill`, { userCardId })
 
 console.log("market bid tests")
+
+if (!MARKET_ENABLED) {
+  await test("自由市场关闭时求购与市场接口一律返回 403 feature_closed", async () => {
+    const buyer = await newUser({ coins: 1000 })
+    const cardId = await newCard()
+    const res = await placeBid(buyer, cardId, 300)
+    assert.equal(res.status, 403)
+    assert.equal(res.body.error.code, "feature_closed")
+    assert.equal(res.body.error.message, MARKET_CLOSED_MESSAGE)
+  })
+  await dropTestDb()
+  process.exit(0)
+}
 
 await test("下单：金币冻结、记一条冻结流水、列表里能看到", async () => {
   const buyer = await newUser({ coins: 1000 })

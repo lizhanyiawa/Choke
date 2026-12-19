@@ -6,13 +6,14 @@ import { SHIELD_MAX_BY_TIER } from "./config"
 import type { EncounterSpec } from "./content"
 
 import { refreshEnemyIntents, rollCardTriggers } from "./engine-parts/upkeep"
-import { runPlayerTurnStartSequence } from "./engine-parts/turn"
+import { runPlayerTurnStartSequence, runAmbush } from "./engine-parts/turn"
 
 export { ROMAN_TIER } from "./config"
 export { evaluateStars } from "./stars"
 export {
   comboMultiplier,
   defenseReductionOf,
+  elementCycleMultiplier,
   elementMultiplier,
   enemyDamageTier,
   mitigation,
@@ -133,14 +134,20 @@ export function createBattle(
     selectedCard: null,
     events: [],
     actionSeq: 0,
+    ...(encounter.flee ? { fleeConfig: structuredClone(encounter.flee) } : {}),
   }
 
   if (cards.some((c) => c.modFx) || bench.some((c) => c.modFx)) {
     state.modRuntime = { teamTurnOnce: [], teamBattleOnce: [], idleLastTurn: false, pendingCombo: 0, ezCarry: 0 }
   }
+  if (encounter.ambush) {
+    runAmbush(state, encounter.ambush)
+  }
   refreshEnemyIntents(state)
-  rollCardTriggers(state)
-  runPlayerTurnStartSequence(state)
+  if (state.phase === "player") {
+    runPlayerTurnStartSequence(state)
+    if (state.phase === "player") rollCardTriggers(state)
+  }
   return state
 }
 

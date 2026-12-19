@@ -473,6 +473,11 @@ async function enterNode(tx: Tx, exp: ExpRow, nodeId: string): Promise<void> {
     case "boss": {
       const encounter = resolveEncounter(BATTLE_CONTENT, node.encounter)
       if (!encounter) throw new TxAbort(500, "content_missing", `遭遇 ${node.encounter} 不存在`)
+      const soloMirror = Boolean(node.soloMirror)
+      const heroEntry = soloMirror ? exp.pool.find((entry) => entry.face.isHero || isHeroCardId(entry.face.id)) : undefined
+      if (soloMirror && !heroEntry) {
+        throw new TxAbort(400, "solo_mirror_requires_hero", "该独奏决斗分支需要出征队伍中包含本体卡")
+      }
       await tx
         .insert(expeditionBattles)
         .values({
@@ -482,6 +487,7 @@ async function enterNode(tx: Tx, exp: ExpRow, nodeId: string): Promise<void> {
           seed: `${exp.seed}/battle-${nodeId}`,
           apMax: apMaxOf(exp.allocation),
           hpRatioStart: exp.hpRatio,
+          ...(heroEntry ? { lineup: [heroEntry.userCardId], bench: [], status: "fighting" as const } : {}),
         })
         // 同一节点已经开过战斗（重试 / 重复请求）就复用旧快照，别把操作记录覆盖掉
         .onConflictDoNothing()

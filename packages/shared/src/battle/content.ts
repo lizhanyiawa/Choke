@@ -27,6 +27,17 @@ export type Condition =
   | { hpBelow: number }
   | { playerSupportsAtLeast: number }
   | { enemySupportsBelow: number }
+  | { playerHpBelow: number }
+  | { playerHpAtLeast: number }
+  | { playerDefenseAtLeast: number }
+  | { playerSupportKindAtLeast: { kind: (typeof SUPPORT_KINDS)[number]; count: number } }
+  | { enemySupportKindBelow: { kind: (typeof SUPPORT_KINDS)[number]; count: number } }
+  | { hasStatus: (typeof STATUS_IDS)[number] }
+  | { notHasStatus: (typeof STATUS_IDS)[number] }
+  | { playerHasStatus: (typeof STATUS_IDS)[number] }
+  | { playerNotHasStatus: (typeof STATUS_IDS)[number] }
+  | { shieldBroken: boolean }
+  | { fleeTriggered: boolean }
   | { all: Condition[] }
   | { any: Condition[] }
   | { not: Condition }
@@ -52,6 +63,32 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ playerSupportsAtLeast: int.min(0) }),
     /** 敌方左侧支援数量少于该值 */
     z.strictObject({ enemySupportsBelow: int.min(1) }),
+    /** 我方队伍血量比例低于该值（0–1） */
+    z.strictObject({ playerHpBelow: z.number().gt(0).max(1) }),
+    /** 我方队伍血量比例不低于该值（0–1） */
+    z.strictObject({ playerHpAtLeast: z.number().min(0).max(1) }),
+    /** 我方当前手动防御档位不低于该值 */
+    z.strictObject({ playerDefenseAtLeast: int.min(0).max(4) }),
+    /** 我方在场特定种类支援数量不少于该值 */
+    z.strictObject({
+      playerSupportKindAtLeast: z.strictObject({ kind: z.enum(SUPPORT_KINDS), count: int.min(0) }),
+    }),
+    /** 敌方在场特定种类支援数量少于该值 */
+    z.strictObject({
+      enemySupportKindBelow: z.strictObject({ kind: z.enum(SUPPORT_KINDS), count: int.min(1) }),
+    }),
+    /** 敌方自身拥有某状态 */
+    z.strictObject({ hasStatus: z.enum(STATUS_IDS) }),
+    /** 敌方自身不拥有某状态 */
+    z.strictObject({ notHasStatus: z.enum(STATUS_IDS) }),
+    /** 我方队伍拥有某状态 */
+    z.strictObject({ playerHasStatus: z.enum(STATUS_IDS) }),
+    /** 我方队伍不拥有某状态 */
+    z.strictObject({ playerNotHasStatus: z.enum(STATUS_IDS) }),
+    /** 敌方当前是否处于破盾状态（shield === 0） */
+    z.strictObject({ shieldBroken: z.boolean() }),
+    /** 撤退/转阶段剧情钩子是否已触发 */
+    z.strictObject({ fleeTriggered: z.boolean() }),
     z.strictObject({ all: z.array(conditionSchema).min(1) }),
     z.strictObject({ any: z.array(conditionSchema).min(1) }),
     z.strictObject({ not: conditionSchema }),
@@ -79,6 +116,10 @@ const moveFields = {
   /** 蓄力满槽的大招：释放后清空蓄力支援 */
   chargedUltimate: z.boolean(),
   status: z.enum(STATUS_IDS),
+  /** 两次使用间隔回合数 */
+  cooldown: int.min(1),
+  /** 单场最多使用次数 */
+  maxUses: int.min(1),
 }
 
 const moveSchema = z.strictObject({
@@ -92,6 +133,8 @@ const moveSchema = z.strictObject({
   supportId: moveFields.supportId.optional(),
   chargedUltimate: moveFields.chargedUltimate.optional(),
   status: moveFields.status.optional(),
+  cooldown: moveFields.cooldown.optional(),
+  maxUses: moveFields.maxUses.optional(),
   /** 按条件覆盖字段，依次套用（例如「偶数回合附带 DOWN」） */
   variants: z
     .array(z.strictObject({ when: conditionSchema, ...z.object(moveFields).partial().shape }))
@@ -99,10 +142,10 @@ const moveSchema = z.strictObject({
 })
 
 const scriptEntrySchema = z.union([
-  z.strictObject({ always: id }),
-  z.strictObject({ when: conditionSchema, use: id }),
+  z.strictObject({ always: id, cooldown: int.min(1).optional(), maxUses: int.min(1).optional() }),
+  z.strictObject({ when: conditionSchema, use: id, cooldown: int.min(1).optional(), maxUses: int.min(1).optional() }),
   /** 紧跟在 when 后面：when 不成立时用这个 */
-  z.strictObject({ otherwise: id }),
+  z.strictObject({ otherwise: id, cooldown: int.min(1).optional(), maxUses: int.min(1).optional() }),
 ])
 
 export const enemyAiSchema = z.strictObject({
@@ -137,13 +180,21 @@ export const enemySchema = z.strictObject({
 
 export const enemySupportSchema = z.strictObject({
   name: z.string().min(1),
-  kind: z.enum(SUPPORT_KINDS).exclude(["defense", "aura"]),
+  kind: z.enum(SUPPORT_KINDS),
   element,
   atk: int.min(0).optional(),
   power: z.number().min(0).optional(),
   hits: int.min(1).optional(),
   procRate: z.number().min(0).max(1).optional(),
   defenseTier: int.min(1).max(4).optional(),
+  stat: z.enum(["atk", "int", "def"]).optional(),
+  amount: z.number().min(0).max(2).optional(),
+  healPct: z.number().gt(0).max(0.5).optional(),
+  wardKind: z.enum(["physical", "magic"]).optional(),
+  pct: z.number().gt(0).max(0.95).optional(),
+  apPenalty: int.min(0).max(2).optional(),
+  healPenalty: z.number().min(0).max(0.9).optional(),
+  supportProcPenalty: z.number().min(0).max(0.9).optional(),
   stacks: int.min(0).optional(),
   maxStacks: int.min(1).optional(),
   /** 硬壳支援：单段伤害低于这个值只算 100 */
@@ -191,6 +242,26 @@ export const encounterSchema = z.strictObject({
   recommend: recommendSchema.optional(),
   /** 战斗背景图名，对应 public/battle-bg/<名>.webp；缺省用遭遇 id */
   background: id.optional(),
+  /** 半血/残血撤退剧情钩子 */
+  flee: z
+    .strictObject({
+      hpRatio: z.number().gt(0).lt(1),
+      turnsAfterTrigger: int.min(0).max(20).optional(),
+      triggerLine: z.string().min(1).optional(),
+      fleeLine: z.string().min(1).optional(),
+    })
+    .optional(),
+  /** 开局偷袭 */
+  ambush: z
+    .strictObject({
+      label: z.string().min(1),
+      power: z.number().min(0).max(5).optional(),
+      element: element.optional(),
+      status: z.enum(STATUS_IDS).optional(),
+      apPenalty: int.min(0).max(5).optional(),
+      enemyCharge: int.min(0).max(5).optional(),
+    })
+    .optional(),
 })
 
 export type EnemyAi = z.infer<typeof enemyAiSchema>
@@ -226,6 +297,8 @@ export interface EncounterSpec {
   /** 推荐上阵（已展开：没写就是公开弱点） */
   recommend: Recommend
   stars: StarCondition[]
+  flee?: EncounterDef["flee"]
+  ambush?: EncounterDef["ambush"]
   enemy: EnemyDef & { id: string; supportCatalog?: Record<string, SideSupportUnit> }
   supports: (EnemySupportDef & { id: string })[]
 }
@@ -395,6 +468,8 @@ export function resolveEncounter(content: BattleContent, encounterId: string): E
     healSoftCap: encounter.healSoftCap,
     recommend: recommendOf(encounter, enemy),
     stars: encounter.stars,
+    ...(encounter.flee ? { flee: encounter.flee } : {}),
+    ...(encounter.ambush ? { ambush: encounter.ambush } : {}),
     enemy: {
       id: encounter.enemy,
       ...enemy,

@@ -8,6 +8,7 @@
  */
 import assert from "node:assert/strict"
 
+import { MARKET_ENABLED } from "@choke/shared/feature-flags"
 import { setupTestDb } from "./test-db"
 
 const dropTestDb = await setupTestDb("private-trades")
@@ -369,9 +370,11 @@ await test("锁卡：待处理期间不能挂市场、分解、再发起别的�
   const placed = await propose(a, b, { give: [card], coins: -40 })
   assert.equal(placed.status, 200, JSON.stringify(placed.body))
 
-  const listed = await call(a.id, "POST", `/users/${a.id}/market/list`, { userCardId: card, price: 80 })
-  assert.equal(listed.status, 400)
-  assert.equal(listed.body.error.code, "in_private_trade")
+  if (MARKET_ENABLED) {
+    const listed = await call(a.id, "POST", `/users/${a.id}/market/list`, { userCardId: card, price: 80 })
+    assert.equal(listed.status, 400)
+    assert.equal(listed.body.error.code, "in_private_trade")
+  }
 
   const again = await propose(a, c, { give: [card], coins: -40 })
   assert.equal(again.status, 400)
@@ -388,12 +391,14 @@ await test("锁卡：待处理期间不能挂市场、分解、再发起别的�
   assert.ok(!pickable.body.data.rows.some((row: { userCardId: number }) => row.userCardId === card))
 
   assert.equal((await cancel(a, placed.body.data.trade.id)).status, 200)
-  const relisted = await call(a.id, "POST", `/users/${a.id}/market/list`, { userCardId: card, price: 80 })
-  assert.equal(relisted.status, 200, JSON.stringify(relisted.body))
-  // 挂在市场上的卡也不能再发起私下交易
-  const blocked = await propose(a, b, { give: [card], coins: -40 })
-  assert.equal(blocked.status, 400)
-  assert.equal(blocked.body.error.code, "already_listed")
+  if (MARKET_ENABLED) {
+    const relisted = await call(a.id, "POST", `/users/${a.id}/market/list`, { userCardId: card, price: 80 })
+    assert.equal(relisted.status, 200, JSON.stringify(relisted.body))
+    // 挂在市场上的卡也不能再发起私下交易
+    const blocked = await propose(a, b, { give: [card], coins: -40 })
+    assert.equal(blocked.status, 400)
+    assert.equal(blocked.body.error.code, "already_listed")
+  }
 })
 
 await test("过期：接受时发现过期会取消并退款；清扫会退回超过 48 小时的冻结金币，卡立刻解锁", async () => {
@@ -419,8 +424,14 @@ await test("过期：接受时发现过期会取消并退款；清扫会退回�
   const ttl = Date.parse(second.body.data.trade.expiresAt) - Date.parse(second.body.data.trade.createdAt)
   assert.ok(Math.abs(ttl - PRIVATE_TRADE_TTL_MS) < 5_000)
   await db.update(privateTrades).set({ expiresAt: past }).where(eq(privateTrades.id, second.body.data.trade.id))
-  const relisted = await call(buyer.id, "POST", `/users/${buyer.id}/market/list`, { userCardId: mine, price: 80 })
-  assert.equal(relisted.status, 200, JSON.stringify(relisted.body))
+  if (MARKET_ENABLED) {
+    const relisted = await call(buyer.id, "POST", `/users/${buyer.id}/market/list`, { userCardId: mine, price: 80 })
+    assert.equal(relisted.status, 200, JSON.stringify(relisted.body))
+  } else {
+    const pickable = await call(buyer.id, "GET", `/users/${buyer.id}/private-trades/cards`)
+    assert.equal(pickable.status, 200)
+    assert.ok(pickable.body.data.rows.some((row: { userCardId: number }) => row.userCardId === mine))
+  }
 
   // 带冻结金币的过期单被清扫（发起新交易会强制清扫一次）
   const third = await propose(buyer, seller, { want: [card], coins: 130 })

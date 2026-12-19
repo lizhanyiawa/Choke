@@ -5,6 +5,7 @@ import os from "node:os"
 import path from "node:path"
 
 import { CONTENT_DIR, loadContentDir } from "../src/content"
+import { writeTestWorldFixtures } from "./lib/test-fixtures"
 
 type Json = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -222,6 +223,7 @@ let failed = 0
 function freshCopy(): string {
   const root = path.join(tmpRoot, String(Math.random()).slice(2))
   fs.cpSync(CONTENT_DIR, root, { recursive: true })
+  writeTestWorldFixtures(root)
   return root
 }
 

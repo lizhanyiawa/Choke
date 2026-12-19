@@ -7,6 +7,7 @@
  */
 import assert from "node:assert/strict"
 
+import { MARKET_ENABLED } from "@choke/shared/feature-flags"
 import { setupTestDb } from "./test-db"
 
 const dropTestDb = await setupTestDb("feature-locks")
@@ -26,6 +27,8 @@ const { marketRoutes } = await import("../src/routes/market")
 const { expeditionRoutes } = await import("../src/routes/expeditions")
 const { CONTENT } = await import("@choke/shared/content")
 const { FEATURE_IDS } = await import("@choke/shared/unlocks")
+const { installTestWorldFixtures } = await import("./lib/test-fixtures")
+installTestWorldFixtures()
 
 const app = Fastify()
 app.setErrorHandler(handleError)
@@ -90,10 +93,14 @@ const ENDPOINTS: Array<{ feature: string; method: "GET" | "POST"; url: (u: strin
   { feature: "quests", method: "GET", url: (u) => `/users/${u}/quests` },
   { feature: "quests", method: "POST", url: (u) => `/users/${u}/quests/claim-all` },
   { feature: "quests", method: "POST", url: (u) => `/users/${u}/sign-in` },
-  { feature: "market", method: "POST", url: (u) => `/users/${u}/market/list`, body: {} },
-  { feature: "market", method: "POST", url: (u) => `/users/${u}/market/buy/1` },
-  { feature: "market", method: "POST", url: (u) => `/users/${u}/market/bids`, body: {} },
-  { feature: "market", method: "POST", url: (u) => `/users/${u}/market/bids/1/fill`, body: {} },
+  ...(MARKET_ENABLED
+    ? [
+        { feature: "market", method: "POST" as const, url: (u: string) => `/users/${u}/market/list`, body: {} },
+        { feature: "market", method: "POST" as const, url: (u: string) => `/users/${u}/market/buy/1` },
+        { feature: "market", method: "POST" as const, url: (u: string) => `/users/${u}/market/bids`, body: {} },
+        { feature: "market", method: "POST" as const, url: (u: string) => `/users/${u}/market/bids/1/fill`, body: {} },
+      ]
+    : []),
 ]
 
 type Reply = {
@@ -145,6 +152,7 @@ await test("要完成引导的功能：等级够了但引导没做完，照样�
 })
 
 await test("市场：游客和只有邮箱的账号不行，绑定了 osu! 的才行", async () => {
+  if (!MARKET_ENABLED) return
   const guest = await newUser({ osuId: null, email: null })
   const emailOnly = await newUser({ osuId: null, email: "mail-only@test.local" })
   const linked = await newUser({ playerLevel: 3 })
@@ -161,6 +169,7 @@ await test("市场：游客和只有邮箱的账号不行，绑定了 osu! 的�
 })
 
 await test("市场：游客也能看（浏览挂单不受限）", async () => {
+  if (!MARKET_ENABLED) return
   const guest = await newUser({ osuId: null, email: null, playerLevel: 1, tutorialDone: false })
   const res = await call(guest, "GET", `/users/${guest}/market/listings`)
   assert.equal(res.status, 200, JSON.stringify(res.body))
@@ -225,10 +234,19 @@ await test("地图列表：主线按 order 排序，通关上一章后才解锁�
     }>
 
   const maps = await load()
-  assert.deepEqual(
-    maps.filter((m) => m.kind === "main").map((m) => m.id),
-    ["story-prologue", "story-ch1", "story-ch2", "test-trial", "test-threat"],
-  )
+  const mainIds = maps.filter((m) => m.kind === "main").map((m) => m.id)
+  assert.deepEqual(mainIds.slice(0, 9), [
+    "story-prologue",
+    "story-ch1",
+    "story-ch2",
+    "story-ch3",
+    "story-ch4",
+    "story-ch5",
+    "story-ch6",
+    "story-ch7",
+    "story-ch8",
+  ])
+  assert.ok(mainIds.indexOf("test-trial") > 8 && mainIds.indexOf("test-threat") > mainIds.indexOf("test-trial"))
   const byId = new Map(maps.map((m) => [m.id, m]))
   assert.equal(byId.get("story-prologue")?.startable, true)
   assert.equal(byId.get("story-ch1")?.startable, false)

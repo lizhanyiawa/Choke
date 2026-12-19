@@ -7,6 +7,7 @@
  */
 import assert from "node:assert/strict"
 
+import { MARKET_ENABLED } from "@choke/shared/feature-flags"
 import { setupTestDb } from "./test-db"
 
 const dropTestDb = await setupTestDb("p1")
@@ -15,7 +16,7 @@ const { eq } = await import("drizzle-orm")
 const { default: Fastify } = await import("fastify")
 const { default: cookie } = await import("@fastify/cookie")
 const { db } = await import("../src/db/client")
-const { users, cards, userCards, userItems, marketListings, deckSlots } = await import("../src/db/schema")
+const { users, cards, userCards, userItems, userPacks, ledgerEntries, marketListings, deckSlots } = await import("../src/db/schema")
 const { COOKIE_NAME, makeSession } = await import("../src/auth/osu")
 const { handleError } = await import("../src/error-handler")
 const { packRoutes } = await import("../src/routes/packs")
@@ -208,7 +209,52 @@ await test("商店：周限购、碎片赌箱、限量兑换，余额不够不�
   assert.equal((await buy("no-such-item", 1)).json().error.code, "unknown_shop_item")
 })
 
+await test("商店补给：expPool / packs / essence 购买、限购与流水记录", async () => {
+  const userId = "p1-shop-supply-user"
+  await db.insert(users).values({ id: userId, username: userId, coins: 3000, essence: 5, expPool: 100, tutorialDone: true, playerLevel: 60 })
+  await db.insert(userItems).values([{ userId, itemId: "shard-E", count: 20 }])
+
+  const buy = (itemId: string, count: number) =>
+    app.inject({ method: "POST", url: `/users/${userId}/shop/buy`, headers: auth(userId), payload: { itemId, count } })
+
+  // 1. 日常经验补给袋：250 金币 -> 1500 expPool，买 2 次共 +3000 expPool
+  const expRes = await buy("daily-exp-pouch", 2)
+  assert.equal(expRes.statusCode, 200)
+  assert.equal(expRes.json().data.coins, 2500)
+  assert.equal(expRes.json().data.expPool, 3100)
+  assert.equal(expRes.json().data.granted.expPool, 3000)
+  assert.equal(expRes.json().data.remaining, 1)
+
+  // 再买 2 次超出 daily limit 3
+  const expOver = await buy("daily-exp-pouch", 2)
+  assert.equal(expOver.statusCode, 400)
+  assert.equal(expOver.json().error.code, "shop_limit_reached")
+
+  // 2. 日常补给卡包捆：180 金币 -> 20 包 bulk
+  const packRes = await buy("daily-bulk-bundle", 1)
+  assert.equal(packRes.statusCode, 200)
+  assert.equal(packRes.json().data.coins, 2320)
+  assert.deepEqual(packRes.json().data.granted.packs, [{ pool: "bulk", count: 20 }])
+  const [packRow] = await db.select({ count: userPacks.count }).from(userPacks).where(eq(userPacks.userId, userId))
+  assert.equal(packRow?.count, 20)
+
+  // 3. 每周闪卡精华瓶：800 金币 + 12 shard-E -> 15 essence
+  const essRes = await buy("weekly-essence-vial", 1)
+  assert.equal(essRes.statusCode, 200)
+  assert.equal(essRes.json().data.coins, 1520)
+  assert.equal(essRes.json().data.essence, 20)
+  assert.equal(essRes.json().data.items["shard-E"], 8)
+  assert.equal(essRes.json().data.granted.essence, 15)
+
+  // 验证流水写入（expPool / pack / essence）
+  const ledgerRows = await db.select().from(ledgerEntries).where(eq(ledgerEntries.userId, userId))
+  assert.ok(ledgerRows.some((r) => r.source === "shop" && r.kind === "expPool" && r.delta === 3000))
+  assert.ok(ledgerRows.some((r) => r.source === "shop" && r.kind === "pack" && r.ref === "bulk" && r.delta === 20))
+  assert.ok(ledgerRows.some((r) => r.source === "shop" && r.kind === "essence" && r.delta === 15))
+})
+
 await test("市场：±40% 价格带校验、7 天过期与成交历史", async () => {
+  if (!MARKET_ENABLED) return
   const seller = "p1-mkt-seller"
   const buyer = "p1-mkt-buyer"
   await db.insert(users).values([
@@ -423,6 +469,7 @@ await test("碎片+金币「逢 5 自选」洗技能：单卡独立计数、严�
 })
 
 await test("市场列表需登录才能查看", async () => {
+  if (!MARKET_ENABLED) return
   const anon = await app.inject({ method: "GET", url: "/market/listings" })
   assert.equal(anon.statusCode, 401)
   const anonPage = await app.inject({ method: "GET", url: "/market/listings/page" })

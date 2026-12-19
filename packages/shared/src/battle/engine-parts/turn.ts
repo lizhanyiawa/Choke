@@ -34,9 +34,13 @@ import {
   incomingDamageFactor,
   applyShell,
   enemyDefence,
+  enemySupportStatBonus,
+  enemyWardFactor,
+  suppressionEffects,
 } from "./stats"
 import { refreshEnemyIntents, rollCardTriggers, ageSupports } from "./upkeep"
-import { activeWeaknesses, noteWeaknessHit, healParty } from "./damage"
+import { activeWeaknesses, noteWeaknessHit, healParty, consumeEnemyBarrier, checkFleeTrigger } from "./damage"
+import type { EncounterDef } from "../content"
 import { addOrStackStatus, checkEnemyWakeUp } from "./status"
 
 /**
@@ -47,13 +51,14 @@ import { addOrStackStatus, checkEnemyWakeUp } from "./status"
  */
 export function runPlayerTurnStartSequence(state: BattleState) {
   const summonerBonus = teamEffectSum(state.cards, "supportProcBonus")
+  const procPenalty = suppressionEffects(state).supportProcPenalty
 
   for (const support of state.playerSupports) {
     support.triggered = false
     if (support.bannedTurns && support.bannedTurns > 0) continue
     if (support.kind !== "attack") continue
 
-    const procRate = Math.min(0.95, (support.procRate ?? SUPPORT_PROC_RATE) + summonerBonus)
+    const procRate = Math.max(0.05, Math.min(0.95, (support.procRate ?? SUPPORT_PROC_RATE) + summonerBonus - procPenalty))
     if (roll(state, "player") > procRate) continue
 
     support.triggered = true
@@ -71,6 +76,20 @@ export function runPlayerTurnStartSequence(state: BattleState) {
     })
 
     for (let h = 0; h < hits; h += 1) {
+      const barrierName = consumeEnemyBarrier(state)
+      if (barrierName) {
+        emit(state, {
+          type: "damage",
+          target: "enemy",
+          amount: 0,
+          element: support.element,
+          blocked: true,
+          combo: state.combo,
+          source: barrierName,
+          enemyHpAfter: state.enemy.hp,
+        })
+        continue
+      }
       checkEnemyWakeUp(state)
       state.combo += support.combo ?? 0
       state.maxCombo = Math.max(state.maxCombo, state.combo)
@@ -90,6 +109,7 @@ export function runPlayerTurnStartSequence(state: BattleState) {
               comboMultiplier(state.combo) *
               elMult *
               (1 - mitigation(enemyDef, support.atk ?? 1200 * BATTLE_STAT_SCALE)) *
+              enemyWardFactor(state, magic) *
               random(state, "player", 0.95, 1.05),
           ),
         ),
@@ -112,6 +132,7 @@ export function runPlayerTurnStartSequence(state: BattleState) {
         emit(state, { type: "won" })
         return
       }
+      if (checkFleeTrigger(state) && state.enemyFled) return
     }
   }
 
@@ -127,6 +148,21 @@ export function runPlayerTurnStartSequence(state: BattleState) {
       if (roll(state, "player") > PREEMPTIVE_RATE * swiftRateOf(card) * dtReflexMult) continue
       if (card.trait === "dt_reflex") card.traitPreemptiveThisTurn = true
 
+      const barrierName = consumeEnemyBarrier(state)
+      if (barrierName) {
+        emit(state, {
+          type: "damage",
+          target: "enemy",
+          amount: 0,
+          cardIndex: idx,
+          element: "physical",
+          blocked: true,
+          combo: state.combo,
+          source: barrierName,
+          enemyHpAfter: state.enemy.hp,
+        })
+        continue
+      }
       checkEnemyWakeUp(state)
       state.combo += 1
       state.maxCombo = Math.max(state.maxCombo, state.combo)
@@ -140,6 +176,7 @@ export function runPlayerTurnStartSequence(state: BattleState) {
               comboMultiplier(state.combo) *
               elementMultiplier("physical", state.enemy.element, state.enemy.traits, activeWeaknesses(state.enemy)) *
               (1 - mitigation(enemyDefence(state, false), statOf(state, card, "atk"))) *
+              enemyWardFactor(state, false) *
               random(state, "player", 0.95, 1.05),
           ),
         ),
@@ -170,6 +207,7 @@ export function runPlayerTurnStartSequence(state: BattleState) {
         emit(state, { type: "won" })
         return
       }
+      if (checkFleeTrigger(state) && state.enemyFled) return
     }
   }
 }
@@ -196,11 +234,96 @@ function applyPartyThorns(state: BattleState, primaryTarget: BattleCard): boolea
   return true
 }
 
+const CARD_LEVEL_STATUSES = new Set(["stun", "silence", "confuse", "slow"])
+const CARD_STATUS_META: Record<string, { name: string; amount: number; turns: number }> = {
+  stun: { name: "眩晕", amount: 1, turns: 2 },
+  silence: { name: "沉默", amount: 1, turns: 2 },
+  confuse: { name: "混乱", amount: 0.25, turns: 2 },
+  slow: { name: "迟缓", amount: 1, turns: 2 },
+}
+
+function applyEnemyInflictedStatus(state: BattleState, statusId: string, target?: BattleCard, zeroPowerDebuff = false) {
+  if (statusId === "support_ban") {
+    let banned = 0
+    for (const sup of state.playerSupports) {
+      if (sup.kind !== "defense") {
+        sup.bannedTurns = Math.max(sup.bannedTurns ?? 0, 2)
+        banned += 1
+      }
+    }
+    log(state, banned > 0 ? `🚫 我方 ${banned} 个侧面支援被【支援排除】封印 2 回合！` : `🚫 敌方施放了【支援排除】！`)
+    return
+  }
+  if (CARD_LEVEL_STATUSES.has(statusId)) {
+    const living = aliveCards(state.cards)
+    const victim = target ?? (living.find((c) => c.taunt) ?? (living.length > 0 ? pickOne(state, "enemy", living) : undefined))
+    if (!victim) return
+    const meta = CARD_STATUS_META[statusId]!
+    addOrStackStatus(victim.statuses, {
+      id: statusId,
+      name: meta.name,
+      amount: meta.amount,
+      turns: meta.turns,
+      isDebuff: true,
+    })
+    log(state, `⚠️ 【${victim.name}】陷入【${meta.name}】（${meta.turns} 回合）！`)
+    return
+  }
+  if (zeroPowerDebuff) {
+    addOrStackStatus(state.teamStatuses, {
+      id: statusId,
+      name: statusId === "fear" ? "恐惧" : statusId === "armor_break" ? "破防" : "衰弱",
+      stat: statusId === "armor_break" ? "def" : "atk",
+      amount: -0.2,
+      turns: 2,
+      isDebuff: true,
+    })
+    return
+  }
+  addOrStackStatus(state.teamStatuses, {
+    id: statusId,
+    name: TEAM_STATUS_NAME[statusId] ?? "负面",
+    amount: TEAM_STATUS_DEFAULT.amount,
+    turns: TEAM_STATUS_DEFAULT.turns,
+    stacks: 1,
+    isDebuff: true,
+  })
+}
+
+function intentMoveId(intent: EnemyIntent): string {
+  const secondDash = intent.id.lastIndexOf("-")
+  const firstDash = secondDash > 0 ? intent.id.lastIndexOf("-", secondDash - 1) : -1
+  return firstDash > 0 ? intent.id.slice(0, firstDash) : intent.id
+}
+
+function hasAiThrottle(state: BattleState): boolean {
+  const { moves, script } = state.enemy.ai
+  for (const m of Object.values(moves)) {
+    if (m.cooldown !== undefined || m.maxUses !== undefined) return true
+  }
+  for (const e of script) {
+    if ("cooldown" in e && e.cooldown !== undefined) return true
+    if ("maxUses" in e && e.maxUses !== undefined) return true
+  }
+  return false
+}
+
+function recordEnemyMoveUse(state: BattleState, intent: EnemyIntent) {
+  if (!hasAiThrottle(state)) return
+  const moveId = intentMoveId(intent)
+  if (!moveId) return
+  state.enemy.moveUses ??= {}
+  state.enemy.moveLastTurn ??= {}
+  state.enemy.moveUses[moveId] = (state.enemy.moveUses[moveId] ?? 0) + 1
+  state.enemy.moveLastTurn[moveId] = state.turn
+}
+
 function executeEnemyIntent(state: BattleState, intent: EnemyIntent) {
   if (intent.interrupted) {
     log(state, `敌方行动【${intent.label}】已被打断取消！`)
     return
   }
+  recordEnemyMoveUse(state, intent)
 
   // 敌方魅惑（50% 概率打错目标自残 §11.1）
   if (state.enemy.statuses.some((s) => s.id === "charm") && roll(state, "enemy") < 0.5) {
@@ -305,15 +428,10 @@ function executeEnemyIntent(state: BattleState, intent: EnemyIntent) {
 
   if (intent.kind === "debuff" && intent.power === 0) {
     const sid = intent.statusId ?? "weaken"
-    addOrStackStatus(state.teamStatuses, {
-      id: sid,
-      name: sid === "fear" ? "恐惧" : sid === "armor_break" ? "破防" : "衰弱",
-      stat: sid === "armor_break" ? "def" : "atk",
-      amount: -0.2,
-      turns: 2,
-      isDebuff: true,
-    })
-    log(state, `敌方施放【${intent.label}】，我方全队陷入负面状态！`)
+    applyEnemyInflictedStatus(state, sid, undefined, true)
+    if (!CARD_LEVEL_STATUSES.has(sid) && sid !== "support_ban") {
+      log(state, `敌方施放【${intent.label}】，我方全队陷入负面状态！`)
+    }
     return
   }
 
@@ -335,12 +453,13 @@ function executeEnemyIntent(state: BattleState, intent: EnemyIntent) {
   const magic = intent.element !== "physical"
   const enemyWeaken = state.enemy.statuses.some((s) => s.id === "weaken") ? -0.2 : 0
   const enemyEnrage = state.enemy.statuses.some((s) => s.id === "enrage") ? 0.4 : 0
+  const enemyAura = enemySupportStatBonus(state, magic ? "int" : "atk")
   const chargeUnit = state.enemySupports.find((s) => s.kind === "charge")
   const chargeBoost = (chargeUnit?.stacks ?? 0) * 0.18
 
   const rawEnemyAtk =
     (magic ? state.enemy.int : state.enemy.atk) *
-    Math.max(0.3, 1 + state.enemy.buff + enemyWeaken + enemyEnrage + chargeBoost)
+    Math.max(0.3, 1 + state.enemy.buff + enemyAura + enemyWeaken + enemyEnrage + chargeBoost)
 
   const targetDef = playerResist(state, primaryTarget, magic)
   // SD 单件：本卡无法享受手动防御的个人减伤
@@ -417,14 +536,7 @@ function executeEnemyIntent(state: BattleState, intent: EnemyIntent) {
   )
 
   if (intent.statusId) {
-    addOrStackStatus(state.teamStatuses, {
-      id: intent.statusId,
-      name: TEAM_STATUS_NAME[intent.statusId] ?? "负面",
-      amount: TEAM_STATUS_DEFAULT.amount,
-      turns: TEAM_STATUS_DEFAULT.turns,
-      stacks: 1,
-      isDebuff: true,
-    })
+    applyEnemyInflictedStatus(state, intent.statusId, primaryTarget)
   }
 
   // 高额攻击附带 Down 判定（§7.3 & §6.8：坦克开高档防御时可抵御 Down）
@@ -521,6 +633,18 @@ export function endTurn(state: BattleState): string | null {
         const maxS = esup.maxStacks ?? 3
         esup.stacks = Math.min(maxS, (esup.stacks ?? 0) + 1)
         esup.roleText = `蓄力层数 (${esup.stacks}/${maxS}) · 可打断`
+      } else if (esup.kind === "regen" && !esup.bannedTurns) {
+        if (state.enemy.statuses.some((s) => s.id === "heal_block")) {
+          log(state, `敌方【${esup.name}】受【治疗阻断】影响未能回复！`)
+        } else {
+          const raw = Math.round(state.enemy.hpMax * (esup.healPct ?? 0.05))
+          const prev = state.enemy.hp
+          state.enemy.hp = Math.min(state.enemy.hpMax, state.enemy.hp + raw)
+          const gained = state.enemy.hp - prev
+          if (gained > 0) {
+            log(state, `💚 敌方【${esup.name}】为其回复了 ${gained.toLocaleString("en-US")} 点生命！`)
+          }
+        }
       }
     }
   }
@@ -563,6 +687,21 @@ export function endTurn(state: BattleState): string | null {
     emit(state, { type: "won" })
     log(state, `讨伐成功！击败了 ${state.enemy.name}！`)
     return null
+  }
+  if (checkFleeTrigger(state) && state.enemyFled) {
+    return null
+  }
+
+  // 若已触发撤退倒计时，经过 1 个敌方完整回合后递减；归零时撤退胜利
+  if (state.fleeTriggered && !state.enemyFled && (state.fleeTurnsLeft ?? 0) > 0) {
+    state.fleeTurnsLeft = Math.max(0, (state.fleeTurnsLeft ?? 0) - 1)
+    if (state.fleeTurnsLeft === 0) {
+      state.enemyFled = true
+      state.phase = "won"
+      emit(state, { type: "won" })
+      log(state, state.fleeConfig?.fleeLine ?? `💨 ${state.enemy.name} 趁隙撤退，讨伐胜利！`)
+      return null
+    }
   }
 
   // 4. 结算我方队伍 DOT 与每回合回复
@@ -611,12 +750,13 @@ export function endTurn(state: BattleState): string | null {
   state.hasActedThisTurn = false
   state.swapCooldown = Math.max(0, state.swapCooldown - 1)
 
-  // AP 恢复（§6.2：基础 +2，舞者在场 +1，恐惧 -1，空转 AP=0 额外 +1）
+  // AP 恢复（§6.2：基础 +2，舞者在场 +1，恐惧 -1，空转 AP=0 额外 +1，再扣除压制惩罚）
   const dancerBonus = Math.min(1, teamEffectSum(state.cards, "apRegenBonus"))
   const fearPenalty = state.teamStatuses.some((s) => s.id === "fear") ? -1 : 0
   const idleBonus = state.ap === 0 ? 1 : 0
+  const supApPenalty = suppressionEffects(state).apPenalty
   if (state.modRuntime) state.modRuntime.idleLastTurn = idleBonus === 1
-  const apGain = Math.max(1, 2 + dancerBonus + fearPenalty + idleBonus)
+  const apGain = Math.max(1, 2 + dancerBonus + fearPenalty + idleBonus - supApPenalty)
   state.ap = Math.min(state.apMax, state.ap + apGain)
 
   // HD+EZ：上一回合释放辅助 / 治疗技能留下的全队初始 Combo
@@ -678,14 +818,69 @@ export function endTurn(state: BattleState): string | null {
   refreshEnemyIntents(state)
   state.enemy.buff = Math.max(0, state.enemy.buff - 0.05)
 
-  // 掷本回合 Boost / 必杀 / 连击
-  rollCardTriggers(state)
-
-  // 执行我方回合初：侧面支援自动行动 → 迅捷抢攻
+  // 执行我方回合初：侧面支援自动行动 → 迅捷抢攻 → 若仍在 player 阶段则掷灯
   emit(state, { type: "turn", owner: "player", round: state.turn })
   emit(state, { type: "ap", value: state.ap })
   log(state, `—— Round ${state.turn} 开始（AP +${apGain} → ${state.ap}/${state.apMax}）——`)
   runPlayerTurnStartSequence(state)
+  if (state.phase === "player") rollCardTriggers(state)
 
   return null
+}
+
+/** 开局偷袭（createBattle 时触发） */
+export function runAmbush(state: BattleState, ambush: NonNullable<EncounterDef["ambush"]>) {
+  const element = ambush.element ?? state.enemy.element
+  const magic = element !== "physical"
+  emit(state, {
+    type: "cutin",
+    actor: "enemy",
+    title: state.enemy.name,
+    subtitle: `开局偷袭「${ambush.label}」！`,
+    element,
+  })
+  const living = aliveCards(state.cards)
+  const target = living.length > 0 ? pickOne(state, "enemy", living) : undefined
+  if ((ambush.power ?? 0) > 0 && target) {
+    const rawAtk = magic ? state.enemy.int : state.enemy.atk
+    const resist = playerResist(state, target, magic)
+    const factor = incomingDamageFactor(state, resist, rawAtk, false, target)
+    const dmg = Math.max(1, Math.round(rawAtk * ambush.power! * factor))
+    state.teamHp = Math.max(0, state.teamHp - dmg)
+    emit(state, {
+      type: "damage",
+      target: "party",
+      amount: dmg,
+      cardIndex: state.cards.indexOf(target),
+      element,
+      source: ambush.label,
+      hpAfter: state.teamHp,
+    })
+    log(state, `⚡【偷袭】${state.enemy.name}「${ambush.label}」命中 ${target.name}，队伍承受 ${dmg.toLocaleString("en-US")} 伤害！`)
+    if (state.teamHp <= 0) {
+      state.phase = "lost"
+      emit(state, { type: "lost" })
+      log(state, "队伍生命归零，讨伐失败")
+      return
+    }
+  } else {
+    log(state, `⚡【偷袭】${state.enemy.name} 发动了「${ambush.label}」！`)
+  }
+  if (ambush.status) {
+    applyEnemyInflictedStatus(state, ambush.status, target)
+  }
+  if (ambush.apPenalty && ambush.apPenalty > 0) {
+    state.ap = Math.max(0, state.ap - ambush.apPenalty)
+    emit(state, { type: "ap", value: state.ap })
+    log(state, `⚠️ 开局 AP 被偷袭削减 ${ambush.apPenalty} 点（剩余 ${state.ap} AP）`)
+  }
+  if (ambush.enemyCharge && ambush.enemyCharge > 0) {
+    const chargeUnit = state.enemySupports.find((s) => s.kind === "charge")
+    if (chargeUnit) {
+      const maxS = chargeUnit.maxStacks ?? 3
+      chargeUnit.stacks = Math.min(maxS, (chargeUnit.stacks ?? 0) + ambush.enemyCharge)
+      chargeUnit.roleText = `蓄力层数 (${chargeUnit.stacks}/${maxS}) · 可打断`
+      log(state, `⚠️ ${state.enemy.name} 开局蓄力提升至 ${chargeUnit.stacks}/${maxS} 层！`)
+    }
+  }
 }

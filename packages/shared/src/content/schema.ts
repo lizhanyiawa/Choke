@@ -145,23 +145,50 @@ export const packsSchema = z.strictObject({
 })
 
 const itemStack = z.strictObject({ itemId: z.string(), count: positiveInt })
+const packStack = z.strictObject({ pool: z.string().min(1), count: positiveInt })
 
 const shopCostSchema = z
   .strictObject({
     coins: positiveInt.optional(),
+    essence: positiveInt.optional(),
     items: z.array(itemStack).min(1).optional(),
   })
-  .refine((c) => Boolean(c.coins) || Boolean(c.items?.length), "商品必须至少消耗金币或一种物品")
+  .refine(
+    (c) => Boolean(c.coins) || Boolean(c.essence) || Boolean(c.items?.length),
+    "商品必须至少消耗金币、闪卡精华或一种物品",
+  )
+
+const shopRewardPayloadFields = {
+  items: z.array(itemStack).min(1).optional(),
+  packs: z.array(packStack).min(1).optional(),
+  expPool: positiveInt.optional(),
+  essence: positiveInt.optional(),
+}
+
+const hasRewardPayload = (r: {
+  items?: unknown[]
+  packs?: unknown[]
+  expPool?: number
+  essence?: number
+}) => Boolean(r.items?.length || r.packs?.length || r.expPool || r.essence)
 
 const shopRewardSchema = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("fixed"), items: z.array(itemStack).min(1) }),
+  z
+    .strictObject({ kind: z.literal("fixed"), ...shopRewardPayloadFields })
+    .refine(hasRewardPayload, "固定奖励至少包含一种产出"),
   z.strictObject({
     kind: z.literal("gamble"),
-    pool: z.array(z.strictObject({ weight: z.number().positive(), items: z.array(itemStack).min(1) })).min(2),
+    pool: z
+      .array(
+        z
+          .strictObject({ weight: z.number().positive(), ...shopRewardPayloadFields })
+          .refine(hasRewardPayload, "随机池每一项至少包含一种产出"),
+      )
+      .min(2),
   }),
 ])
 
-/** 商店：每日 / 每周 / 每月限购，用金币和碎片换东西；商店不发可交易的卡和卡包 */
+/** 商店：每日 / 每周 / 每月限购，用金币、闪卡精华和碎片换取绑定资源 */
 export const shopSchema = z.record(
   id,
   z.strictObject({
@@ -251,22 +278,29 @@ export const contentSchema = z
         issue(["items", itemId], `碎片 id 必须是 shard-${item.rarity}`)
       }
     }
-    // 商店里的物品必须存在
+    const packIds = Object.keys(content.packs.packs)
+    // 商店里的物品和卡包必须存在
     for (const [shopId, entry] of Object.entries(content.shop)) {
       entry.cost.items?.forEach((stack, i) => {
         if (!Object.hasOwn(content.items, stack.itemId)) {
           issue(["shop", shopId, "cost", "items", i, "itemId"], `物品 ${stack.itemId} 不存在`)
         }
       })
-      const rewardStacks = entry.reward.kind === "fixed" ? entry.reward.items : entry.reward.pool.flatMap((opt) => opt.items)
-      rewardStacks.forEach((stack, i) => {
-        if (!Object.hasOwn(content.items, stack.itemId)) {
-          issue(["shop", shopId, "reward", i, "itemId"], `物品 ${stack.itemId} 不存在`)
-        }
+      const payloads = entry.reward.kind === "fixed" ? [entry.reward] : entry.reward.pool
+      payloads.forEach((opt, optIdx) => {
+        opt.items?.forEach((stack, i) => {
+          if (!Object.hasOwn(content.items, stack.itemId)) {
+            issue(["shop", shopId, "reward", optIdx, "items", i, "itemId"], `物品 ${stack.itemId} 不存在`)
+          }
+        })
+        opt.packs?.forEach((pack, i) => {
+          if (pack.pool !== MYSTERY_PACK_ID && !packIds.includes(pack.pool)) {
+            issue(["shop", shopId, "reward", optIdx, "packs", i, "pool"], `卡包 ${pack.pool} 不存在`)
+          }
+        })
       })
     }
 
-    const packIds = Object.keys(content.packs.packs)
     const { starterGuarantee, starterGrant } = content.packs
     if (!packIds.includes(starterGuarantee.pool)) {
       issue(["packs", "starterGuarantee", "pool"], `卡包 ${starterGuarantee.pool} 不存在`)

@@ -26,6 +26,9 @@ import { generateMapFromTemplate } from "@choke/shared/expedition/generator"
 import { rollRewardTable } from "@choke/shared/expedition/loot"
 
 import { BATTLE_CONTENT, WORLD_CONTENT } from "../src/content"
+import { installTestWorldFixtures } from "./lib/test-fixtures"
+
+installTestWorldFixtures()
 
 let count = 0
 function check(name: string, fn: () => void) {

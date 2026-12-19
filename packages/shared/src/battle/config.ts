@@ -175,6 +175,7 @@ export const ENEMY_STATUS_TEMPLATES: Readonly<Record<string, StatusEffect>> = {
   silence: { id: "silence", name: "沉默", amount: 1, turns: 2, isDebuff: true },
   armor_break: { id: "armor_break", name: "破防", stat: "def", amount: -0.2, turns: 3, stacks: 1, isDebuff: true },
   weaken: { id: "weaken", name: "衰弱", stat: "atk", amount: -0.2, turns: 2, isDebuff: true },
+  heal_block: { id: "heal_block", name: "禁疗", amount: 1, turns: 2, isDebuff: true },
   vulnerable: { id: "vulnerable", name: "脆弱", amount: 0.3, turns: 2, isDebuff: true },
   enrage: { id: "enrage", name: "狂暴", stat: "atk", amount: 0.4, turns: 99, isDebuff: false },
   vigilant: { id: "vigilant", name: "警觉", amount: 1, turns: 3, isDebuff: false },

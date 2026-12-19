@@ -16,22 +16,44 @@ import { createHash } from "node:crypto"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { Worker, isMainThread, parentPort } from "node:worker_threads"
+import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads"
 
 import { replayBattle } from "@choke/shared/battle/actions"
 import { resolveEncounter } from "@choke/shared/battle/content"
 import { evaluateStars } from "@choke/shared/battle/stars"
 import type { BattleState } from "@choke/shared/battle/types"
 
+import type { Rarity } from "@choke/shared/types"
 import { BATTLE_CONTENT } from "../src/content"
 import { PROBE_DECKS, PROBE_LABEL } from "./lib/archetypes"
-import { BENCH, DECKS, MAX_TURNS, playBot, testApMax } from "./lib/battle-bot"
+import { BENCH, DECKS, MAX_TURNS, ROSTER_PRESETS, buildRoster, playBot, testApMax } from "./lib/battle-bot"
 
 const GOLDEN = path.resolve(import.meta.dirname, "fixtures/battle-golden.json")
 const SEEDS_PER_DECK = 30
 /** 流派队每队每场遭遇打几局：6 队 × 2 局，约占总局数的 12% */
 const SEEDS_PER_PROBE = 2
 const update = process.argv.includes("--update")
+
+const argValue = (prefix: string) => process.argv.find((a) => a.startsWith(prefix))?.slice(prefix.length)
+const wd = (workerData ?? {}) as { rostersArg?: string; policyArg?: "firstFit" | "burst" | "smart"; customArg?: string; encountersArg?: string }
+const rostersArg = wd.rostersArg ?? argValue("--rosters=")
+const policyArg = wd.policyArg ?? (argValue("--policy=") as "firstFit" | "burst" | "smart" | undefined)
+const customArg = wd.customArg ?? argValue("--custom=")
+const encountersArg = wd.encountersArg ?? argValue("--encounters=")
+const customMode = Boolean(rostersArg || policyArg || customArg || encountersArg)
+
+function parseCustomRoster(raw: string) {
+  // fieldCount:benchCount:fRarity:fLevel:fConst:bRarity:bLevel:bConst:apMax
+  const [fc, bc, fr, fl, fcon, br, bl, bcon, ap] = raw.split(":")
+  const base = ROSTER_PRESETS.epic80_7x7!
+  return buildRoster({
+    fieldCount: Number(fc) || 7,
+    benchCount: Number(bc) || 7,
+    fieldSpec: base.fieldSpec.map((s) => ({ ...s, rarity: (fr as Rarity) || s.rarity, level: Number(fl) || s.level, constellation: Number(fcon ?? s.constellation ?? 0) })),
+    benchSpec: base.benchSpec.map((s) => ({ ...s, rarity: (br as Rarity) || s.rarity, level: Number(bl) || s.level, constellation: Number(bcon ?? s.constellation ?? 0) })),
+    apMax: ap ? Number(ap) : undefined,
+  })
+}
 
 const digest = (state: BattleState) => createHash("sha256").update(JSON.stringify(state)).digest("hex").slice(0, 16)
 
@@ -45,6 +67,8 @@ interface GoldenEntry {
 interface TableRow {
   胜: number
   负: number
+  暴毙4T内: number
+  僵局: number
   平均回合: string
   平均星数: string
 }
@@ -63,26 +87,44 @@ interface EncounterOutput {
 function runEncounter(encounterId: string): EncounterOutput {
   const out: EncounterOutput = { results: {}, problems: [], stalled: [], table: {}, probeRow: {} }
   const encounter = resolveEncounter(BATTLE_CONTENT, encounterId)!
-  const groups = [
-    ...Object.entries(DECKS).map(([name, deck]) => ({ deckName: name, deck, seeds: SEEDS_PER_DECK, probe: false })),
-    ...Object.entries(PROBE_DECKS).map(([name, deck]) => ({ deckName: `probe-${name}`, deck, seeds: SEEDS_PER_PROBE, probe: true })),
+  const rosterGroups = rostersArg
+    ? rostersArg.split(/[\s,]+/).filter(Boolean).map((name) => {
+        const preset = ROSTER_PRESETS[name]
+        if (!preset) throw new Error(`未知 roster 预设：${name}`)
+        const built = buildRoster(preset)
+        return { deckName: name, deck: built.field, bench: built.bench, apMax: built.apMax, seeds: SEEDS_PER_DECK, probe: false }
+      })
+    : customArg
+      ? [{ deckName: "custom", ...(() => { const b = parseCustomRoster(customArg); return { deck: b.field, bench: b.bench, apMax: b.apMax } })(), seeds: SEEDS_PER_DECK, probe: false }]
+      : null
+
+  const groups = rosterGroups ?? [
+    ...Object.entries(DECKS).map(([name, deck]) => ({ deckName: name, deck, bench: BENCH, apMax: testApMax(deck), seeds: SEEDS_PER_DECK, probe: false })),
+    ...Object.entries(PROBE_DECKS).map(([name, deck]) => ({ deckName: `probe-${name}`, deck, bench: BENCH, apMax: testApMax(deck), seeds: SEEDS_PER_PROBE, probe: true })),
   ]
-  for (const { deckName, deck, seeds, probe } of groups) {
+  for (const { deckName, deck, bench, apMax, seeds, probe } of groups) {
     let won = 0
+    let earlyLost = 0
+    let stalledCount = 0
     let turns = 0
     let stars = 0
     for (let n = 0; n < seeds; n += 1) {
       const key = `${encounterId}/${deckName}/${n}`
       const seed = `test-${key}`
-      const a = playBot(encounter, deck, seed)
-      const b = playBot(encounter, deck, seed)
+      const a = playBot(encounter, deck, seed, bench, { apMax, ...(policyArg ? { policy: policyArg } : {}) })
+      const b = playBot(encounter, deck, seed, bench, { apMax, ...(policyArg ? { policy: policyArg } : {}) })
       const live = JSON.stringify(a.state)
       if (live !== JSON.stringify(b.state)) out.problems.push(`${key}：同种子打两遍结果不同（引擎里有不走种子的随机或依赖外部状态）`)
-      const replay = replayBattle({ encounter, cards: deck, bench: BENCH, seed, apMax: testApMax(deck) }, a.actions)
+      const replay = replayBattle({ encounter, cards: deck, bench, seed, apMax }, a.actions)
       if (replay.invalidAt !== null) out.problems.push(`${key}：重放第 ${replay.invalidAt} 步不合法：${replay.error}`)
       else if (live !== JSON.stringify(replay.state)) out.problems.push(`${key}：重放结果与实打不同`)
       /** 拖满回合上限仍没分出胜负的局：弱卡组打硬壳 BOSS 可能出现的僵局，是数值现象不是引擎错误，只提示 */
-      if (a.state.phase === "player") out.stalled.push(key)
+      if (a.state.phase === "player") {
+        out.stalled.push(key)
+        stalledCount += 1
+      } else if (a.state.phase === "lost" && a.state.turn <= 4) {
+        earlyLost += 1
+      }
 
       const rating = evaluateStars(a.state)
       const starCount = a.state.phase === "won" ? rating.count : 0
@@ -98,6 +140,8 @@ function runEncounter(encounterId: string): EncounterOutput {
     out.table[`${encounterId}/${deckName}`] = {
       胜: won,
       负: seeds - won,
+      暴毙4T内: earlyLost,
+      僵局: stalledCount,
       平均回合: (turns / seeds).toFixed(1),
       平均星数: won ? (stars / won).toFixed(2) : "—",
     }
@@ -131,7 +175,10 @@ async function runAll(ids: string[], workers: number): Promise<Map<string, Encou
       else if (outputs.size === ids.length) resolve()
     }
     for (let i = 0; i < workers; i += 1) {
-      const worker = new Worker(import.meta.filename, { execArgv: process.execArgv })
+      const worker = new Worker(import.meta.filename, {
+        execArgv: process.execArgv,
+        workerData: { rostersArg, policyArg, customArg },
+      })
       pool.push(worker)
       worker.on("message", (message: { encounterId: string; out: EncounterOutput }) => {
         outputs.set(message.encounterId, message.out)
@@ -147,7 +194,12 @@ async function runAll(ids: string[], workers: number): Promise<Map<string, Encou
 
 async function main() {
   const started = Date.now()
-  const ids = Object.keys(BATTLE_CONTENT.encounters).sort()
+  const allIds = Object.keys(BATTLE_CONTENT.encounters).sort()
+  const encounterFilters = encountersArg ? encountersArg.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean) : []
+  const ids = encounterFilters.length
+    ? allIds.filter((id) => encounterFilters.some((f) => id === f || id.startsWith(f)))
+    : allIds
+  if (ids.length === 0) throw new Error(`没有匹配的遭遇：${encountersArg}`)
   const workers = Math.max(1, Math.min(Number(process.env.BATTLE_WORKERS) || os.availableParallelism(), 8, ids.length))
   const outputs = await runAll(ids, workers)
 
@@ -166,14 +218,18 @@ async function main() {
   }
 
   console.table(table)
-  console.log("\n流派队（每格 = 胜场/局数，样本小只做粗看；要细看跑 probe-matrix.ts）")
-  console.table(probeTable)
-  const probeRuns = Object.keys(results).filter((key) => key.includes("/probe-")).length
-  console.log(`流派队 ${probeRuns} 局，占总 ${Object.keys(results).length} 局的 ${((probeRuns / Object.keys(results).length) * 100).toFixed(1)}%`)
+  if (!customMode) {
+    console.log("\n流派队（每格 = 胜场/局数，样本小只做粗看；要细看跑 probe-matrix.ts）")
+    console.table(probeTable)
+    const probeRuns = Object.keys(results).filter((key) => key.includes("/probe-")).length
+    console.log(`流派队 ${probeRuns} 局，占总 ${Object.keys(results).length} 局的 ${((probeRuns / Object.keys(results).length) * 100).toFixed(1)}%`)
+  }
   if (stalled.length > 0) console.log(`提示：${stalled.length} 局拖满 ${MAX_TURNS} 回合仍无胜负（僵局，不算失败）：${stalled.slice(0, 5).join("、")}${stalled.length > 5 ? "…" : ""}`)
   const total = Object.keys(results).length
 
-  if (update) {
+  if (customMode) {
+    console.log(`自定义/预设编队试跑完成（${total} 局），跳过 golden 基准对比`)
+  } else if (update) {
     fs.mkdirSync(path.dirname(GOLDEN), { recursive: true })
     fs.writeFileSync(GOLDEN, JSON.stringify(results, null, 1) + "\n")
     console.log(`已重录基准：${total} 局 → ${path.relative(process.cwd(), GOLDEN)}`)
@@ -213,7 +269,7 @@ async function main() {
     for (const p of problems.slice(0, 30)) console.log(`  ${p}`)
     process.exitCode = 1
   } else {
-    console.log(`\n✔ ${total} 局：确定性、重放${update ? "" : "、基准"}全部通过（${seconds}s，${workers} 线程）`)
+    console.log(`\n✔ ${total} 局：确定性、重放${update || customMode ? "" : "、基准"}全部通过（${seconds}s，${workers} 线程）`)
   }
 }
 

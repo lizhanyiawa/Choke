@@ -84,6 +84,204 @@ export const BENCH = inputs(
   200,
 )
 
+export interface RosterCardSpec {
+  id?: string
+  job: Job
+  rarity: Rarity
+  level: number
+  constellation?: number
+  skills: string[]
+}
+
+export interface RosterSpec {
+  fieldCount: number
+  benchCount: number
+  fieldSpec: RosterCardSpec[]
+  benchSpec: RosterCardSpec[]
+  apMax?: number
+}
+
+export interface BuiltRoster {
+  field: BattleInputCard[]
+  bench: BattleInputCard[]
+  apMax: number
+}
+
+export function buildRoster(spec: RosterSpec): BuiltRoster {
+  const mk = (list: RosterCardSpec[], count: number, prefix: string, uidBase: number): BattleInputCard[] =>
+    Array.from({ length: count }, (_, i) => {
+      const tpl = list[i % list.length]!
+      const id = tpl.id ? (i < list.length ? tpl.id : `${tpl.id}-${i + 1}`) : `${prefix}-${i + 1}`
+      return {
+        uid: uidBase + i,
+        cardId: id,
+        face: face(id, tpl.job, tpl.rarity, tpl.level, tpl.constellation ?? 0, tpl.skills),
+      }
+    })
+  const field = mk(spec.fieldSpec, spec.fieldCount, "f", 1000)
+  const bench = mk(spec.benchSpec, spec.benchCount, "b", 2000)
+  return { field, bench, apMax: spec.apMax ?? testApMax(field) }
+}
+
+const F_TANK_MID: RosterCardSpec = { job: "tank", rarity: "R", level: 22, constellation: 1, skills: ["warden_armor", "bulwark_taunt_mid", "bulwark_shatter"] }
+const F_WAR_MID: RosterCardSpec = { job: "warrior", rarity: "E", level: 24, constellation: 0, skills: ["breaker_break_mid", "war_fire_slash", "paladin_smite_mid"] }
+const F_MAGE_MID: RosterCardSpec = { job: "mage", rarity: "E", level: 24, constellation: 1, skills: ["warlock_frost_mid", "warlock_meteor", "binder_focus_mid"] }
+const F_SUP_MID: RosterCardSpec = { job: "support", rarity: "R", level: 20, constellation: 1, skills: ["healer_heal_mid", "healer_cleanse_mid", "bard_anthem_mid"] }
+
+const F_TANK_HIGH: RosterCardSpec = { job: "tank", rarity: "E", level: 80, constellation: 2, skills: ["warden_stun", "bulwark_shatter", "warden_hold"] }
+const F_WAR_BRK: RosterCardSpec = { job: "warrior", rarity: "E", level: 80, constellation: 3, skills: ["breaker_rift", "breaker_break", "breaker_swift"] }
+const F_WAR_FIRE: RosterCardSpec = { job: "warrior", rarity: "E", level: 80, constellation: 2, skills: ["war_fire_slash", "breaker_rend", "berserker_cleave_mid"] }
+const F_MAGE_ICE: RosterCardSpec = { job: "mage", rarity: "E", level: 80, constellation: 2, skills: ["warlock_blizzard", "prism_fracture", "warlock_meteor"] }
+const F_MAGE_LIFE: RosterCardSpec = { job: "mage", rarity: "E", level: 80, constellation: 3, skills: ["life_mass", "life_revive", "life_regen"] }
+const F_SUP_HEAL: RosterCardSpec = { job: "support", rarity: "E", level: 80, constellation: 2, skills: ["healer_heal", "healer_cleanse", "sup_cleanse_song"] }
+const F_SUP_BARD: RosterCardSpec = { job: "support", rarity: "E", level: 80, constellation: 3, skills: ["bard_anthem", "bard_inspire", "tempo_crack"] }
+
+const B_POOL_E: RosterCardSpec[] = [
+  { job: "warrior", rarity: "E", level: 74, constellation: 1, skills: ["berserker_zero_mid", "breaker_break_mid", "war_fire_slash"] },
+  { job: "mage", rarity: "E", level: 76, constellation: 1, skills: ["warlock_frost_mid", "warlock_spark", "binder_focus_mid"] },
+  { job: "tank", rarity: "E", level: 72, constellation: 0, skills: ["warden_bash_mid", "warden_hold_mid", "bulwark_shatter"] },
+  { job: "support", rarity: "E", level: 78, constellation: 2, skills: ["healer_heal_mid", "healer_cleanse_mid", "sup_expose_weakness"] },
+]
+
+const scaleSpecs = (specs: RosterCardSpec[], level: number, rarity: Rarity, constellation: number): RosterCardSpec[] =>
+  specs.map((s) => ({ ...s, level, rarity, constellation }))
+
+export const ROSTER_PRESETS: Record<string, RosterSpec> = {
+  ch1_4x4: {
+    fieldCount: 4,
+    benchCount: 4,
+    fieldSpec: [F_TANK_MID, F_WAR_MID, F_MAGE_MID, F_SUP_MID],
+    benchSpec: [
+      { job: "warrior", rarity: "R", level: 18, constellation: 0, skills: ["berserker_zero_mid", "berserker_cleave_mid", "breaker_break_mid"] },
+      { job: "mage", rarity: "R", level: 16, constellation: 0, skills: ["warlock_frost_low", "warlock_flame", "warlock_spark"] },
+      { job: "tank", rarity: "R", level: 15, constellation: 0, skills: ["warden_bash_low", "bulwark_taunt_mid", "bulwark_quake_low"] },
+      { job: "support", rarity: "R", level: 20, constellation: 0, skills: ["healer_heal_low", "healer_cleanse_low", "bard_anthem_low"] },
+    ],
+    apMax: 7,
+  },
+  ch2_6x6: {
+    fieldCount: 6,
+    benchCount: 6,
+    fieldSpec: [
+      { ...F_TANK_HIGH, rarity: "E", level: 42, constellation: 1 },
+      { ...F_WAR_BRK, rarity: "L", level: 44, constellation: 1 },
+      { ...F_WAR_FIRE, rarity: "E", level: 40, constellation: 2 },
+      { ...F_MAGE_ICE, rarity: "E", level: 45, constellation: 1 },
+      { ...F_SUP_HEAL, rarity: "L", level: 42, constellation: 2 },
+      { ...F_SUP_BARD, rarity: "E", level: 40, constellation: 1 },
+    ],
+    benchSpec: scaleSpecs(B_POOL_E, 35, "E", 0),
+    apMax: 8,
+  },
+  ch3_7x7: {
+    fieldCount: 7,
+    benchCount: 7,
+    fieldSpec: [
+      { ...F_TANK_HIGH, rarity: "E", level: 52, constellation: 2 },
+      { ...F_WAR_BRK, rarity: "L", level: 55, constellation: 2 },
+      { ...F_WAR_FIRE, rarity: "E", level: 52, constellation: 2 },
+      { ...F_MAGE_ICE, rarity: "E", level: 54, constellation: 2 },
+      { ...F_MAGE_LIFE, rarity: "L", level: 55, constellation: 3 },
+      { ...F_SUP_HEAL, rarity: "E", level: 50, constellation: 2 },
+      { ...F_SUP_BARD, rarity: "L", level: 52, constellation: 2 },
+    ],
+    benchSpec: scaleSpecs(B_POOL_E, 45, "E", 1),
+    apMax: 9,
+  },
+  ch4_7x7: {
+    fieldCount: 7,
+    benchCount: 7,
+    fieldSpec: [
+      { ...F_TANK_HIGH, rarity: "E", level: 60, constellation: 2 },
+      { ...F_WAR_BRK, rarity: "L", level: 62, constellation: 2 },
+      { ...F_WAR_FIRE, rarity: "E", level: 60, constellation: 2 },
+      { ...F_MAGE_ICE, rarity: "E", level: 60, constellation: 2 },
+      { ...F_MAGE_LIFE, rarity: "L", level: 62, constellation: 2 },
+      { ...F_SUP_HEAL, rarity: "E", level: 60, constellation: 2 },
+      { ...F_SUP_BARD, rarity: "E", level: 60, constellation: 2 },
+    ],
+    benchSpec: scaleSpecs(B_POOL_E, 54, "E", 1),
+    apMax: 9,
+  },
+  ch6_7x7: {
+    fieldCount: 7,
+    benchCount: 7,
+    fieldSpec: [
+      { ...F_TANK_HIGH, rarity: "E", level: 72, constellation: 2 },
+      { ...F_WAR_BRK, rarity: "L", level: 72, constellation: 3 },
+      { ...F_WAR_FIRE, rarity: "E", level: 72, constellation: 2 },
+      { ...F_MAGE_ICE, rarity: "E", level: 72, constellation: 2 },
+      { ...F_MAGE_LIFE, rarity: "L", level: 72, constellation: 3 },
+      { ...F_SUP_HEAL, rarity: "E", level: 72, constellation: 2 },
+      { ...F_SUP_BARD, rarity: "L", level: 72, constellation: 3 },
+    ],
+    benchSpec: scaleSpecs(B_POOL_E, 66, "E", 1),
+    apMax: 10,
+  },
+  epic80_4x4: {
+    fieldCount: 4,
+    benchCount: 4,
+    fieldSpec: [F_TANK_HIGH, F_WAR_BRK, F_MAGE_LIFE, F_SUP_HEAL],
+    benchSpec: B_POOL_E,
+    apMax: 10,
+  },
+  epic80_5x5: {
+    fieldCount: 5,
+    benchCount: 5,
+    fieldSpec: [F_TANK_HIGH, F_WAR_BRK, F_MAGE_ICE, F_MAGE_LIFE, F_SUP_HEAL],
+    benchSpec: B_POOL_E,
+    apMax: 10,
+  },
+  epic80_6x6: {
+    fieldCount: 6,
+    benchCount: 6,
+    fieldSpec: [F_TANK_HIGH, F_WAR_BRK, F_WAR_FIRE, F_MAGE_ICE, F_MAGE_LIFE, F_SUP_HEAL],
+    benchSpec: B_POOL_E,
+    apMax: 10,
+  },
+  epic80_7x7: {
+    fieldCount: 7,
+    benchCount: 7,
+    fieldSpec: [F_TANK_HIGH, F_WAR_BRK, F_WAR_FIRE, F_MAGE_ICE, F_MAGE_LIFE, F_SUP_HEAL, F_SUP_BARD],
+    benchSpec: B_POOL_E,
+    apMax: 10,
+  },
+  epic80_7x10: {
+    fieldCount: 7,
+    benchCount: 10,
+    fieldSpec: [F_TANK_HIGH, F_WAR_BRK, F_WAR_FIRE, F_MAGE_ICE, F_MAGE_LIFE, F_SUP_HEAL, F_SUP_BARD],
+    benchSpec: B_POOL_E,
+    apMax: 10,
+  },
+  legend80_7x14: {
+    fieldCount: 7,
+    benchCount: 14,
+    fieldSpec: [
+      { ...F_TANK_HIGH, rarity: "L", constellation: 5 },
+      { ...F_WAR_BRK, rarity: "L", constellation: 6 },
+      { ...F_WAR_FIRE, rarity: "L", constellation: 4 },
+      { ...F_MAGE_ICE, rarity: "L", constellation: 5 },
+      { ...F_MAGE_LIFE, rarity: "L", constellation: 6 },
+      { ...F_SUP_HEAL, rarity: "L", constellation: 5 },
+      { ...F_SUP_BARD, rarity: "L", constellation: 5 },
+    ],
+    benchSpec: [
+      ...scaleSpecs(B_POOL_E, 78, "L", 3),
+      ...scaleSpecs(B_POOL_E, 75, "E", 2),
+    ],
+    apMax: 10,
+  },
+  hero_solo_1v1: {
+    fieldCount: 1,
+    benchCount: 0,
+    fieldSpec: [
+      { id: "hero-solo", job: "warrior", rarity: "L", level: 75, constellation: 6, skills: ["breaker_rift", "paladin_judgment", "breaker_break"] },
+    ],
+    benchSpec: [],
+    apMax: 10,
+  },
+}
+
 // 倒下的卡换替补；3 的倍数回合升 1 档防御；每张卡放第一个能放的技能；结束回合
 
 // 测试用的 AP 上限：沿用引擎改造前的规则（队里有 Mythic / Prismatic / 本体卡为 10，否则 7），
@@ -131,6 +329,17 @@ export function playBot(
       const sub = state.bench.find((b) => !b.down)
       if (sub) act({ type: "swap", slot, benchUid: sub.uid })
     })
+    if (extra.policy === "smart" && state.swapCooldown <= 0 && !state.hasActedThisTurn) {
+      for (let slot = 0; slot < state.cards.length; slot += 1) {
+        const card = state.cards[slot]!
+        if (card.down) continue
+        const stunned = card.statuses.some((st) => st.id === "stun")
+        const silencedCaster = (card.job === "mage" || card.job === "support") && card.statuses.some((st) => st.id === "silence")
+        if (!stunned && !silencedCaster) continue
+        const sub = state.bench.find((b) => !b.down && !b.statuses.some((st) => st.id === "stun"))
+        if (sub && act({ type: "swap", slot, benchUid: sub.uid })) break
+      }
+    }
     if (extra.policy === "smart") {
       runSmartTurn(() => state, act)
     } else if (extra.policy === "burst") {
@@ -211,14 +420,25 @@ function scoreSmartSkill(state: BattleState, card: BattleState["cards"][number],
     return 135
   }
 
-  // 拆支援：场上存在可拆除的非硬壳敌方支援时最高进攻优先（优先拆护甲/荆棘/蓄力）
+  // 拆支援：场上存在可拆除的非硬壳敌方支援时最高进攻优先
   if ((s.clearEnemySupports ?? 0) > 0) {
     const breakTier = s.breakTier ?? 1
-    const removable = state.enemySupports.filter((sup) => sup.kind !== "shell" && (sup.tier ?? 1) <= breakTier)
+    const removable = state.enemySupports.filter((sup) => !sup.bannedTurns && sup.kind !== "shell" && (sup.tier ?? 1) <= breakTier)
     if (removable.length > 0) {
-      const highValue = removable.some((sup) => sup.kind === "armor" || sup.kind === "thorns" || sup.kind === "charge")
-      return (highValue ? 145 : 125) + (hasWeak ? 10 : 0)
+      const highValue = removable.some((sup) =>
+        ["armor", "defense", "thorns", "charge", "barrier", "regen", "ward", "suppression", "aura"].includes(sup.kind),
+      )
+      return (highValue ? 150 : 125) + (hasWeak ? 10 : 0)
     }
+  }
+
+  const hasBarrier = state.enemySupports.some((sup) => sup.kind === "barrier" && !sup.bannedTurns && (sup.stacks ?? 0) > 0)
+  const hasRegen = state.enemySupports.some((sup) => sup.kind === "regen" && !sup.bannedTurns)
+  const hasPhysWard = state.enemySupports.some((sup) => sup.kind === "ward" && !sup.bannedTurns && sup.wardKind === "physical")
+  const hasMagicWard = state.enemySupports.some((sup) => sup.kind === "ward" && !sup.bannedTurns && sup.wardKind === "magic")
+
+  if (hasRegen && s.statusId === "heal_block" && !state.enemy.statuses.some((st) => st.id === "heal_block")) {
+    return 142
   }
 
   // 控制 / 软控：已有相同状态或已硬控/警觉时不空放
@@ -268,6 +488,13 @@ function scoreSmartSkill(state: BattleState, card: BattleState["cards"][number],
   if (hasWeak) score += 22
   if (s.ap >= 3) score += 18
   if (card.lastTurnSkills.includes(s.id)) score -= 10
+  if (hasBarrier) {
+    if ((s.hits ?? 1) >= 2 || cost <= 1) score += 55
+    else if ((s.power ?? 1) >= 1.5) score -= 80
+  }
+  const isMagic = s.element !== "physical"
+  if (hasPhysWard) score += isMagic ? 35 : -65
+  if (hasMagicWard) score += isMagic ? -65 : 35
   return score
 }
 

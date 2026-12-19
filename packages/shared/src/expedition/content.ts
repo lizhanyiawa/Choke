@@ -116,8 +116,8 @@ const nodeBase = {
 }
 
 export const mapNodeSchema = z.discriminatedUnion("type", [
-  z.strictObject({ type: z.literal("battle"), encounter: id, rewards: id.optional(), ...nodeBase }),
-  z.strictObject({ type: z.literal("boss"), encounter: id, rewards: id.optional(), ...nodeBase }),
+  z.strictObject({ type: z.literal("battle"), encounter: id, rewards: id.optional(), soloMirror: z.boolean().optional(), ...nodeBase }),
+  z.strictObject({ type: z.literal("boss"), encounter: id, rewards: id.optional(), soloMirror: z.boolean().optional(), ...nodeBase }),
   z.strictObject({ type: z.literal("story"), story: id, ...nodeBase }),
   z.strictObject({ type: z.literal("treasure"), rewards: id, ...nodeBase }),
   /** 休息：队伍血量回满 */
@@ -167,7 +167,7 @@ export type WeightedReward = z.infer<typeof weightedRewardSchema>
  */
 export const mapGeneratorSchema = z.strictObject({
   /** 总层数（含起点和终点 Boss），至少 3 层 */
-  layers: int.min(3).max(15),
+  layers: int.min(3).max(30),
   /** 中间层出现 2 个并排节点的概率（0 = 一条直线，1 = 每层都分叉） */
   branchRate: z.number().min(0).max(1).default(0.5),
   /** 中间层各节点类型的权重；treasure > 0 时必须配 chests */

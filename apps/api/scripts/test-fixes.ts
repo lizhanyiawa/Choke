@@ -11,7 +11,7 @@
  */
 import assert from "node:assert/strict"
 
-import { MOD_SYSTEM_CLOSED_MESSAGE, MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
+import { MARKET_ENABLED, MOD_SYSTEM_CLOSED_MESSAGE, MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import { MARKET_LISTING_TTL_MS, marketListingFees } from "@choke/shared/economy"
 import { chipDismantleMaterial, chipUpgradeCost } from "@choke/shared/mod-chips/rules"
 
@@ -123,6 +123,7 @@ await test("芯片市场并发购买只允许一人成交，无双花", async ()
 })
 
 await test("卡牌市场成交过户卸下卖家芯片，上架中卡牌禁止镀闪", async () => {
+  if (!MARKET_ENABLED) return
   const seller = "fix-mkt-seller"
   const buyer = "fix-mkt-buyer"
   await db.insert(users).values([
@@ -298,14 +299,14 @@ await test("芯片接口全流程、过期退款、市场浏览鉴权与下架�
   const anonListRes = await app.inject({ method: "GET", url: "/mod-chips/listings" })
   assert.equal(anonListRes.statusCode, 401)
 
-  // 2. 市场未解锁账号调用 DELETE 卡牌/芯片下架均返回 403 feature_locked
+  // 2. 市场未解锁账号调用 DELETE 卡牌/芯片下架均返回 403 feature_locked（开关关闭时返回 403 feature_closed）
   const delMktLocked = await app.inject({
     method: "DELETE",
     url: `/users/${lockedUser}/market/listings/1`,
     headers: authHeaders(lockedUser),
   })
   assert.equal(delMktLocked.statusCode, 403)
-  assert.equal(delMktLocked.json().error.code, "feature_locked")
+  assert.equal(delMktLocked.json().error.code, MARKET_ENABLED ? "feature_locked" : "feature_closed")
 
   const delChipLocked = await app.inject({
     method: "DELETE",

@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict"
 
-import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
+import { MARKET_ENABLED, MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import { setupTestDb } from "./test-db"
 
 const dropTestDb = await setupTestDb("ledger")
@@ -194,6 +194,7 @@ await test("分配经验池：池子 −n、卡经验 +n，流水带卡实例；
 })
 
 await test("市场：买家扣金币得卡，卖家扣 2% 上架税 + 5% 押金，成交后退押金并收 95% 货款", async () => {
+  if (!MARKET_ENABLED) return
   const seller = await newUser({ coins: 100 })
   const buyer = await newUser({ coins: 1000 })
   const card = await give(seller, "lt-UC")
@@ -220,6 +221,7 @@ await test("市场：买家扣金币得卡，卖家扣 2% 上架税 + 5% 押金�
 })
 
 await test("买不起时市场购买不记账", async () => {
+  if (!MARKET_ENABLED) return
   const seller = await newUser({ coins: 100 })
   const buyer = await newUser({ coins: 5 })
   const card = await give(seller, "lt-UC")
@@ -248,6 +250,7 @@ async function giveChip(userId: string) {
 }
 
 await test("两人抢同一张卡，只成交一次，卖家的绑定芯片不随卡过户", async () => {
+  if (!MARKET_ENABLED) return
   const seller = await newUser({ coins: 100 })
   const buyers = [await newUser({ coins: 300 }), await newUser({ coins: 300 })]
   const card = await give(seller, "lt-UC")
@@ -274,6 +277,7 @@ await test("两人抢同一张卡，只成交一次，卖家的绑定芯片不�
 })
 
 await test("同一账户同时买两张卡，余额只够一张，另一笔完整回滚", async () => {
+  if (!MARKET_ENABLED) return
   const seller = await newUser({ coins: 100 })
   const buyer = await newUser({ coins: 300 })
   const offers = []

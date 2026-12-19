@@ -6,6 +6,8 @@
  */
 import assert from "node:assert/strict"
 
+import { MARKET_ENABLED } from "@choke/shared/feature-flags"
+
 import { setupTestDb } from "./test-db"
 
 const dropTestDb = await setupTestDb("expedition")
@@ -24,6 +26,8 @@ const { marketRoutes } = await import("../src/routes/market")
 const { expireDue, expiryOf } = await import("../src/expedition/service")
 const { lockedUserCardIds } = await import("../src/expedition/locks")
 const { WORLD_CONTENT, BATTLE_CONTENT } = await import("../src/content")
+const { installTestWorldFixtures } = await import("./lib/test-fixtures")
+installTestWorldFixtures()
 const { pickMirrorCard, upsertMirrorCard } = await import("../src/mirror")
 const { heroCardDef } = await import("../src/hero")
 const { mulberry32 } = await import("../src/gacha/pools")
@@ -285,6 +289,7 @@ await test("同一时间只能有一个出征（含已挂起）", async () => {
 })
 
 await test("市场上架中的卡不能带出征", async () => {
+  if (!MARKET_ENABLED) return
   const me = await newPlayer()
   await db.delete(deckSlots).where(eq(deckSlots.userCardId, me.ids[7]!))
   const listed = await call(me.id, "POST", `/users/${me.id}/market/list`, { userCardId: me.ids[7], price: 10 })
@@ -602,9 +607,11 @@ await test("出征期间参战的卡不能出售、分解、被融合吃掉", as
   await db.delete(deckSlots).where(eq(deckSlots.userCardId, pooled))
 
   const card = (id: number, action: string) => `/users/${me.id}/cards/${id}/${action}`
-  let res = await call(me.id, "POST", `/users/${me.id}/market/list`, { userCardId: pooled, price: 10 })
-  assert.equal(res.body.error?.code, "in_expedition", "出售")
-  res = await call(me.id, "POST", card(pooled, "dismantle"))
+  if (MARKET_ENABLED) {
+    const listedRes = await call(me.id, "POST", `/users/${me.id}/market/list`, { userCardId: pooled, price: 10 })
+    assert.equal(listedRes.body.error?.code, "in_expedition", "出售")
+  }
+  let res = await call(me.id, "POST", card(pooled, "dismantle"))
   assert.equal(res.body.error?.code, "in_expedition", "分解")
 
   // 融合：被吃的会跳过卡池里的卡，挑那张没入池的
@@ -966,6 +973,63 @@ await test("卡池和阵容对不上：上传操作返回 409 pool_mismatch，�
   const res = await uploadActions(id, 0, [{ type: "endTurn" }])
   assert.equal(res.status, 409, JSON.stringify(res.body))
   assert.equal(res.body.error.code, "pool_mismatch")
+})
+
+await test("soloMirror 独奏决斗：无本体卡拦阻，有本体卡自动 1v1 进战打完", async () => {
+  const { id, ids } = await newPlayer()
+  WORLD_CONTENT.maps["test-solo-mirror"] = {
+    kind: "daily",
+    dev: true,
+    name: "测试 · 独奏决斗",
+    summary: "",
+    deckSize: 8,
+    start: "s1",
+    nodes: {
+      s1: { type: "empty", next: ["s2"] },
+      s2: { type: "battle", encounter: "tutorial-ghost", soloMirror: true, next: [] },
+    },
+  }
+  // 1) 未携带本体卡进入 soloMirror 节点 → 400 solo_mirror_requires_hero
+  await must(start(id, "test-solo-mirror", ids))
+  const blocked = await move(id, "s2")
+  assert.equal(blocked.status, 400, JSON.stringify(blocked.body))
+  assert.equal(blocked.body.error.code, "solo_mirror_requires_hero")
+  await must(call(id, "POST", `/users/${id}/expeditions/current/abandon`))
+
+  // 2) 给玩家发一张本体卡并带入出征
+  const heroDef = heroCardDef(
+    { id: 990099, username: "SoloHero", avatar_url: "", country_code: "CN", follower_count: 500 },
+    { no: 1, total: 1, globalRank: 1500, pp: "12000", rarity: "L" },
+  )
+  await db.insert(cards).values(heroDef).onConflictDoNothing()
+  const [heroOwned] = await db
+    .insert(userCards)
+    .values({
+      userId: id,
+      cardId: heroDef.id,
+      level: 80,
+      constellation: 12,
+      rollBp: 1000,
+      subJob: "paladin",
+      skillRefs: [{ skillId: "breaker_rift" }, { skillId: "paladin_judgment" }, { skillId: "breaker_break" }],
+    })
+    .returning()
+  await must(start(id, "test-solo-mirror", [heroOwned!.id, ...ids.slice(0, 7)]))
+  const entered = await must(move(id, "s2"))
+  assert.equal(entered.battle?.status, "fighting")
+  assert.deepEqual(entered.battle?.lineup, [heroOwned!.id])
+  assert.deepEqual(entered.battle?.bench, [])
+
+  // 3) 直接开打并打赢这场 1v1
+  const b = entered.battle!
+  const { actions: winActions } = playBot(b.encounter, inputsOf(entered, b.lineup), b.seed, [], {
+    apMax: b.apMax,
+    hpRatio: b.hpRatioStart,
+    policy: "smart",
+  })
+  const won = await must(uploadActions(id, 0, winActions))
+  assert.equal(won.battle?.status, "won")
+  assert.equal(won.nodeDone, true)
 })
 
 console.log(`${passed} 项通过`)

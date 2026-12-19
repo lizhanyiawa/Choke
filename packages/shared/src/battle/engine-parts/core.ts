@@ -33,7 +33,7 @@ export function emit(state: BattleState, event: BattleEvent) {
 
 export function log(state: BattleState, line: string) {
   state.log.unshift(line)
-  state.log = state.log.slice(0, 32)
+  state.log = state.log.slice(0, 120)
 }
 
 export function aliveCards(cards: BattleCard[]): BattleCard[] {
