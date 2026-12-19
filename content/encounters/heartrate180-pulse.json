@@ -1,0 +1,21 @@
+{
+  "enemy": "heartrate180-pulse",
+  "supports": [
+    "enemy-sup-aura-mid"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 6
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 16
+    }
+  ],
+  "summary": "高心率灼烧脉冲，速战速决。",
+  "listed": true
+}

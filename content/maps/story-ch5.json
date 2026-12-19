@@ -1,0 +1,614 @@
+{
+  "kind": "main",
+  "order": 5,
+  "after": "story-ch4",
+  "name": "第 5 章 · 无限 Stream 与独奏邀约",
+  "summary": "7+8 编制迎战 220BPM 死串与手锁压制！雷鸣首席发出独奏邀约——全队强攻二番战，或派本体卡 1v1 独奏决斗赢取棱镜卡包。",
+  "deckSize": 15,
+  "maxSlots": 7,
+  "start": "s1",
+  "rewards": "story-ch5-clear",
+  "difficulty": {
+    "thresholds": [
+      3,
+      6,
+      10,
+      15
+    ],
+    "hpMult": [
+      1,
+      1.08,
+      1.18,
+      1.3,
+      1.45
+    ],
+    "atkMult": [
+      1,
+      1.1,
+      1.22,
+      1.36,
+      1.52
+    ],
+    "intMult": [
+      1,
+      1.1,
+      1.22,
+      1.36,
+      1.52
+    ],
+    "defMult": [
+      1,
+      1.04,
+      1.08,
+      1.13,
+      1.18
+    ],
+    "lootMult": [
+      1,
+      1.25,
+      1.55,
+      1.95,
+      2.5
+    ]
+  },
+  "objectives": [
+    {
+      "label": "完成雷鸣首席 1v1 独奏决斗（ch5-solo-win）",
+      "flag": "ch5-solo-win"
+    },
+    {
+      "label": "以高威胁档位通关（≥ 2 档）",
+      "tierAtLeast": 2
+    },
+    {
+      "label": "征服 300BPM 隐藏禁区（ch5-bpm300-clear）",
+      "flag": "ch5-bpm300-clear"
+    }
+  ],
+  "nodes": {
+    "s1": {
+      "type": "story",
+      "story": "ch5-intro",
+      "title": "220BPM 死串入口",
+      "pos": [
+        0,
+        0
+      ],
+      "next": [
+        "s2"
+      ]
+    },
+    "s2": {
+      "type": "battle",
+      "encounter": "bpm220-swarm",
+      "rewards": "story-ch5-battle",
+      "title": "BPM220 蜂群热身",
+      "pos": [
+        1,
+        0
+      ],
+      "next": [
+        "s3"
+      ]
+    },
+    "s3": {
+      "type": "story",
+      "story": "ch5-crossroad",
+      "title": "超频裂隙 · 300BPM 禁区",
+      "pos": [
+        2,
+        0
+      ],
+      "next": [
+        "s4"
+      ]
+    },
+    "s4": {
+      "type": "branch",
+      "prompt": "选择死串路线：简单兜底线 / 普通多番战+独奏线 / Epic 80 困难线 / 300BPM 隐藏线。",
+      "pos": [
+        3,
+        0
+      ],
+      "next": [
+        "s5e",
+        "s5n",
+        "s5h",
+        "s5x"
+      ]
+    },
+    "s5e": {
+      "type": "event",
+      "event": "ch5-ease-event",
+      "title": "键盘轴体保养",
+      "pos": [
+        4,
+        -3
+      ],
+      "next": [
+        "s6e"
+      ]
+    },
+    "s6e": {
+      "type": "battle",
+      "encounter": "bpm220-swarm",
+      "rewards": "story-ch5-battle",
+      "title": "简单 · 蜂群巡逻",
+      "pos": [
+        7,
+        -3
+      ],
+      "next": [
+        "s7e"
+      ]
+    },
+    "s7e": {
+      "type": "battle",
+      "encounter": "pass-threshold-hound",
+      "rewards": "story-ch5-battle",
+      "title": "简单 · 门槛猎犬",
+      "pos": [
+        10,
+        -3
+      ],
+      "next": [
+        "s8e"
+      ]
+    },
+    "s8e": {
+      "type": "battle",
+      "encounter": "unrankable-bug",
+      "rewards": "story-ch5-battle",
+      "title": "简单 · 瑕疵清理",
+      "pos": [
+        13,
+        -3
+      ],
+      "next": [
+        "s9e"
+      ]
+    },
+    "s9e": {
+      "type": "battle",
+      "encounter": "bpm220-swarm",
+      "rewards": "story-ch5-battle",
+      "title": "简单 · 连打收束",
+      "pos": [
+        16,
+        -3
+      ],
+      "next": [
+        "s10e"
+      ]
+    },
+    "s10e": {
+      "type": "battle",
+      "encounter": "pass-threshold-hound",
+      "rewards": "story-ch5-battle",
+      "title": "简单 · 首席前哨",
+      "pos": [
+        19,
+        -3
+      ],
+      "next": [
+        "s11e"
+      ]
+    },
+    "s11e": {
+      "type": "boss",
+      "encounter": "storm-maestro",
+      "rewards": "story-ch5-boss",
+      "title": "关底 · 雷鸣首席（简单单战）",
+      "pos": [
+        23,
+        -3
+      ],
+      "next": []
+    },
+    "s5n": {
+      "type": "battle",
+      "encounter": "bpm220-swarm",
+      "rewards": "story-ch5-battle",
+      "title": "220BPM 第一长串",
+      "pos": [
+        4,
+        0
+      ],
+      "next": [
+        "s6n"
+      ]
+    },
+    "s6n": {
+      "type": "battle",
+      "encounter": "last-note-jitter",
+      "rewards": "story-ch5-battle",
+      "title": "尾杀手抖脉冲",
+      "pos": [
+        5,
+        0
+      ],
+      "next": [
+        "s7n"
+      ]
+    },
+    "s7n": {
+      "type": "battle",
+      "encounter": "pass-threshold-hound",
+      "rewards": "story-ch5-battle",
+      "title": "门槛猎犬追截",
+      "pos": [
+        6,
+        0
+      ],
+      "next": [
+        "s8n"
+      ]
+    },
+    "s8n": {
+      "type": "battle",
+      "encounter": "unrankable-bug",
+      "rewards": "story-ch5-battle",
+      "title": "瑕疵虫干扰",
+      "pos": [
+        7,
+        0
+      ],
+      "next": [
+        "s9n"
+      ]
+    },
+    "s9n": {
+      "type": "event",
+      "event": "ch5-stamina-event",
+      "title": "220BPM 指力极限",
+      "pos": [
+        8,
+        0
+      ],
+      "next": [
+        "s10n"
+      ]
+    },
+    "s10n": {
+      "type": "battle",
+      "encounter": "bpm220-swarm",
+      "rewards": "story-ch5-battle",
+      "title": "220BPM 中段耐力",
+      "pos": [
+        9,
+        0
+      ],
+      "next": [
+        "s11n"
+      ]
+    },
+    "s11n": {
+      "type": "battle",
+      "encounter": "deathstream-sentinel",
+      "rewards": "story-ch5-chest",
+      "title": "精英 · 无限死串哨兵",
+      "threat": 1,
+      "pos": [
+        10,
+        0
+      ],
+      "next": [
+        "s12n"
+      ]
+    },
+    "s12n": {
+      "type": "battle",
+      "encounter": "last-note-jitter",
+      "rewards": "story-ch5-battle",
+      "title": "手锁前奏脉冲",
+      "pos": [
+        11,
+        0
+      ],
+      "next": [
+        "s13n"
+      ]
+    },
+    "s13n": {
+      "type": "battle",
+      "encounter": "fingerlock-shade",
+      "rewards": "story-ch5-chest",
+      "title": "精英 · 手指锁死暗影",
+      "threat": 1,
+      "pos": [
+        12,
+        0
+      ],
+      "next": [
+        "s14n"
+      ]
+    },
+    "s14n": {
+      "type": "battle",
+      "encounter": "pass-threshold-hound",
+      "rewards": "story-ch5-battle",
+      "title": "首席门前哨犬",
+      "pos": [
+        13,
+        0
+      ],
+      "next": [
+        "s15n"
+      ]
+    },
+    "s15n": {
+      "type": "story",
+      "story": "ch5-p1-pre",
+      "title": "一番战 · 雷鸣首席",
+      "pos": [
+        14,
+        0
+      ],
+      "next": [
+        "s16n"
+      ]
+    },
+    "s16n": {
+      "type": "boss",
+      "encounter": "storm-maestro",
+      "rewards": "story-ch5-battle",
+      "title": "一番战 · 雷鸣首席",
+      "pos": [
+        15,
+        0
+      ],
+      "next": [
+        "s17n"
+      ]
+    },
+    "s17n": {
+      "type": "story",
+      "story": "ch5-solo-invite",
+      "title": "独奏邀约 · 一对一的舞台",
+      "pos": [
+        16,
+        0
+      ],
+      "next": [
+        "s18n"
+      ]
+    },
+    "s18n": {
+      "type": "battle",
+      "encounter": "bpm220-swarm",
+      "rewards": "story-ch5-battle",
+      "title": "间奏清场蜂群",
+      "pos": [
+        17,
+        0
+      ],
+      "next": [
+        "s19n"
+      ]
+    },
+    "s19n": {
+      "type": "branch",
+      "prompt": "Boss 前双分支：左路全队合奏强攻过载二章，右路派本体卡 1v1 独奏决斗！",
+      "pos": [
+        18,
+        0
+      ],
+      "next": [
+        "s20nl",
+        "s20nr"
+      ]
+    },
+    "s20nl": {
+      "type": "battle",
+      "encounter": "fingerlock-shade",
+      "rewards": "story-ch5-battle",
+      "title": "左路 · 手锁暗影拦截",
+      "pos": [
+        20,
+        -0.8
+      ],
+      "next": [
+        "s21nl"
+      ]
+    },
+    "s21nl": {
+      "type": "battle",
+      "encounter": "deathstream-sentinel",
+      "rewards": "story-ch5-battle",
+      "title": "左路 · 死串哨兵拦截",
+      "pos": [
+        22,
+        -0.8
+      ],
+      "next": [
+        "s22nl"
+      ]
+    },
+    "s22nl": {
+      "type": "boss",
+      "encounter": "storm-maestro-p2",
+      "rewards": "story-ch5-boss",
+      "title": "左路关底 · 雷鸣首席 过载二章",
+      "pos": [
+        24,
+        -0.8
+      ],
+      "next": []
+    },
+    "s20nr": {
+      "type": "event",
+      "event": "ch5-solo-prep",
+      "title": "右路 · 独奏舞台规则确认",
+      "pos": [
+        20,
+        0.8
+      ],
+      "next": [
+        "s21nr"
+      ]
+    },
+    "s21nr": {
+      "type": "boss",
+      "encounter": "storm-maestro-solo",
+      "rewards": "story-ch5-solo-boss",
+      "soloMirror": true,
+      "title": "右路决斗 · 雷鸣首席 1v1 独奏",
+      "hint": "1v1 独奏决斗（需携带本体卡）",
+      "pos": [
+        24,
+        0.8
+      ],
+      "next": []
+    },
+    "s5h": {
+      "type": "battle",
+      "encounter": "deathstream-sentinel",
+      "rewards": "story-ch5-chest",
+      "title": "困难 · 死串哨兵",
+      "pos": [
+        6,
+        2.5
+      ],
+      "next": [
+        "s6h"
+      ]
+    },
+    "s6h": {
+      "type": "battle",
+      "encounter": "dusk-warden",
+      "rewards": "story-ch5-chest",
+      "title": "困难 · 暮钟守夜人",
+      "pos": [
+        10,
+        2.5
+      ],
+      "next": [
+        "s7h"
+      ]
+    },
+    "s7h": {
+      "type": "battle",
+      "encounter": "halo-chorister",
+      "rewards": "story-ch5-hard-chest",
+      "title": "困难 · 圣咏唱诗者",
+      "pos": [
+        14,
+        2.5
+      ],
+      "next": [
+        "s8h"
+      ]
+    },
+    "s8h": {
+      "type": "treasure",
+      "rewards": "story-ch5-hard-chest",
+      "title": "困难补给 · 死串金库",
+      "pos": [
+        18,
+        2.5
+      ],
+      "next": [
+        "s9h"
+      ]
+    },
+    "s9h": {
+      "type": "story",
+      "story": "ch5-hard-pre",
+      "title": "精钢节拍启动",
+      "pos": [
+        21,
+        2.5
+      ],
+      "next": [
+        "s10h"
+      ]
+    },
+    "s10h": {
+      "type": "boss",
+      "encounter": "steel-metronome-mech",
+      "rewards": "story-ch5-hard-boss",
+      "title": "困难关底 · 精钢节拍机甲",
+      "pos": [
+        24,
+        2.5
+      ],
+      "next": []
+    },
+    "s5x": {
+      "type": "event",
+      "event": "ch5-overclock-event",
+      "requires": {
+        "flag": "enter-bpm300-zone"
+      },
+      "title": "隐藏 · 300BPM 超频终端",
+      "pos": [
+        6,
+        4.5
+      ],
+      "next": [
+        "s6x"
+      ]
+    },
+    "s6x": {
+      "type": "battle",
+      "encounter": "fingerlock-shade",
+      "rewards": "story-ch5-hidden-chest",
+      "title": "隐藏门神 · 手指锁死暗影",
+      "pos": [
+        10,
+        4.5
+      ],
+      "next": [
+        "s7x"
+      ]
+    },
+    "s7x": {
+      "type": "battle",
+      "encounter": "dt-blur",
+      "rewards": "story-ch5-hidden-chest",
+      "title": "隐藏门神 · DT 1.5x 残影",
+      "pos": [
+        14,
+        4.5
+      ],
+      "next": [
+        "s8x"
+      ]
+    },
+    "s8x": {
+      "type": "treasure",
+      "rewards": "story-ch5-hidden-chest",
+      "title": "隐藏宝库 · 超频棱镜箱",
+      "pos": [
+        18,
+        4.5
+      ],
+      "next": [
+        "s9x"
+      ]
+    },
+    "s9x": {
+      "type": "story",
+      "story": "ch5-hidden-pre",
+      "title": "300BPM 机械暴君现身",
+      "pos": [
+        21,
+        4.5
+      ],
+      "next": [
+        "s10x"
+      ]
+    },
+    "s10x": {
+      "type": "boss",
+      "encounter": "hidden-bpm300-overlord",
+      "rewards": "story-ch5-hidden-boss",
+      "title": "隐藏关底 · 隐者 300BPM 机械暴君",
+      "pos": [
+        24,
+        4.5
+      ],
+      "next": []
+    }
+  }
+}

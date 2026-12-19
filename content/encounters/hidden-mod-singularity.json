@@ -1,0 +1,22 @@
+{
+  "enemy": "hidden-mod-singularity",
+  "supports": [
+    "enemy-sup-shell-hr",
+    "enemy-sup-ward-magic"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 12
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 40
+    }
+  ],
+  "summary": "传奇守门：法术抗御壁垒 + 高额硬壳。",
+  "listed": false
+}

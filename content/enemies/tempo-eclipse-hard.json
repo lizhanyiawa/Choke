@@ -1,0 +1,95 @@
+{
+  "name": "蚀拍日蚀 · 极夜",
+  "title": "第 3 章困难 · 日全食",
+  "tier": "boss",
+  "element": "light",
+  "weaknesses": [
+    "dark"
+  ],
+  "hiddenWeaknesses": [
+    "thunder"
+  ],
+  "weaknessWindows": [],
+  "traits": [],
+  "stats": {
+    "hp": 1470000,
+    "atk": 29000,
+    "int": 31000,
+    "def": 52000
+  },
+  "ai": {
+    "moves": {
+      "eclipse-ult": {
+        "kind": "heavy_magic",
+        "label": "极夜日蚀裁决",
+        "desc": "蓄力满层释放，高额光属性终结技",
+        "element": "light",
+        "power": 1.4,
+        "hits": 1,
+        "causesDown": true,
+        "hardToInterrupt": true,
+        "chargedUltimate": true
+      },
+      "re-barrier": {
+        "kind": "add_support",
+        "label": "光蚀音障重铸",
+        "desc": "场上无音障时补充 2 层音障",
+        "element": "light",
+        "power": 0,
+        "hits": 0,
+        "supportId": "enemy-sup-barrier-2",
+        "cooldown": 3
+      },
+      "eclipse-beam": {
+        "kind": "heavy_magic",
+        "label": "蚀拍重光",
+        "desc": "偶数回合高伤光束",
+        "element": "light",
+        "power": 1.45,
+        "hits": 1
+      },
+      "solar-flare": {
+        "kind": "magic",
+        "label": "日冕连弹",
+        "desc": "二段光属性打击并灼烧",
+        "element": "light",
+        "power": 0.85,
+        "hits": 2,
+        "status": "burn"
+      }
+    },
+    "script": [
+      {
+        "when": {
+          "supportStacks": {
+            "support": "enemy-sup-eclipse-charge",
+            "gte": 3
+          }
+        },
+        "use": "eclipse-ult"
+      },
+      {
+        "when": {
+          "enemySupportKindBelow": {
+            "kind": "barrier",
+            "count": 1
+          }
+        },
+        "use": "re-barrier",
+        "cooldown": 3
+      },
+      {
+        "when": {
+          "turnMod": [
+            2,
+            0
+          ]
+        },
+        "use": "eclipse-beam"
+      },
+      {
+        "otherwise": "solar-flare"
+      }
+    ]
+  }
+}

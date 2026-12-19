@@ -3,13 +3,17 @@
   "title": "光系 · 普通",
   "tier": "normal",
   "element": "light",
-  "weaknesses": ["thunder"],
-  "hiddenWeaknesses": ["physical"],
+  "weaknesses": [
+    "thunder"
+  ],
+  "hiddenWeaknesses": [
+    "physical"
+  ],
   "stats": {
-    "hp": 95000,
-    "atk": 1900,
-    "int": 2700,
-    "def": 4500
+    "hp": 440000,
+    "atk": 19000,
+    "int": 22500,
+    "def": 28000
   },
   "ai": {
     "moves": {
@@ -28,7 +32,9 @@
         "power": 0,
         "hits": 0,
         "healPct": 0.08,
-        "desc": "回复自身最大生命 8%，不造成伤害"
+        "desc": "回复自身最大生命 8%，不造成伤害",
+        "cooldown": 3,
+        "maxUses": 3
       },
       "dim": {
         "kind": "debuff",
@@ -40,9 +46,31 @@
       }
     },
     "script": [
-      { "always": "glint" },
-      { "when": { "turnMod": [2, 0] }, "use": "echo-mend" },
-      { "when": { "turnMod": [3, 0] }, "use": "dim" }
+      {
+        "always": "glint"
+      },
+      {
+        "when": {
+          "all": [
+            {
+              "hpBelow": 0.7
+            },
+            {
+              "notHasStatus": "heal_block"
+            }
+          ]
+        },
+        "use": "echo-mend"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "dim"
+      }
     ]
   }
 }

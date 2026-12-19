@@ -22,10 +22,10 @@
     }
   ],
   "stats": {
-    "hp": 800000,
-    "atk": 4200,
-    "int": 4500,
-    "def": 10500
+    "hp": 1704000,
+    "atk": 24000,
+    "int": 27500,
+    "def": 62500
   },
   "ai": {
     "moves": {
@@ -55,7 +55,8 @@
         "hits": 1,
         "status": "burn",
         "hardToInterrupt": true,
-        "desc": "【难以打断】高额火属性全体魔法，附加 3 回合【燃烧】"
+        "desc": "【难以打断】高额火属性全体魔法，附加 3 回合【燃烧】",
+        "cooldown": 2
       },
       "erase": {
         "kind": "break_support",
@@ -63,7 +64,8 @@
         "element": "dark",
         "power": 0.5,
         "hits": 1,
-        "desc": "拆毁玩家右侧支援栏最多 2 个非锁定支援！"
+        "desc": "拆毁玩家右侧支援栏最多 2 个非锁定支援！",
+        "cooldown": 2
       },
       "summon": {
         "kind": "add_support",
@@ -98,15 +100,25 @@
       },
       {
         "when": {
-          "turnMod": [
-            2,
-            0
-          ]
+          "playerSupportsAtLeast": 1
         },
         "use": "erase"
       },
       {
         "otherwise": "summon"
+      },
+      {
+        "when": {
+          "all": [
+            {
+              "playerDefenseAtLeast": 2
+            },
+            {
+              "shieldBroken": false
+            }
+          ]
+        },
+        "use": "inferno"
       }
     ]
   }

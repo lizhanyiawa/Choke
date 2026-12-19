@@ -10,10 +10,10 @@
     "metal"
   ],
   "stats": {
-    "hp": 150000,
-    "atk": 2800,
-    "int": 3500,
-    "def": 6000
+    "hp": 380000,
+    "atk": 18000,
+    "int": 21000,
+    "def": 25000
   },
   "ai": {
     "moves": {
@@ -41,7 +41,9 @@
         "power": 0,
         "hits": 0,
         "healPct": 0.08,
-        "desc": "半血后每 3 回合汲取生命回复 8%"
+        "desc": "半血后每 3 回合汲取生命回复 8%",
+        "cooldown": 3,
+        "maxUses": 3
       }
     },
     "script": [
@@ -60,8 +62,12 @@
       {
         "when": {
           "all": [
-            { "hpBelow": 0.5 },
-            { "turnMod": [3, 0] }
+            {
+              "hpBelow": 0.7
+            },
+            {
+              "notHasStatus": "heal_block"
+            }
           ]
         },
         "use": "sap"

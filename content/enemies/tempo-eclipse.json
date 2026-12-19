@@ -19,10 +19,10 @@
     }
   ],
   "stats": {
-    "hp": 525000,
-    "atk": 4700,
-    "int": 5100,
-    "def": 11750
+    "hp": 1138000,
+    "atk": 26000,
+    "int": 29000,
+    "def": 40500
   },
   "ai": {
     "moves": {
@@ -59,7 +59,9 @@
         "power": 0,
         "hits": 0,
         "healPct": 0.08,
-        "desc": "回复 8% 最大生命值"
+        "desc": "回复 8% 最大生命值",
+        "cooldown": 3,
+        "maxUses": 3
       },
       "verdict": {
         "kind": "heavy_magic",
@@ -97,8 +99,12 @@
       {
         "when": {
           "all": [
-            { "hpBelow": 0.7 },
-            { "turnMod": [3, 0] }
+            {
+              "hpBelow": 0.7
+            },
+            {
+              "notHasStatus": "heal_block"
+            }
           ]
         },
         "use": "eclipseMend"

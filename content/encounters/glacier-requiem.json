@@ -2,7 +2,8 @@
   "enemy": "glacier-requiem",
   "supports": [
     "enemy-sup-glacier-shell",
-    "enemy-sup-glacier-chill"
+    "enemy-sup-glacier-chill",
+    "enemy-sup-regen-5"
   ],
   "stars": [
     {

@@ -1,0 +1,22 @@
+{
+  "enemy": "mod-arbiter-final",
+  "supports": [
+    "enemy-sup-barrier-2",
+    "enemy-sup-ward-phys"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 12
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 40
+    }
+  ],
+  "summary": "物理抗御壁垒 + 2 层音障，推荐法系主导拆援。",
+  "listed": false
+}

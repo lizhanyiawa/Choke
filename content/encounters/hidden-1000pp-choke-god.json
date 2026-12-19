@@ -1,0 +1,31 @@
+{
+  "enemy": "hidden-1000pp-choke-god",
+  "supports": [
+    "enemy-sup-barrier-3",
+    "enemy-sup-aura-atk",
+    "enemy-sup-charge-fast"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 12
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 40
+    }
+  ],
+  "summary": "全作终极隐藏 Boss，考验 7+14 满编 Legend 阵容。",
+  "listed": false,
+  "ambush": {
+    "label": "终极手抖诅咒",
+    "power": 0.55,
+    "element": "dark",
+    "status": "fear",
+    "apPenalty": 1,
+    "enemyCharge": 1
+  }
+}

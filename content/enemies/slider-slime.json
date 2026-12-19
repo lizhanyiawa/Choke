@@ -3,14 +3,19 @@
   "title": "2★ 黏糊糊的入门靶子",
   "tier": "normal",
   "element": "dark",
-  "weaknesses": ["fire", "light"],
-  "hiddenWeaknesses": ["physical"],
+  "weaknesses": [
+    "fire",
+    "light"
+  ],
+  "hiddenWeaknesses": [
+    "physical"
+  ],
   "shieldMax": 2,
   "stats": {
-    "hp": 29000,
-    "atk": 1050,
-    "int": 700,
-    "def": 2300
+    "hp": 48000,
+    "atk": 3600,
+    "int": 3200,
+    "def": 3800
   },
   "ai": {
     "moves": {
@@ -38,13 +43,37 @@
         "power": 0,
         "hits": 0,
         "healPct": 0.08,
-        "desc": "回复少量生命，熟悉敌方回复意图"
+        "desc": "回复少量生命，熟悉敌方回复意图",
+        "cooldown": 3,
+        "maxUses": 3
       }
     },
     "script": [
-      { "always": "ooze" },
-      { "when": { "turnMod": [3, 0] }, "use": "sticky" },
-      { "when": { "all": [{ "hpBelow": 0.6 }, { "turnMod": [4, 0] }] }, "use": "gel" }
+      {
+        "always": "ooze"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "sticky"
+      },
+      {
+        "when": {
+          "all": [
+            {
+              "hpBelow": 0.7
+            },
+            {
+              "notHasStatus": "heal_block"
+            }
+          ]
+        },
+        "use": "gel"
+      }
     ]
   }
 }

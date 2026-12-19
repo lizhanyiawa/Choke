@@ -1,0 +1,22 @@
+{
+  "enemy": "hidden-dq-shadow",
+  "supports": [
+    "enemy-sup-regen-5",
+    "enemy-sup-suppression-heal"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 12
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 40
+    }
+  ],
+  "summary": "传奇守门：再生配合 AP 封锁。",
+  "listed": false
+}

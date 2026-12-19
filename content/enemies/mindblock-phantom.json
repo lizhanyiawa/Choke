@@ -1,0 +1,105 @@
+{
+  "name": "手癖心魔幻影",
+  "title": "第 4 章精英 · 封技心魔",
+  "tier": "elite",
+  "element": "dark",
+  "weaknesses": [
+    "light"
+  ],
+  "hiddenWeaknesses": [
+    "fire"
+  ],
+  "weaknessWindows": [],
+  "traits": [
+    "spirit"
+  ],
+  "stats": {
+    "hp": 863000,
+    "atk": 28000,
+    "int": 31000,
+    "def": 41000
+  },
+  "ai": {
+    "moves": {
+      "strike": {
+        "kind": "magic",
+        "label": "节奏冲击",
+        "element": "dark",
+        "power": 0.9,
+        "hits": 1,
+        "desc": "稳定节奏打击"
+      },
+      "heavy": {
+        "kind": "heavy_magic",
+        "label": "重拍终结",
+        "element": "dark",
+        "power": 1.55,
+        "hits": 1,
+        "causesDown": true,
+        "cooldown": 2,
+        "status": "silence",
+        "desc": "高威胁重拍打击"
+      },
+      "disrupt": {
+        "kind": "debuff",
+        "label": "失拍干扰",
+        "element": "dark",
+        "power": 0.65,
+        "hits": 1,
+        "status": "silence",
+        "cooldown": 3,
+        "desc": "附带干扰状态的打击"
+      },
+      "mend": {
+        "kind": "heal",
+        "label": "节拍校准",
+        "element": "dark",
+        "power": 0,
+        "hits": 0,
+        "healPct": 0.07,
+        "cooldown": 3,
+        "maxUses": 2,
+        "desc": "未被禁疗时回复 7% 生命"
+      }
+    },
+    "script": [
+      {
+        "when": {
+          "all": [
+            {
+              "hpBelow": 0.65
+            },
+            {
+              "notHasStatus": "heal_block"
+            }
+          ]
+        },
+        "use": "mend"
+      },
+      {
+        "when": {
+          "playerDefenseAtLeast": 2
+        },
+        "use": "heavy"
+      },
+      {
+        "when": {
+          "playerNotHasStatus": "silence"
+        },
+        "use": "disrupt"
+      },
+      {
+        "otherwise": "strike"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "heavy"
+      }
+    ]
+  }
+}

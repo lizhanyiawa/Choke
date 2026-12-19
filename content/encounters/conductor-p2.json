@@ -1,0 +1,29 @@
+{
+  "enemy": "conductor-p2",
+  "supports": [
+    "enemy-sup-conductor-armor",
+    "enemy-sup-suppression-ch5"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 12
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 40
+    }
+  ],
+  "summary": "开局偷袭沉默并削减 1 AP。",
+  "listed": false,
+  "ambush": {
+    "label": "变奏先攻",
+    "power": 0.85,
+    "element": "dark",
+    "status": "silence",
+    "apPenalty": 1
+  }
+}

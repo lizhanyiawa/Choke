@@ -1,0 +1,143 @@
+{
+  "name": "隐者 · 千 PP 断连古神",
+  "title": "Ch8 终极隐藏 · 99.8% 1-miss",
+  "tier": "boss",
+  "element": "dark",
+  "weaknesses": [
+    "light"
+  ],
+  "hiddenWeaknesses": [
+    "physical"
+  ],
+  "weaknessWindows": [],
+  "traits": [],
+  "stats": {
+    "hp": 3220000,
+    "atk": 50000,
+    "int": 52000,
+    "def": 86000
+  },
+  "ai": {
+    "moves": {
+      "choke-ult": {
+        "kind": "heavy_magic",
+        "label": "千 PP 断连天罚",
+        "desc": "蓄力满层释放；8 回合后解锁双段终极爆发",
+        "element": "dark",
+        "power": 2,
+        "hits": 1,
+        "causesDown": true,
+        "hardToInterrupt": true,
+        "chargedUltimate": true,
+        "variants": [
+          {
+            "when": {
+              "turnAtLeast": 8
+            },
+            "power": 1.55,
+            "hits": 1,
+            "label": "千 PP 断连天罚 · 终局觉醒"
+          }
+        ]
+      },
+      "buff-erase": {
+        "kind": "break_support",
+        "label": "古神抹除",
+        "desc": "玩家堆叠光环支援时强行拆除",
+        "element": "dark",
+        "power": 0.9,
+        "hits": 1,
+        "breakTier": 2,
+        "cooldown": 2
+      },
+      "re-charge": {
+        "kind": "add_support",
+        "label": "古神蓄能",
+        "desc": "重新挂载过载蓄力",
+        "element": "thunder",
+        "power": 0,
+        "hits": 0,
+        "supportId": "enemy-sup-charge-fast",
+        "cooldown": 2
+      },
+      "heavy": {
+        "kind": "heavy_magic",
+        "label": "深渊断连斩",
+        "desc": "8 回合后强化为双段 DOWN 重击",
+        "element": "dark",
+        "power": 1.4,
+        "hits": 1,
+        "variants": [
+          {
+            "when": {
+              "turnAtLeast": 8
+            },
+            "power": 1.45,
+            "hits": 1,
+            "causesDown": true
+          }
+        ]
+      },
+      "strike": {
+        "kind": "magic",
+        "label": "手抖诅咒弹",
+        "desc": "8 回合后强化为三连击",
+        "element": "dark",
+        "power": 0.95,
+        "hits": 1,
+        "variants": [
+          {
+            "when": {
+              "turnAtLeast": 8
+            },
+            "power": 0.5,
+            "hits": 3
+          }
+        ]
+      }
+    },
+    "script": [
+      {
+        "when": {
+          "supportStacks": {
+            "support": "enemy-sup-charge-fast",
+            "gte": 2
+          }
+        },
+        "use": "choke-ult"
+      },
+      {
+        "when": {
+          "playerSupportKindAtLeast": {
+            "kind": "aura",
+            "count": 2
+          }
+        },
+        "use": "buff-erase",
+        "cooldown": 2
+      },
+      {
+        "when": {
+          "enemySupportKindBelow": {
+            "kind": "charge",
+            "count": 1
+          }
+        },
+        "use": "re-charge",
+        "cooldown": 2
+      },
+      {
+        "when": {
+          "turnMod": [
+            2,
+            0
+          ]
+        },
+        "use": "heavy"
+      },
+      {
+        "otherwise": "strike"
+      }
+    ]
+  }
+}

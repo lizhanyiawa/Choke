@@ -1,0 +1,21 @@
+{
+  "enemy": "bng-grand-censor-weak",
+  "supports": [
+    "enemy-sup-barrier-1"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 12
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 40
+    }
+  ],
+  "summary": "前置剧情削弱后的审查体。",
+  "listed": false
+}

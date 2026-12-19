@@ -1,0 +1,28 @@
+{
+  "enemy": "storm-maestro-p2",
+  "supports": [
+    "enemy-sup-charge-fast",
+    "enemy-sup-storm-armor"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 12
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 40
+    }
+  ],
+  "summary": "开局偷袭并叠 1 层过载蓄力，2 层即放大招。",
+  "listed": false,
+  "ambush": {
+    "label": "雷鸣起手式",
+    "power": 0.7,
+    "element": "thunder",
+    "enemyCharge": 1
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "enemy": "hidden-bpm300-overlord",
+  "supports": [
+    "enemy-sup-thorns-high",
+    "enemy-sup-charge-fast"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 12
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 40
+    }
+  ],
+  "summary": "传奇守门：2 层快蓄力与炼狱荆刺。",
+  "listed": false
+}

@@ -20,10 +20,10 @@
     }
   ],
   "stats": {
-    "hp": 250000,
-    "atk": 4400,
-    "int": 1500,
-    "def": 9500
+    "hp": 310000,
+    "atk": 15000,
+    "int": 10000,
+    "def": 22000
   },
   "ai": {
     "moves": {
@@ -52,10 +52,24 @@
         "hits": 1,
         "causesDown": true,
         "hardToInterrupt": true,
-        "desc": "【难以打断】高额物理重击（附带 DOWN 击倒威胁）"
+        "desc": "【难以打断】高额物理重击（附带 DOWN 击倒威胁）",
+        "cooldown": 2
       }
     },
     "script": [
+      {
+        "when": {
+          "all": [
+            {
+              "playerDefenseAtLeast": 2
+            },
+            {
+              "shieldBroken": false
+            }
+          ]
+        },
+        "use": "haymaker"
+      },
       {
         "always": "jab"
       },

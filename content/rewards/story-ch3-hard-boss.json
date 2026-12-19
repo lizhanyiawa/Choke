@@ -1,0 +1,20 @@
+{
+  "fixed": {
+    "coins": 800,
+    "cardExp": 750,
+    "expPool": 4400,
+    "essence": 40,
+    "items": [
+      {
+        "itemId": "shard-L",
+        "count": 2
+      }
+    ],
+    "packs": [
+      {
+        "pool": "prism",
+        "count": 1
+      }
+    ]
+  }
+}

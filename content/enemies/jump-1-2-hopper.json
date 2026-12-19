@@ -1,0 +1,62 @@
+{
+  "name": "1-2 跳跳怪",
+  "title": "第 1 章杂鱼 · 急促角跳",
+  "tier": "normal",
+  "element": "thunder",
+  "weaknesses": [
+    "earth"
+  ],
+  "hiddenWeaknesses": [
+    "ice"
+  ],
+  "weaknessWindows": [],
+  "traits": [],
+  "stats": {
+    "hp": 95000,
+    "atk": 8200,
+    "int": 7000,
+    "def": 9500
+  },
+  "ai": {
+    "moves": {
+      "strike": {
+        "kind": "magic",
+        "label": "节奏冲击",
+        "element": "thunder",
+        "power": 0.9,
+        "hits": 1,
+        "desc": "稳定节奏打击"
+      },
+      "heavy": {
+        "kind": "heavy_magic",
+        "label": "重拍终结",
+        "element": "thunder",
+        "power": 1.55,
+        "hits": 1,
+        "causesDown": false,
+        "cooldown": 2,
+        "desc": "高威胁重拍打击"
+      }
+    },
+    "script": [
+      {
+        "when": {
+          "playerDefenseAtLeast": 2
+        },
+        "use": "heavy"
+      },
+      {
+        "otherwise": "strike"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "heavy"
+      }
+    ]
+  }
+}

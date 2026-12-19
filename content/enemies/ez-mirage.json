@@ -1,0 +1,62 @@
+{
+  "name": "EZ 低 AR 幻象",
+  "title": "第 3 章杂鱼 · 满屏缩圈",
+  "tier": "normal",
+  "element": "light",
+  "weaknesses": [
+    "dark"
+  ],
+  "hiddenWeaknesses": [
+    "wood"
+  ],
+  "weaknessWindows": [],
+  "traits": [],
+  "stats": {
+    "hp": 430000,
+    "atk": 21000,
+    "int": 24000,
+    "def": 28000
+  },
+  "ai": {
+    "moves": {
+      "strike": {
+        "kind": "magic",
+        "label": "节奏冲击",
+        "element": "light",
+        "power": 0.9,
+        "hits": 1,
+        "desc": "稳定节奏打击"
+      },
+      "heavy": {
+        "kind": "heavy_magic",
+        "label": "重拍终结",
+        "element": "light",
+        "power": 1.55,
+        "hits": 1,
+        "causesDown": false,
+        "cooldown": 2,
+        "desc": "高威胁重拍打击"
+      }
+    },
+    "script": [
+      {
+        "when": {
+          "playerDefenseAtLeast": 2
+        },
+        "use": "heavy"
+      },
+      {
+        "otherwise": "strike"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "heavy"
+      }
+    ]
+  }
+}

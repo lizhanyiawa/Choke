@@ -1,0 +1,23 @@
+{
+  "title": "彻底熄灯 · HD+FL 盲区",
+  "text": "背景亮度归零，缩圈消失，唯一的光源只剩光标周围那一小圈。",
+  "options": [
+    {
+      "text": "靠肌肉记忆盲打通过（获得隐藏路线标记，不额外涨威胁）",
+      "threat": 0,
+      "set": [
+        "hdfl-clear-nerve"
+      ]
+    },
+    {
+      "text": "硬着头皮记谱冲刺（威胁 +1，essence +15）",
+      "threat": 1,
+      "reward": {
+        "essence": 15
+      },
+      "set": [
+        "hdfl-clear-nerve"
+      ]
+    }
+  ]
+}

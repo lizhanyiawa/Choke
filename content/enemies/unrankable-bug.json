@@ -1,0 +1,79 @@
+{
+  "name": "不可 Ranked 瑕疵虫",
+  "title": "第 3 章常规 · 规范违例",
+  "tier": "normal",
+  "element": "metal",
+  "weaknesses": [
+    "fire"
+  ],
+  "hiddenWeaknesses": [
+    "thunder"
+  ],
+  "weaknessWindows": [],
+  "traits": [],
+  "stats": {
+    "hp": 580000,
+    "atk": 28000,
+    "int": 25000,
+    "def": 34000
+  },
+  "ai": {
+    "moves": {
+      "strike": {
+        "kind": "magic",
+        "label": "节奏冲击",
+        "element": "metal",
+        "power": 0.9,
+        "hits": 1,
+        "desc": "稳定节奏打击"
+      },
+      "heavy": {
+        "kind": "heavy_magic",
+        "label": "重拍终结",
+        "element": "metal",
+        "power": 1.55,
+        "hits": 1,
+        "causesDown": false,
+        "cooldown": 2,
+        "status": "armor_break",
+        "desc": "高威胁重拍打击"
+      },
+      "disrupt": {
+        "kind": "debuff",
+        "label": "失拍干扰",
+        "element": "metal",
+        "power": 0.65,
+        "hits": 1,
+        "status": "armor_break",
+        "cooldown": 3,
+        "desc": "附带干扰状态的打击"
+      }
+    },
+    "script": [
+      {
+        "when": {
+          "playerDefenseAtLeast": 2
+        },
+        "use": "heavy"
+      },
+      {
+        "when": {
+          "playerNotHasStatus": "armor_break"
+        },
+        "use": "disrupt"
+      },
+      {
+        "otherwise": "strike"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "heavy"
+      }
+    ]
+  }
+}

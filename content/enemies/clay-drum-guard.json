@@ -3,13 +3,17 @@
   "title": "土系 · 精英",
   "tier": "elite",
   "element": "earth",
-  "weaknesses": ["wood"],
-  "hiddenWeaknesses": ["light"],
+  "weaknesses": [
+    "wood"
+  ],
+  "hiddenWeaknesses": [
+    "light"
+  ],
   "stats": {
-    "hp": 250000,
-    "atk": 3800,
-    "int": 2600,
-    "def": 11500
+    "hp": 720000,
+    "atk": 27000,
+    "int": 19000,
+    "def": 38000
   },
   "ai": {
     "moves": {
@@ -17,9 +21,10 @@
         "kind": "heavy_phys",
         "label": "陶拳重击",
         "element": "physical",
-        "power": 1.0,
+        "power": 1,
         "hits": 2,
-        "desc": "2 段物理重击"
+        "desc": "2 段物理重击",
+        "cooldown": 2
       },
       "summon-clay": {
         "kind": "add_support",
@@ -37,13 +42,42 @@
         "power": 0,
         "hits": 0,
         "breakTier": 1,
-        "desc": "拆掉我方右侧最多 2 个强度 1 的支援"
+        "desc": "拆掉我方右侧最多 2 个强度 1 的支援",
+        "cooldown": 2
       }
     },
     "script": [
-      { "when": { "turnMod": [3, 1] }, "use": "summon-clay" },
-      { "when": { "turnMod": [2, 0] }, "use": "quake" },
-      { "otherwise": "clay-fist" }
+      {
+        "when": {
+          "all": [
+            {
+              "playerDefenseAtLeast": 2
+            },
+            {
+              "shieldBroken": false
+            }
+          ]
+        },
+        "use": "clay-fist"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            1
+          ]
+        },
+        "use": "summon-clay"
+      },
+      {
+        "when": {
+          "playerSupportsAtLeast": 1
+        },
+        "use": "quake"
+      },
+      {
+        "otherwise": "clay-fist"
+      }
     ]
   }
 }

@@ -1,0 +1,23 @@
+{
+  "title": "DTHR 前的 Offset 校准",
+  "text": "面临最终裁决前，可以花点时间重新校准音频延迟。",
+  "options": [
+    {
+      "text": "精准校准至 0ms（威胁 -1，获得精准校准标记）",
+      "threat": -1,
+      "set": [
+        "ch6-offset-ok"
+      ]
+    },
+    {
+      "text": "凭手感直接开打（expPool +800，获得精准校准标记）",
+      "threat": 0,
+      "reward": {
+        "expPool": 800
+      },
+      "set": [
+        "ch6-offset-ok"
+      ]
+    }
+  ]
+}

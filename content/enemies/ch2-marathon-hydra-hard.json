@@ -1,0 +1,81 @@
+{
+  "name": "万连马拉松九头蛇",
+  "title": "第 2 章困难精英 · 持久耗血",
+  "tier": "elite",
+  "element": "wood",
+  "weaknesses": [
+    "fire"
+  ],
+  "hiddenWeaknesses": [
+    "metal"
+  ],
+  "weaknessWindows": [],
+  "traits": [],
+  "stats": {
+    "hp": 1850000,
+    "atk": 44000,
+    "int": 45000,
+    "def": 58000
+  },
+  "ai": {
+    "moves": {
+      "strike": {
+        "kind": "magic",
+        "label": "节奏冲击",
+        "element": "wood",
+        "power": 0.65,
+        "hits": 2,
+        "desc": "稳定节奏打击"
+      },
+      "heavy": {
+        "kind": "heavy_magic",
+        "label": "重拍终结",
+        "element": "wood",
+        "power": 1.6,
+        "hits": 1,
+        "causesDown": true,
+        "cooldown": 2,
+        "desc": "高威胁重拍打击"
+      },
+      "mend": {
+        "kind": "heal",
+        "label": "节拍校准",
+        "element": "wood",
+        "power": 0,
+        "hits": 0,
+        "healPct": 0.08,
+        "cooldown": 3,
+        "maxUses": 2,
+        "desc": "未被禁疗时回复 7% 生命"
+      }
+    },
+    "script": [
+      {
+        "when": {
+          "all": [
+            {
+              "hpBelow": 0.7
+            },
+            {
+              "notHasStatus": "heal_block"
+            }
+          ]
+        },
+        "use": "mend",
+        "cooldown": 2
+      },
+      {
+        "when": {
+          "turnMod": [
+            2,
+            0
+          ]
+        },
+        "use": "heavy"
+      },
+      {
+        "otherwise": "strike"
+      }
+    ]
+  }
+}

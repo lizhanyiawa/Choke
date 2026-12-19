@@ -1,9 +1,9 @@
 {
   "fixed": {
-    "coins": 260,
+    "coins": 380,
     "cardExp": 450,
-    "expPool": 2200,
-    "modChips": [{ "stars": 3, "count": 1 }]
+    "expPool": 2800,
+    "essence": 18
   },
   "starBonus": {
     "1": { "expPool": 660, "cardExp": 135 },

@@ -1,0 +1,637 @@
+{
+  "kind": "main",
+  "order": 4,
+  "after": "story-ch3",
+  "name": "第 4 章 · 6★ 门槛与断连心魔",
+  "summary": "7 人满编时代正式开启！跨越 6★ 门槛直面断连心魔两番战，并首次开放第 4 条隐藏暗域路线（无圈手电筒幻影）。",
+  "deckSize": 14,
+  "maxSlots": 7,
+  "start": "d1",
+  "rewards": "story-ch4-clear",
+  "difficulty": {
+    "thresholds": [
+      3,
+      6,
+      10,
+      15
+    ],
+    "hpMult": [
+      1,
+      1.08,
+      1.18,
+      1.3,
+      1.45
+    ],
+    "atkMult": [
+      1,
+      1.1,
+      1.22,
+      1.36,
+      1.52
+    ],
+    "intMult": [
+      1,
+      1.1,
+      1.22,
+      1.36,
+      1.52
+    ],
+    "defMult": [
+      1,
+      1.04,
+      1.08,
+      1.13,
+      1.18
+    ],
+    "lootMult": [
+      1,
+      1.25,
+      1.55,
+      1.95,
+      2.5
+    ]
+  },
+  "objectives": [
+    {
+      "label": "在心率飙升下保持无畏（ch4-iron-nerve）",
+      "flag": "ch4-iron-nerve"
+    },
+    {
+      "label": "以高威胁档位通关（≥ 2 档）",
+      "tierAtLeast": 2
+    },
+    {
+      "label": "点亮手电筒通关无圈暗域（hdfl-clear-nerve）",
+      "flag": "hdfl-clear-nerve"
+    }
+  ],
+  "nodes": {
+    "d1": {
+      "type": "story",
+      "story": "ch4-intro",
+      "title": "6★ 门槛大门",
+      "pos": [
+        0,
+        0
+      ],
+      "next": [
+        "d2"
+      ]
+    },
+    "d2": {
+      "type": "battle",
+      "encounter": "unrankable-bug",
+      "rewards": "story-ch4-battle",
+      "title": "不可 Ranked 瑕疵虫",
+      "pos": [
+        1,
+        0
+      ],
+      "next": [
+        "d3"
+      ]
+    },
+    "d3": {
+      "type": "battle",
+      "encounter": "pass-threshold-hound",
+      "rewards": "story-ch4-battle",
+      "title": "6★ 门槛猎犬",
+      "pos": [
+        2,
+        0
+      ],
+      "next": [
+        "d4"
+      ]
+    },
+    "d4": {
+      "type": "story",
+      "story": "ch4-crossroad",
+      "title": "暗角提示 · 手电筒的诱惑",
+      "pos": [
+        3,
+        0
+      ],
+      "next": [
+        "d5"
+      ]
+    },
+    "d5": {
+      "type": "branch",
+      "prompt": "选择 6★ 路线：简单兜底线 / 普通多番战线 / Epic 80 困难线 / 第 4 隐藏暗域线。",
+      "pos": [
+        4,
+        0
+      ],
+      "next": [
+        "d6e",
+        "d6n",
+        "d6h",
+        "d6x"
+      ]
+    },
+    "d6e": {
+      "type": "battle",
+      "encounter": "unrankable-bug",
+      "rewards": "story-ch4-battle",
+      "title": "简单 · 瑕疵清理",
+      "pos": [
+        5,
+        -3
+      ],
+      "next": [
+        "d7e"
+      ]
+    },
+    "d7e": {
+      "type": "battle",
+      "encounter": "pass-threshold-hound",
+      "rewards": "story-ch4-battle",
+      "title": "简单 · 门槛巡检",
+      "pos": [
+        7,
+        -3
+      ],
+      "next": [
+        "d8e"
+      ]
+    },
+    "d8e": {
+      "type": "battle",
+      "encounter": "last-note-jitter",
+      "rewards": "story-ch4-battle",
+      "title": "简单 · 稳手脉冲",
+      "pos": [
+        9,
+        -3
+      ],
+      "next": [
+        "d9e"
+      ]
+    },
+    "d9e": {
+      "type": "battle",
+      "encounter": "unrankable-bug",
+      "rewards": "story-ch4-battle",
+      "title": "简单 · 瑕疵复检",
+      "pos": [
+        11,
+        -3
+      ],
+      "next": [
+        "d10e"
+      ]
+    },
+    "d10e": {
+      "type": "battle",
+      "encounter": "pass-threshold-hound",
+      "rewards": "story-ch4-battle",
+      "title": "简单 · 门槛终测",
+      "pos": [
+        13,
+        -3
+      ],
+      "next": [
+        "d11e"
+      ]
+    },
+    "d11e": {
+      "type": "event",
+      "event": "ch4-calm-event",
+      "title": "重开前的深呼吸",
+      "pos": [
+        15,
+        -3
+      ],
+      "next": [
+        "d12e"
+      ]
+    },
+    "d12e": {
+      "type": "story",
+      "story": "ch4-p1-pre",
+      "title": "心魔初现",
+      "pos": [
+        17,
+        -3
+      ],
+      "next": [
+        "d13e"
+      ]
+    },
+    "d13e": {
+      "type": "boss",
+      "encounter": "choke-demon-p1",
+      "rewards": "story-ch4-boss",
+      "title": "关底 · 断连心魔 初现（半血撤退即通关）",
+      "pos": [
+        19,
+        -3
+      ],
+      "next": []
+    },
+    "d6n": {
+      "type": "battle",
+      "encounter": "unrankable-bug",
+      "rewards": "story-ch4-battle",
+      "title": "6★ 前哨瑕疵虫",
+      "pos": [
+        5,
+        0
+      ],
+      "next": [
+        "d7n"
+      ]
+    },
+    "d7n": {
+      "type": "battle",
+      "encounter": "pass-threshold-hound",
+      "rewards": "story-ch4-battle",
+      "title": "门槛猎犬追击",
+      "pos": [
+        6,
+        0
+      ],
+      "next": [
+        "d8n"
+      ]
+    },
+    "d8n": {
+      "type": "event",
+      "event": "ch4-mindset-event",
+      "title": "最后 10 秒的心率飙升",
+      "pos": [
+        7,
+        0
+      ],
+      "next": [
+        "d8na"
+      ]
+    },
+    "d9n": {
+      "type": "battle",
+      "encounter": "mindblock-phantom",
+      "rewards": "story-ch4-chest",
+      "title": "精英 · 手癖心魔幻影",
+      "threat": 1,
+      "pos": [
+        9,
+        0
+      ],
+      "next": [
+        "d10n"
+      ]
+    },
+    "d10n": {
+      "type": "battle",
+      "encounter": "deathstream-sentinel",
+      "rewards": "story-ch4-chest",
+      "title": "精英 · 无限死串哨兵",
+      "threat": 1,
+      "pos": [
+        11,
+        0
+      ],
+      "next": [
+        "d10na"
+      ]
+    },
+    "d11n": {
+      "type": "story",
+      "story": "ch4-p1-pre",
+      "title": "一番战 · 心魔现身",
+      "pos": [
+        13,
+        0
+      ],
+      "next": [
+        "d12n"
+      ]
+    },
+    "d12n": {
+      "type": "boss",
+      "encounter": "choke-demon-p1",
+      "rewards": "story-ch4-battle",
+      "title": "一番战 · 断连心魔 初现",
+      "pos": [
+        15,
+        0
+      ],
+      "next": [
+        "d13n"
+      ]
+    },
+    "d13n": {
+      "type": "story",
+      "story": "ch4-p1-after",
+      "title": "重开传送门 · 以为结束了吗？",
+      "pos": [
+        17,
+        0
+      ],
+      "next": [
+        "d13na"
+      ]
+    },
+    "d14n": {
+      "type": "branch",
+      "prompt": "Boss 前双分支：左路清杂鱼稳健正面迎战，右路直切盲区触发高奖偷袭二番战！",
+      "pos": [
+        18,
+        0
+      ],
+      "next": [
+        "d15nl",
+        "d15nr"
+      ]
+    },
+    "d15nl": {
+      "type": "battle",
+      "encounter": "pass-threshold-hound",
+      "rewards": "story-ch4-battle",
+      "title": "左路 · 猎犬拦截",
+      "pos": [
+        20,
+        -0.8
+      ],
+      "next": [
+        "d15nla"
+      ]
+    },
+    "d16nl": {
+      "type": "boss",
+      "encounter": "choke-demon-p2",
+      "rewards": "story-ch4-boss",
+      "title": "二番战 · 断连心魔 狂躁",
+      "pos": [
+        23,
+        -0.8
+      ],
+      "next": []
+    },
+    "d15nr": {
+      "type": "boss",
+      "encounter": "choke-demon-ambush",
+      "rewards": "story-ch4-boss",
+      "title": "右路 · 断连心魔 终局伏击",
+      "pos": [
+        20,
+        0.8
+      ],
+      "next": [
+        "d16nr"
+      ]
+    },
+    "d16nr": {
+      "type": "treasure",
+      "rewards": "story-ch4-ambush-chest",
+      "title": "右路 · 盲区伏击战利品",
+      "pos": [
+        23,
+        0.8
+      ],
+      "next": []
+    },
+    "d6h": {
+      "type": "battle",
+      "encounter": "mindblock-phantom",
+      "rewards": "story-ch4-chest",
+      "title": "困难 · 手癖心魔幻影",
+      "pos": [
+        6,
+        2.5
+      ],
+      "next": [
+        "d7h"
+      ]
+    },
+    "d7h": {
+      "type": "battle",
+      "encounter": "deathstream-sentinel",
+      "rewards": "story-ch4-chest",
+      "title": "困难 · 无限死串哨兵",
+      "pos": [
+        9,
+        2.5
+      ],
+      "next": [
+        "d8h"
+      ]
+    },
+    "d8h": {
+      "type": "battle",
+      "encounter": "dusk-warden",
+      "rewards": "story-ch4-chest",
+      "title": "困难 · 暮钟守夜人",
+      "pos": [
+        12,
+        2.5
+      ],
+      "next": [
+        "d9h"
+      ]
+    },
+    "d9h": {
+      "type": "battle",
+      "encounter": "silence-curator",
+      "rewards": "story-ch4-hard-chest",
+      "title": "困难 · 静默司书",
+      "pos": [
+        15,
+        2.5
+      ],
+      "next": [
+        "d10h"
+      ]
+    },
+    "d10h": {
+      "type": "treasure",
+      "rewards": "story-ch4-hard-chest",
+      "title": "困难补给 · 6★ 精钢金库",
+      "pos": [
+        18,
+        2.5
+      ],
+      "next": [
+        "d11h"
+      ]
+    },
+    "d11h": {
+      "type": "story",
+      "story": "ch4-hard-pre",
+      "title": "精钢节拍启动",
+      "pos": [
+        20,
+        2.5
+      ],
+      "next": [
+        "d12h"
+      ]
+    },
+    "d12h": {
+      "type": "boss",
+      "encounter": "steel-metronome-mech",
+      "rewards": "story-ch4-hard-boss",
+      "title": "困难关底 · 精钢节拍机甲",
+      "pos": [
+        23,
+        2.5
+      ],
+      "next": []
+    },
+    "d6x": {
+      "type": "event",
+      "event": "ch4-hdfl-blackout",
+      "requires": {
+        "flag": "enter-hdfl-dark"
+      },
+      "title": "隐藏 · 彻底熄灯 HD+FL",
+      "pos": [
+        6,
+        4.5
+      ],
+      "next": [
+        "d7x"
+      ]
+    },
+    "d7x": {
+      "type": "battle",
+      "encounter": "fingerlock-shade",
+      "rewards": "story-ch4-hidden-chest",
+      "title": "隐藏前哨 · 手指锁死暗影",
+      "pos": [
+        10,
+        4.5
+      ],
+      "next": [
+        "d8x"
+      ]
+    },
+    "d8x": {
+      "type": "battle",
+      "encounter": "silence-curator",
+      "rewards": "story-ch4-hidden-chest",
+      "title": "隐藏精英 · 静默司书",
+      "pos": [
+        14,
+        4.5
+      ],
+      "next": [
+        "d9x"
+      ]
+    },
+    "d9x": {
+      "type": "treasure",
+      "rewards": "story-ch4-hidden-chest",
+      "title": "隐藏宝库 · 暗域棱镜箱",
+      "pos": [
+        17,
+        4.5
+      ],
+      "next": [
+        "d10x"
+      ]
+    },
+    "d10x": {
+      "type": "story",
+      "story": "ch4-hidden-pre",
+      "title": "无圈暗域尽头",
+      "pos": [
+        20,
+        4.5
+      ],
+      "next": [
+        "d11x"
+      ]
+    },
+    "d11x": {
+      "type": "boss",
+      "encounter": "hidden-hdfl-specter",
+      "rewards": "story-ch4-hidden-boss",
+      "title": "隐藏关底 · 隐者 无圈手电筒幻影",
+      "pos": [
+        23,
+        4.5
+      ],
+      "next": []
+    },
+    "d8na": {
+      "type": "battle",
+      "encounter": "last-note-jitter",
+      "rewards": "story-ch4-battle",
+      "title": "6★ 尾杀手抖脉冲",
+      "pos": [
+        7.5,
+        0
+      ],
+      "next": [
+        "d8nb"
+      ]
+    },
+    "d8nb": {
+      "type": "battle",
+      "encounter": "unrankable-bug",
+      "rewards": "story-ch4-battle",
+      "title": "6★ 瑕疵虫群",
+      "pos": [
+        8,
+        0
+      ],
+      "next": [
+        "d9n"
+      ]
+    },
+    "d10na": {
+      "type": "battle",
+      "encounter": "pass-threshold-hound",
+      "rewards": "story-ch4-battle",
+      "title": "门槛猎犬终检",
+      "pos": [
+        11.5,
+        0
+      ],
+      "next": [
+        "d10nb"
+      ]
+    },
+    "d10nb": {
+      "type": "battle",
+      "encounter": "last-note-jitter",
+      "rewards": "story-ch4-battle",
+      "title": "心魔前哨脉冲",
+      "pos": [
+        12,
+        0
+      ],
+      "next": [
+        "d11n"
+      ]
+    },
+    "d13na": {
+      "type": "battle",
+      "encounter": "unrankable-bug",
+      "rewards": "story-ch4-battle",
+      "title": "重开通道 · 瑕疵拦截",
+      "pos": [
+        17.5,
+        0
+      ],
+      "next": [
+        "d14n"
+      ]
+    },
+    "d15nla": {
+      "type": "battle",
+      "encounter": "mindblock-phantom",
+      "rewards": "story-ch4-battle",
+      "title": "左路 · 手癖残影拦截",
+      "pos": [
+        21.5,
+        -0.8
+      ],
+      "next": [
+        "d16nl"
+      ]
+    }
+  }
+}

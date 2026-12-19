@@ -1,10 +1,20 @@
 {
   "enemy": "spectrum-echo",
-  "supports": [],
+  "supports": [
+    "enemy-sup-barrier-1"
+  ],
   "stars": [
-    { "type": "turnsAtMost", "value": 5 },
-    { "type": "noDown" },
-    { "type": "apSpentAtMost", "value": 12 }
+    {
+      "type": "turnsAtMost",
+      "value": 5
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 12
+    }
   ],
   "summary": "19,000 HP 的光系普通敌人，怕雷，会自我修补并在第 3 回合让全队攻击下降。"
 }

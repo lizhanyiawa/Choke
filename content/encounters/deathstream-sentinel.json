@@ -1,0 +1,22 @@
+{
+  "enemy": "deathstream-sentinel",
+  "supports": [
+    "enemy-sup-vg-thorns",
+    "enemy-sup-defense-1"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 9
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 28
+    }
+  ],
+  "summary": "高段连击配合反伤，注意防御减伤。",
+  "listed": true
+}

@@ -1,0 +1,19 @@
+{
+  "enemy": "pass-threshold-hound",
+  "supports": [],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 6
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 16
+    }
+  ],
+  "summary": "高爆发物理猎犬，考验基本功。",
+  "listed": true
+}

@@ -1,0 +1,14 @@
+{
+  "fixed": {
+    "coins": 1200,
+    "playerExp": 1000,
+    "expPool": 5600,
+    "essence": 65,
+    "packs": [
+      {
+        "pool": "prism",
+        "count": 1
+      }
+    ]
+  }
+}

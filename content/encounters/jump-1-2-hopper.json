@@ -1,0 +1,19 @@
+{
+  "enemy": "jump-1-2-hopper",
+  "supports": [],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 6
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 16
+    }
+  ],
+  "summary": "跳得快但身板脆，注意打断连续跳拍。",
+  "listed": true
+}

@@ -1,0 +1,21 @@
+{
+  "enemy": "mindblock-phantom",
+  "supports": [
+    "enemy-sup-barrier-2"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 9
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 28
+    }
+  ],
+  "summary": "会沉默核心法辅，备好净化或替补换人。",
+  "listed": true
+}

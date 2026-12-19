@@ -10,10 +10,10 @@
     "earth"
   ],
   "stats": {
-    "hp": 240000,
-    "atk": 3800,
-    "int": 4300,
-    "def": 9500
+    "hp": 406000,
+    "atk": 15500,
+    "int": 18000,
+    "def": 25500
   },
   "ai": {
     "moves": {
@@ -40,7 +40,8 @@
         "element": "fire",
         "power": 0.4,
         "hits": 1,
-        "desc": "拆毁我方右侧支援栏的支援（强度 1）"
+        "desc": "拆毁我方右侧支援栏的支援（强度 1）",
+        "cooldown": 2
       },
       "stoke": {
         "kind": "buff",
@@ -60,18 +61,22 @@
       },
       {
         "when": {
-          "all": [
-            { "playerSupportsAtLeast": 1 },
-            { "turnMod": [2, 0] }
-          ]
+          "playerSupportsAtLeast": 1
         },
         "use": "erase"
       },
       {
         "when": {
           "all": [
-            { "hpBelow": 0.55 },
-            { "turnMod": [2, 1] }
+            {
+              "hpBelow": 0.55
+            },
+            {
+              "turnMod": [
+                2,
+                1
+              ]
+            }
           ]
         },
         "use": "stoke"

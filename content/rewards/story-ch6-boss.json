@@ -1,0 +1,30 @@
+{
+  "fixed": {
+    "coins": 760,
+    "cardExp": 1050,
+    "expPool": 4600,
+    "essence": 35,
+    "items": [
+      {
+        "itemId": "shard-L",
+        "count": 2
+      }
+    ]
+  },
+  "starBonus": {
+    "1": {
+      "expPool": 1000
+    },
+    "2": {
+      "essence": 20
+    },
+    "3": {
+      "packs": [
+        {
+          "pool": "sky",
+          "count": 1
+        }
+      ]
+    }
+  }
+}

@@ -23,10 +23,10 @@
     }
   ],
   "stats": {
-    "hp": 750000,
-    "atk": 4100,
-    "int": 4400,
-    "def": 9750
+    "hp": 1220000,
+    "atk": 20500,
+    "int": 22000,
+    "def": 42000
   },
   "ai": {
     "moves": {
@@ -34,7 +34,7 @@
         "kind": "heavy_magic",
         "label": "蓄力过载",
         "element": "thunder",
-        "power": 2.3,
+        "power": 1.45,
         "hits": 1,
         "causesDown": true,
         "chargedUltimate": true,
@@ -75,7 +75,8 @@
         "power": 0.5,
         "hits": 1,
         "breakTier": 2,
-        "desc": "拆毁我方右侧支援栏的支援（强度 2）"
+        "desc": "拆毁我方右侧支援栏的支援（强度 2）",
+        "cooldown": 2
       },
       "field": {
         "kind": "add_support",
@@ -104,10 +105,7 @@
       },
       {
         "when": {
-          "turnMod": [
-            2,
-            0
-          ]
+          "playerSupportsAtLeast": 1
         },
         "use": "snap"
       },

@@ -1,0 +1,13 @@
+{
+  "fixed": {
+    "coins": 450,
+    "expPool": 2400,
+    "essence": 20,
+    "items": [
+      {
+        "itemId": "shard-E",
+        "count": 3
+      }
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "title": "右路 · 亮出神图正面硬刚",
+  "text": "你拒绝妥协，把打磨了半年的神图直接拍在终审桌上——完整版 BNG 终审大法官亲自下场！",
+  "options": [
+    {
+      "text": "接受完整版终审（获得硬核作图印记，奖励翻倍）",
+      "threat": 0,
+      "set": [
+        "ch7-true-bn"
+      ]
+    },
+    {
+      "text": "顺便附上全难度 Spread（威胁 +1，essence +25）",
+      "threat": 1,
+      "reward": {
+        "essence": 25
+      },
+      "set": [
+        "ch7-true-bn"
+      ]
+    }
+  ]
+}

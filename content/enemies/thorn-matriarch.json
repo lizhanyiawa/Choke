@@ -23,10 +23,10 @@
     }
   ],
   "stats": {
-    "hp": 825000,
-    "atk": 3900,
-    "int": 4200,
-    "def": 9500
+    "hp": 420000,
+    "atk": 12000,
+    "int": 12500,
+    "def": 21000
   },
   "ai": {
     "moves": {
@@ -64,7 +64,8 @@
         "hits": 1,
         "causesDown": true,
         "hardToInterrupt": true,
-        "desc": "【难以打断】高额物理重压（附带 DOWN 击倒威胁）；这一回合树冠绽开，露出破绽"
+        "desc": "【难以打断】高额物理重压（附带 DOWN 击倒威胁）；这一回合树冠绽开，露出破绽",
+        "cooldown": 2
       },
       "regrow": {
         "kind": "add_support",
@@ -82,10 +83,25 @@
         "power": 0,
         "hits": 0,
         "healPct": 0.05,
-        "desc": "汲取生机回复 5% 最大生命"
+        "desc": "汲取生机回复 5% 最大生命",
+        "cooldown": 3,
+        "maxUses": 3
       }
     },
     "script": [
+      {
+        "when": {
+          "all": [
+            {
+              "playerDefenseAtLeast": 2
+            },
+            {
+              "shieldBroken": false
+            }
+          ]
+        },
+        "use": "bloom"
+      },
       {
         "always": "whip"
       },
@@ -113,8 +129,15 @@
       {
         "when": {
           "all": [
-            { "enemySupportsBelow": 2 },
-            { "turnMod": [2, 0] }
+            {
+              "enemySupportsBelow": 2
+            },
+            {
+              "turnMod": [
+                2,
+                0
+              ]
+            }
           ]
         },
         "use": "regrow"
@@ -122,8 +145,12 @@
       {
         "when": {
           "all": [
-            { "hpBelow": 0.4 },
-            { "turnMod": [3, 0] }
+            {
+              "hpBelow": 0.7
+            },
+            {
+              "notHasStatus": "heal_block"
+            }
           ]
         },
         "use": "sapHeal"

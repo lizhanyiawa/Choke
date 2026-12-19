@@ -1,0 +1,103 @@
+{
+  "name": "DT 1.5x 残影",
+  "title": "第 6 章精英 · 高 AR 压迫",
+  "tier": "elite",
+  "element": "fire",
+  "weaknesses": [
+    "ice"
+  ],
+  "hiddenWeaknesses": [
+    "earth"
+  ],
+  "weaknessWindows": [],
+  "traits": [],
+  "stats": {
+    "hp": 1520000,
+    "atk": 46000,
+    "int": 42000,
+    "def": 56000
+  },
+  "ai": {
+    "moves": {
+      "strike": {
+        "kind": "magic",
+        "label": "节奏冲击",
+        "element": "fire",
+        "power": 0.45,
+        "hits": 2,
+        "desc": "稳定节奏打击"
+      },
+      "heavy": {
+        "kind": "heavy_magic",
+        "label": "重拍终结",
+        "element": "fire",
+        "power": 1.55,
+        "hits": 1,
+        "causesDown": true,
+        "cooldown": 2,
+        "status": "burn",
+        "desc": "高威胁重拍打击"
+      },
+      "disrupt": {
+        "kind": "debuff",
+        "label": "失拍干扰",
+        "element": "fire",
+        "power": 0.65,
+        "hits": 1,
+        "status": "burn",
+        "cooldown": 3,
+        "desc": "附带干扰状态的打击"
+      },
+      "mend": {
+        "kind": "heal",
+        "label": "节拍校准",
+        "element": "fire",
+        "power": 0,
+        "hits": 0,
+        "healPct": 0.07,
+        "cooldown": 3,
+        "maxUses": 2,
+        "desc": "未被禁疗时回复 7% 生命"
+      }
+    },
+    "script": [
+      {
+        "when": {
+          "all": [
+            {
+              "hpBelow": 0.65
+            },
+            {
+              "notHasStatus": "heal_block"
+            }
+          ]
+        },
+        "use": "mend"
+      },
+      {
+        "when": {
+          "playerDefenseAtLeast": 2
+        },
+        "use": "heavy"
+      },
+      {
+        "when": {
+          "playerNotHasStatus": "burn"
+        },
+        "use": "disrupt"
+      },
+      {
+        "otherwise": "strike"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "heavy"
+      }
+    ]
+  }
+}

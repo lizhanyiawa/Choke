@@ -1,0 +1,571 @@
+{
+  "kind": "main",
+  "order": 7,
+  "after": "story-ch6",
+  "name": "第 7 章 · Qualified 与 BN 终审",
+  "summary": "7+11 编制迎战 Qualified 队列！Boss 前可选择「塞图喂饱捷径」或「亮出神图正面硬刚」，隐藏线更藏有「眠音」与「终极否决暗影」双彩蛋。",
+  "deckSize": 18,
+  "maxSlots": 7,
+  "start": "q1",
+  "rewards": "story-ch7-clear",
+  "difficulty": {
+    "thresholds": [
+      3,
+      6,
+      10,
+      15
+    ],
+    "hpMult": [
+      1,
+      1.08,
+      1.18,
+      1.3,
+      1.45
+    ],
+    "atkMult": [
+      1,
+      1.1,
+      1.22,
+      1.36,
+      1.52
+    ],
+    "intMult": [
+      1,
+      1.1,
+      1.22,
+      1.36,
+      1.52
+    ],
+    "defMult": [
+      1,
+      1.04,
+      1.08,
+      1.13,
+      1.18
+    ],
+    "lootMult": [
+      1,
+      1.25,
+      1.55,
+      1.95,
+      2.5
+    ]
+  },
+  "objectives": [
+    {
+      "label": "亮出神图正面硬刚终审（ch7-true-bn）",
+      "flag": "ch7-true-bn"
+    },
+    {
+      "label": "以高威胁档位通关（≥ 2 档）",
+      "tierAtLeast": 2
+    },
+    {
+      "label": "推开深夜审图室暗门（enter-ch7-hidden）",
+      "flag": "enter-ch7-hidden"
+    }
+  ],
+  "nodes": {
+    "q1": {
+      "type": "story",
+      "story": "ch7-intro",
+      "title": "Qualified 审图大厅",
+      "pos": [
+        0,
+        0
+      ],
+      "next": [
+        "q2"
+      ]
+    },
+    "q2": {
+      "type": "battle",
+      "encounter": "unrankable-bug",
+      "rewards": "story-ch7-battle",
+      "title": "未 Rank 瑕疵虫",
+      "pos": [
+        1,
+        0
+      ],
+      "next": [
+        "q3"
+      ]
+    },
+    "q3": {
+      "type": "battle",
+      "encounter": "bubble-pop-specter",
+      "rewards": "story-ch7-battle",
+      "title": "泡泡炸裂幽灵",
+      "pos": [
+        2,
+        0
+      ],
+      "next": [
+        "q4"
+      ]
+    },
+    "q4": {
+      "type": "story",
+      "story": "ch7-crossroad",
+      "title": "深夜审图室 · 异常频段",
+      "pos": [
+        3,
+        0
+      ],
+      "next": [
+        "q5"
+      ]
+    },
+    "q5": {
+      "type": "branch",
+      "prompt": "选择审查路线：简单补 Mod 线 / 普通 BN 终审线 / Epic 80 困难线 / 第 4 隐藏双彩蛋线。",
+      "pos": [
+        4,
+        0
+      ],
+      "next": [
+        "q6e",
+        "q6n",
+        "q6h",
+        "q6x"
+      ]
+    },
+    "q6e": {
+      "type": "event",
+      "event": "ch7-modding-note",
+      "title": "礼貌回复 Modding",
+      "pos": [
+        5,
+        -3
+      ],
+      "next": [
+        "q7e"
+      ]
+    },
+    "q7e": {
+      "type": "battle",
+      "encounter": "unrankable-bug",
+      "rewards": "story-ch7-battle",
+      "title": "简单 · 瑕疵修正",
+      "pos": [
+        9,
+        -3
+      ],
+      "next": [
+        "q8e"
+      ]
+    },
+    "q8e": {
+      "type": "battle",
+      "encounter": "bubble-pop-specter",
+      "rewards": "story-ch7-battle",
+      "title": "简单 · 泡泡对齐",
+      "pos": [
+        13,
+        -3
+      ],
+      "next": [
+        "q9e"
+      ]
+    },
+    "q9e": {
+      "type": "battle",
+      "encounter": "heartrate180-pulse",
+      "rewards": "story-ch7-battle",
+      "title": "简单 · 队列热身",
+      "pos": [
+        17,
+        -3
+      ],
+      "next": [
+        "q10e"
+      ]
+    },
+    "q10e": {
+      "type": "boss",
+      "encounter": "bng-grand-censor-weak",
+      "rewards": "story-ch7-boss-weak",
+      "title": "关底 · BNG 终审大法官 妥协版",
+      "pos": [
+        23,
+        -3
+      ],
+      "next": []
+    },
+    "q6n": {
+      "type": "battle",
+      "encounter": "unrankable-bug",
+      "rewards": "story-ch7-battle",
+      "title": "初审 · 瑕疵清理",
+      "pos": [
+        5,
+        0
+      ],
+      "next": [
+        "q7n"
+      ]
+    },
+    "q7n": {
+      "type": "battle",
+      "encounter": "bubble-pop-specter",
+      "rewards": "story-ch7-battle",
+      "title": "初审 · 泡泡幽灵",
+      "pos": [
+        6,
+        0
+      ],
+      "next": [
+        "q8n"
+      ]
+    },
+    "q8n": {
+      "type": "battle",
+      "encounter": "heartrate180-pulse",
+      "rewards": "story-ch7-battle",
+      "title": "排队心率飙升",
+      "pos": [
+        7,
+        0
+      ],
+      "next": [
+        "q9n"
+      ]
+    },
+    "q9n": {
+      "type": "battle",
+      "encounter": "last-note-jitter",
+      "rewards": "story-ch7-battle",
+      "title": "尾杀格式校验",
+      "pos": [
+        8,
+        0
+      ],
+      "next": [
+        "q10n"
+      ]
+    },
+    "q10n": {
+      "type": "battle",
+      "encounter": "bubble-pop-specter",
+      "rewards": "story-ch7-battle",
+      "title": "二审 · 炸裂幽灵",
+      "pos": [
+        9,
+        0
+      ],
+      "next": [
+        "q11n"
+      ]
+    },
+    "q11n": {
+      "type": "battle",
+      "encounter": "halo-chorister",
+      "rewards": "story-ch7-chest",
+      "title": "精英 · 圣咏唱诗者",
+      "threat": 1,
+      "pos": [
+        11,
+        0
+      ],
+      "next": [
+        "q12n"
+      ]
+    },
+    "q12n": {
+      "type": "battle",
+      "encounter": "heartrate180-pulse",
+      "rewards": "story-ch7-battle",
+      "title": "审查压力波",
+      "pos": [
+        13,
+        0
+      ],
+      "next": [
+        "q13n"
+      ]
+    },
+    "q13n": {
+      "type": "battle",
+      "encounter": "silence-curator",
+      "rewards": "story-ch7-chest",
+      "title": "精英 · 静默司书",
+      "threat": 1,
+      "pos": [
+        15,
+        0
+      ],
+      "next": [
+        "q14n"
+      ]
+    },
+    "q14n": {
+      "type": "battle",
+      "encounter": "last-note-jitter",
+      "rewards": "story-ch7-battle",
+      "title": "终审门前脉冲",
+      "pos": [
+        17,
+        0
+      ],
+      "next": [
+        "q15n"
+      ]
+    },
+    "q15n": {
+      "type": "story",
+      "story": "ch7-bn-pre",
+      "title": "终审队列前 · 妥协还是硬刚？",
+      "pos": [
+        18,
+        0
+      ],
+      "next": [
+        "q16n"
+      ]
+    },
+    "q16n": {
+      "type": "branch",
+      "prompt": "BN 终审双分支：左路塞图喂饱走捷径，右路亮出神图正面硬刚拿翻倍奖励！",
+      "pos": [
+        19,
+        0
+      ],
+      "next": [
+        "q17nl",
+        "q17nr"
+      ]
+    },
+    "q17nl": {
+      "type": "event",
+      "event": "ch7-spam-queue",
+      "title": "左路 · 10 张草稿塞爆队列",
+      "pos": [
+        21,
+        -0.8
+      ],
+      "next": [
+        "q18nl"
+      ]
+    },
+    "q18nl": {
+      "type": "battle",
+      "encounter": "unrankable-bug",
+      "rewards": "story-ch7-battle",
+      "title": "左路 · 杂鱼收尾",
+      "pos": [
+        23,
+        -0.8
+      ],
+      "next": [
+        "q19nl"
+      ]
+    },
+    "q19nl": {
+      "type": "boss",
+      "encounter": "bng-grand-censor-weak",
+      "rewards": "story-ch7-boss-weak",
+      "title": "左路关底 · BNG 终审大法官 妥协版",
+      "pos": [
+        26,
+        -0.8
+      ],
+      "next": []
+    },
+    "q17nr": {
+      "type": "event",
+      "event": "ch7-stand-ground",
+      "title": "右路 · 亮出硬核神图",
+      "pos": [
+        21,
+        0.8
+      ],
+      "next": [
+        "q18nr"
+      ]
+    },
+    "q18nr": {
+      "type": "battle",
+      "encounter": "dq-veto-knight",
+      "rewards": "story-ch7-chest",
+      "title": "右路 · DQ 否决骑士复审",
+      "pos": [
+        23,
+        0.8
+      ],
+      "next": [
+        "q19nr"
+      ]
+    },
+    "q19nr": {
+      "type": "boss",
+      "encounter": "bng-grand-censor",
+      "rewards": "story-ch7-boss",
+      "title": "右路关底 · BNG 终审大法官（完整版）",
+      "pos": [
+        25,
+        0.8
+      ],
+      "next": [
+        "q20nr"
+      ]
+    },
+    "q20nr": {
+      "type": "treasure",
+      "rewards": "story-ch7-right-chest",
+      "title": "右路 · Qualified 荣耀礼盒",
+      "pos": [
+        27,
+        0.8
+      ],
+      "next": []
+    },
+    "q6h": {
+      "type": "battle",
+      "encounter": "dq-veto-knight",
+      "rewards": "story-ch7-chest",
+      "title": "困难 · DQ 否决骑士",
+      "pos": [
+        7,
+        2.5
+      ],
+      "next": [
+        "q7h"
+      ]
+    },
+    "q7h": {
+      "type": "battle",
+      "encounter": "silence-curator",
+      "rewards": "story-ch7-chest",
+      "title": "困难 · 静默司书",
+      "pos": [
+        11,
+        2.5
+      ],
+      "next": [
+        "q8h"
+      ]
+    },
+    "q8h": {
+      "type": "battle",
+      "encounter": "dusk-warden",
+      "rewards": "story-ch7-hard-chest",
+      "title": "困难 · 暮钟守夜人",
+      "pos": [
+        15,
+        2.5
+      ],
+      "next": [
+        "q9h"
+      ]
+    },
+    "q9h": {
+      "type": "treasure",
+      "rewards": "story-ch7-hard-chest",
+      "title": "困难补给 · 终审密室",
+      "pos": [
+        19,
+        2.5
+      ],
+      "next": [
+        "q10h"
+      ]
+    },
+    "q10h": {
+      "type": "story",
+      "story": "ch7-hard-pre",
+      "title": "无谱审判降临",
+      "pos": [
+        23,
+        2.5
+      ],
+      "next": [
+        "q11h"
+      ]
+    },
+    "q11h": {
+      "type": "boss",
+      "encounter": "scoreless-judge",
+      "rewards": "story-ch7-hard-boss",
+      "title": "困难关底 · 无谱审判者",
+      "pos": [
+        27,
+        2.5
+      ],
+      "next": []
+    },
+    "q6x": {
+      "type": "battle",
+      "encounter": "dq-veto-knight",
+      "requires": {
+        "flag": "enter-ch7-hidden"
+      },
+      "rewards": "story-ch7-hard-chest",
+      "title": "隐藏门神 · DQ 否决骑士",
+      "pos": [
+        8,
+        4.5
+      ],
+      "next": [
+        "q7x"
+      ]
+    },
+    "q7x": {
+      "type": "branch",
+      "prompt": "隐藏双彩蛋岔路：上路进入 AR0 深夜摇篮曲梦境（眠音），下路直闯终极 DQ 审讯室！",
+      "pos": [
+        14,
+        4.5
+      ],
+      "next": [
+        "q8xa",
+        "q8xb"
+      ]
+    },
+    "q8xa": {
+      "type": "story",
+      "story": "ch7-ar0-dream",
+      "title": "彩蛋 A · 深夜 AR0 摇篮曲梦境",
+      "pos": [
+        20,
+        4
+      ],
+      "next": [
+        "q9xa"
+      ]
+    },
+    "q9xa": {
+      "type": "boss",
+      "encounter": "hidden-ar0-lullaby",
+      "rewards": "story-ch7-hidden-lullaby",
+      "title": "隐藏彩蛋 A · 隐者 AR0 催眠摇篮曲「眠音」",
+      "pos": [
+        27,
+        4
+      ],
+      "next": []
+    },
+    "q8xb": {
+      "type": "story",
+      "story": "ch7-dq-chamber",
+      "title": "彩蛋 B · 终极 DQ 审讯室",
+      "pos": [
+        20,
+        5.2
+      ],
+      "next": [
+        "q9xb"
+      ]
+    },
+    "q9xb": {
+      "type": "boss",
+      "encounter": "hidden-dq-shadow",
+      "rewards": "story-ch7-hidden-dq",
+      "title": "隐藏彩蛋 B · 隐者 终极否决暗影",
+      "pos": [
+        27,
+        5.2
+      ],
+      "next": []
+    }
+  }
+}

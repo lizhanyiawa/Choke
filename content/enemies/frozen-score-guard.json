@@ -3,13 +3,17 @@
   "title": "冰系 · 精英",
   "tier": "elite",
   "element": "ice",
-  "weaknesses": ["earth"],
-  "hiddenWeaknesses": ["metal"],
+  "weaknesses": [
+    "earth"
+  ],
+  "hiddenWeaknesses": [
+    "metal"
+  ],
   "stats": {
-    "hp": 250000,
-    "atk": 3500,
-    "int": 4100,
-    "def": 10500
+    "hp": 792000,
+    "atk": 22500,
+    "int": 28500,
+    "def": 40000
   },
   "ai": {
     "moves": {
@@ -37,13 +41,45 @@
         "power": 1.5,
         "hits": 1,
         "hardToInterrupt": true,
-        "desc": "【难以打断】高额冰属性法术"
+        "desc": "【难以打断】高额冰属性法术",
+        "cooldown": 2
       }
     },
     "script": [
-      { "when": { "turnMod": [3, 0] }, "use": "blizzard" },
-      { "when": { "turnMod": [2, 0] }, "use": "rime" },
-      { "otherwise": "frost-bar" }
+      {
+        "when": {
+          "all": [
+            {
+              "playerDefenseAtLeast": 2
+            },
+            {
+              "shieldBroken": false
+            }
+          ]
+        },
+        "use": "blizzard"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "blizzard"
+      },
+      {
+        "when": {
+          "turnMod": [
+            2,
+            0
+          ]
+        },
+        "use": "rime"
+      },
+      {
+        "otherwise": "frost-bar"
+      }
     ]
   }
 }

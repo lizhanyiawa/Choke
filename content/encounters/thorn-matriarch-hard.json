@@ -1,0 +1,22 @@
+{
+  "enemy": "thorn-matriarch-hard",
+  "supports": [
+    "enemy-sup-thorns-high",
+    "enemy-sup-regen-5"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 12
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 40
+    }
+  ],
+  "summary": "高反伤 + 5% 再生，急需禁疗或拆援。",
+  "listed": true
+}

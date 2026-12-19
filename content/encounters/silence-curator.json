@@ -2,7 +2,8 @@
   "enemy": "silence-curator",
   "background": "ember-scribe",
   "supports": [
-    "enemy-sup-silence-aura"
+    "enemy-sup-silence-aura",
+    "enemy-sup-suppression-ch5"
   ],
   "stars": [
     {

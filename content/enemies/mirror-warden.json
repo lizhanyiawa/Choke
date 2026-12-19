@@ -8,10 +8,10 @@
     "thunder"
   ],
   "stats": {
-    "hp": 250000,
-    "atk": 3900,
-    "int": 3600,
-    "def": 11000
+    "hp": 760000,
+    "atk": 23500,
+    "int": 21500,
+    "def": 35000
   },
   "ai": {
     "moves": {
@@ -30,7 +30,8 @@
         "power": 1.5,
         "hits": 1,
         "causesDown": true,
-        "desc": "高额金属性重击（附带 DOWN 威胁）"
+        "desc": "高额金属性重击（附带 DOWN 威胁）",
+        "cooldown": 2
       },
       "recoat": {
         "kind": "add_support",
@@ -48,10 +49,25 @@
         "power": 0,
         "hits": 0,
         "healPct": 0.1,
-        "desc": "回复 10% 最大生命"
+        "desc": "回复 10% 最大生命",
+        "cooldown": 3,
+        "maxUses": 3
       }
     },
     "script": [
+      {
+        "when": {
+          "all": [
+            {
+              "playerDefenseAtLeast": 2
+            },
+            {
+              "shieldBroken": false
+            }
+          ]
+        },
+        "use": "shatter"
+      },
       {
         "always": "lance"
       },
@@ -67,8 +83,12 @@
       {
         "when": {
           "all": [
-            { "hpBelow": 0.45 },
-            { "turnMod": [2, 0] }
+            {
+              "hpBelow": 0.7
+            },
+            {
+              "notHasStatus": "heal_block"
+            }
           ]
         },
         "use": "repair"

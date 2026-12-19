@@ -1,0 +1,23 @@
+{
+  "fixed": {
+    "coins": 500,
+    "playerExp": 450,
+    "expPool": 2500,
+    "packs": [
+      {
+        "pool": "sky",
+        "count": 1
+      }
+    ]
+  },
+  "firstClear": {
+    "coins": 800,
+    "expPool": 3500,
+    "packs": [
+      {
+        "pool": "prism",
+        "count": 1
+      }
+    ]
+  }
+}

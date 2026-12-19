@@ -1,0 +1,13 @@
+{
+  "fixed": {
+    "coins": 360,
+    "playerExp": 300,
+    "expPool": 1600,
+    "packs": [
+      {
+        "pool": "normal",
+        "count": 1
+      }
+    ]
+  }
+}

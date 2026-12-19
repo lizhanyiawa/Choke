@@ -3,19 +3,30 @@
   "title": "火系 BOSS · 半血转二阶段",
   "tier": "boss",
   "element": "fire",
-  "weaknesses": ["ice"],
-  "hiddenWeaknesses": ["light"],
+  "weaknesses": [
+    "ice"
+  ],
+  "hiddenWeaknesses": [
+    "light"
+  ],
   "weaknessWindows": [
     {
-      "when": { "turnMod": [4, 0] },
-      "elements": ["metal"]
+      "when": {
+        "turnMod": [
+          4,
+          0
+        ]
+      },
+      "elements": [
+        "metal"
+      ]
     }
   ],
   "stats": {
-    "hp": 640000,
-    "atk": 4500,
-    "int": 5500,
-    "def": 12000
+    "hp": 1720000,
+    "atk": 32000,
+    "int": 34000,
+    "def": 56000
   },
   "ai": {
     "moves": {
@@ -35,22 +46,62 @@
         "hits": 1,
         "status": "burn",
         "hardToInterrupt": true,
-        "desc": "【难以打断】高额火法术，附加 3 回合【燃烧】"
+        "desc": "【难以打断】高额火法术，附加 3 回合【燃烧】",
+        "cooldown": 2
       },
       "meltdown": {
         "kind": "heavy_magic",
         "label": "熔毁",
         "element": "fire",
-        "power": 2.0,
+        "power": 2,
         "hits": 1,
         "causesDown": true,
-        "desc": "【半血后才放】高额火法术，必定附带 DOWN"
+        "desc": "【半血后才放】高额火法术，必定附带 DOWN",
+        "cooldown": 2
       }
     },
     "script": [
-      { "when": { "all": [{ "hpBelow": 0.5 }, { "turnMod": [2, 0] }] }, "use": "meltdown" },
-      { "when": { "turnMod": [3, 0] }, "use": "ember-rain" },
-      { "otherwise": "inferno-lash" }
+      {
+        "when": {
+          "all": [
+            {
+              "playerDefenseAtLeast": 2
+            },
+            {
+              "shieldBroken": false
+            }
+          ]
+        },
+        "use": "ember-rain"
+      },
+      {
+        "when": {
+          "all": [
+            {
+              "hpBelow": 0.5
+            },
+            {
+              "turnMod": [
+                2,
+                0
+              ]
+            }
+          ]
+        },
+        "use": "meltdown"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "ember-rain"
+      },
+      {
+        "otherwise": "inferno-lash"
+      }
     ]
   }
 }

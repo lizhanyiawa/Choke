@@ -11,10 +11,10 @@
   ],
   "enrageOnInterrupt": true,
   "stats": {
-    "hp": 280000,
-    "atk": 4100,
-    "int": 3900,
-    "def": 11500
+    "hp": 1650000,
+    "atk": 38000,
+    "int": 47000,
+    "def": 62000
   },
   "ai": {
     "moves": {
@@ -42,10 +42,24 @@
         "power": 1.5,
         "hits": 1,
         "causesDown": true,
-        "desc": "高额暗属性魔法（附带 DOWN 击倒威胁）"
+        "desc": "高额暗属性魔法（附带 DOWN 击倒威胁）",
+        "cooldown": 2
       }
     },
     "script": [
+      {
+        "when": {
+          "all": [
+            {
+              "playerDefenseAtLeast": 2
+            },
+            {
+              "shieldBroken": false
+            }
+          ]
+        },
+        "use": "dirge"
+      },
       {
         "always": "toll"
       },

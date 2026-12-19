@@ -1,0 +1,95 @@
+{
+  "name": "巨像节拍器 · 极限",
+  "title": "第 1 章困难 · 400BPM 暴走",
+  "tier": "boss",
+  "element": "earth",
+  "weaknesses": [
+    "wood"
+  ],
+  "hiddenWeaknesses": [
+    "ice"
+  ],
+  "weaknessWindows": [],
+  "traits": [],
+  "stats": {
+    "hp": 1280000,
+    "atk": 32000,
+    "int": 27000,
+    "def": 46000
+  },
+  "ai": {
+    "moves": {
+      "overload": {
+        "kind": "heavy_phys",
+        "label": "节拍崩塌炮",
+        "desc": "蓄力满层释放，高额物理重击并附带 DOWN 威胁",
+        "element": "earth",
+        "power": 1.4,
+        "hits": 1,
+        "causesDown": true,
+        "hardToInterrupt": true,
+        "chargedUltimate": true
+      },
+      "left-fist": {
+        "kind": "heavy_phys",
+        "label": "左重拳 · 破甲",
+        "desc": "偶数回合重物理击打并附加破甲",
+        "element": "earth",
+        "power": 1.5,
+        "hits": 1,
+        "status": "armor_break"
+      },
+      "right-fist": {
+        "kind": "attack",
+        "label": "右连锤 · 三连拍",
+        "desc": "奇数回合三段重锤",
+        "element": "earth",
+        "power": 0.65,
+        "hits": 3
+      },
+      "re-charge": {
+        "kind": "add_support",
+        "label": "过载蓄能",
+        "desc": "重新挂载过载蓄力，迫使玩家拆援",
+        "element": "thunder",
+        "power": 0,
+        "hits": 0,
+        "supportId": "enemy-sup-charge-fast",
+        "cooldown": 3
+      }
+    },
+    "script": [
+      {
+        "when": {
+          "supportStacks": {
+            "support": "enemy-sup-charge-fast",
+            "gte": 2
+          }
+        },
+        "use": "overload"
+      },
+      {
+        "when": {
+          "enemySupportKindBelow": {
+            "kind": "charge",
+            "count": 1
+          }
+        },
+        "use": "re-charge",
+        "cooldown": 3
+      },
+      {
+        "when": {
+          "turnMod": [
+            2,
+            0
+          ]
+        },
+        "use": "left-fist"
+      },
+      {
+        "otherwise": "right-fist"
+      }
+    ]
+  }
+}

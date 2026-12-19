@@ -11,10 +11,10 @@
     "earth"
   ],
   "stats": {
-    "hp": 162500,
-    "atk": 2300,
-    "int": 2050,
-    "def": 6000
+    "hp": 191000,
+    "atk": 9500,
+    "int": 8000,
+    "def": 16000
   },
   "ai": {
     "moves": {
@@ -41,10 +41,24 @@
         "element": "physical",
         "power": 1.1,
         "hits": 1,
-        "desc": "高额物理重击"
+        "desc": "高额物理重击",
+        "cooldown": 2
       }
     },
     "script": [
+      {
+        "when": {
+          "all": [
+            {
+              "playerDefenseAtLeast": 2
+            },
+            {
+              "shieldBroken": false
+            }
+          ]
+        },
+        "use": "execute"
+      },
       {
         "always": "slash"
       },

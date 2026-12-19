@@ -1,0 +1,23 @@
+{
+  "title": "键盘轴体润滑保养",
+  "text": "打完漫长的死串前段，趁机清一清键帽下的灰尘。",
+  "options": [
+    {
+      "text": "换上轻压力轴体稳住节奏（威胁 -1）",
+      "threat": -1,
+      "set": [
+        "ch5-easy-pace"
+      ]
+    },
+    {
+      "text": "直接开打拿点路边金币（coins +150）",
+      "threat": 0,
+      "reward": {
+        "coins": 150
+      },
+      "set": [
+        "ch5-easy-pace"
+      ]
+    }
+  ]
+}

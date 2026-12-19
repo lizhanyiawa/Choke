@@ -14,10 +14,10 @@
     "spirit"
   ],
   "stats": {
-    "hp": 140000,
-    "atk": 3100,
-    "int": 3400,
-    "def": 5500
+    "hp": 150000,
+    "atk": 10500,
+    "int": 11000,
+    "def": 13000
   },
   "ai": {
     "moves": {
@@ -55,7 +55,8 @@
             },
             "hardToInterrupt": true
           }
-        ]
+        ],
+        "cooldown": 2
       }
     },
     "script": [

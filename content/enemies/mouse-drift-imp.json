@@ -1,0 +1,79 @@
+{
+  "name": "鼠标漂移小妖",
+  "title": "第 2 章杂鱼 · 传感器偏移",
+  "tier": "normal",
+  "element": "dark",
+  "weaknesses": [
+    "light"
+  ],
+  "hiddenWeaknesses": [
+    "physical"
+  ],
+  "weaknessWindows": [],
+  "traits": [],
+  "stats": {
+    "hp": 220000,
+    "atk": 14500,
+    "int": 15000,
+    "def": 18000
+  },
+  "ai": {
+    "moves": {
+      "strike": {
+        "kind": "magic",
+        "label": "节奏冲击",
+        "element": "dark",
+        "power": 0.9,
+        "hits": 1,
+        "desc": "稳定节奏打击"
+      },
+      "heavy": {
+        "kind": "heavy_magic",
+        "label": "重拍终结",
+        "element": "dark",
+        "power": 1.55,
+        "hits": 1,
+        "causesDown": false,
+        "cooldown": 2,
+        "status": "weaken",
+        "desc": "高威胁重拍打击"
+      },
+      "disrupt": {
+        "kind": "debuff",
+        "label": "失拍干扰",
+        "element": "dark",
+        "power": 0.65,
+        "hits": 1,
+        "status": "weaken",
+        "cooldown": 3,
+        "desc": "附带干扰状态的打击"
+      }
+    },
+    "script": [
+      {
+        "when": {
+          "playerDefenseAtLeast": 2
+        },
+        "use": "heavy"
+      },
+      {
+        "when": {
+          "playerNotHasStatus": "weaken"
+        },
+        "use": "disrupt"
+      },
+      {
+        "otherwise": "strike"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "heavy"
+      }
+    ]
+  }
+}

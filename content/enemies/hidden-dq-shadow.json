@@ -1,0 +1,94 @@
+{
+  "name": "隐者 · 终极否决暗影",
+  "title": "Ch7 隐藏守门 · 规则抹杀",
+  "tier": "boss",
+  "element": "ice",
+  "weaknesses": [
+    "fire"
+  ],
+  "hiddenWeaknesses": [
+    "thunder"
+  ],
+  "weaknessWindows": [],
+  "traits": [],
+  "stats": {
+    "hp": 3680000,
+    "atk": 55000,
+    "int": 57000,
+    "def": 86000
+  },
+  "ai": {
+    "moves": {
+      "dq-regen": {
+        "kind": "heal",
+        "label": "否决溯回再生",
+        "desc": "未被禁疗时回复 12% 最大生命",
+        "element": "ice",
+        "power": 0,
+        "hits": 0,
+        "healPct": 0.06,
+        "cooldown": 3
+      },
+      "anti-turtle": {
+        "kind": "heavy_magic",
+        "label": "破防否决裁定",
+        "desc": "针对高防御姿态释放高额法术破防重击",
+        "element": "ice",
+        "power": 1.85,
+        "hits": 1,
+        "causesDown": true
+      },
+      "frost-verdict": {
+        "kind": "heavy_magic",
+        "label": "终极冰封审判",
+        "desc": "高伤冰属性重击并附带冰冻",
+        "element": "ice",
+        "power": 1.55,
+        "hits": 1,
+        "status": "freeze"
+      },
+      "chill-wave": {
+        "kind": "magic",
+        "label": "寒渊脉动",
+        "desc": "二段冰属性打击",
+        "element": "ice",
+        "power": 0.75,
+        "hits": 2
+      }
+    },
+    "script": [
+      {
+        "when": {
+          "all": [
+            {
+              "hpBelow": 0.8
+            },
+            {
+              "notHasStatus": "heal_block"
+            }
+          ]
+        },
+        "use": "dq-regen",
+        "cooldown": 3
+      },
+      {
+        "when": {
+          "playerDefenseAtLeast": 2
+        },
+        "use": "anti-turtle"
+      },
+      {
+        "when": {
+          "turnMod": [
+            2,
+            0
+          ]
+        },
+        "use": "frost-verdict"
+      },
+      {
+        "otherwise": "chill-wave"
+      }
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "title": "右路 · 极限冲刺抢终章宝箱",
+  "text": "直接穿过高密连打区去抢终章宝箱，全队热血沸腾！",
+  "options": [
+    {
+      "text": "全力冲刺！（威胁 +1，essence +30）",
+      "threat": 1,
+      "reward": {
+        "essence": 30
+      },
+      "set": [
+        "ch8-sprint"
+      ]
+    },
+    {
+      "text": "稳住身位顺路拿箱（coins +300）",
+      "threat": 0,
+      "reward": {
+        "coins": 300
+      },
+      "set": [
+        "ch8-sprint"
+      ]
+    }
+  ]
+}

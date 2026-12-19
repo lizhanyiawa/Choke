@@ -3,13 +3,17 @@
   "title": "金系 BOSS · 机械节拍",
   "tier": "boss",
   "element": "metal",
-  "weaknesses": ["dark"],
-  "hiddenWeaknesses": ["fire"],
+  "weaknesses": [
+    "dark"
+  ],
+  "hiddenWeaknesses": [
+    "fire"
+  ],
   "stats": {
-    "hp": 675000,
-    "atk": 5000,
-    "int": 3800,
-    "def": 14500
+    "hp": 2750000,
+    "atk": 49000,
+    "int": 42000,
+    "def": 78000
   },
   "ai": {
     "moves": {
@@ -19,7 +23,8 @@
         "element": "metal",
         "power": 1.3,
         "hits": 1,
-        "desc": "高额金属法术重击"
+        "desc": "高额金属法术重击",
+        "cooldown": 2
       },
       "stack-up": {
         "kind": "buff",
@@ -39,9 +44,40 @@
       }
     },
     "script": [
-      { "when": { "turnMod": [3, 0] }, "use": "stack-up" },
-      { "when": { "turnMod": [2, 0] }, "use": "gear-grind" },
-      { "otherwise": "piston-shot" }
+      {
+        "when": {
+          "all": [
+            {
+              "playerDefenseAtLeast": 2
+            },
+            {
+              "shieldBroken": false
+            }
+          ]
+        },
+        "use": "gear-grind"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "stack-up"
+      },
+      {
+        "when": {
+          "turnMod": [
+            2,
+            0
+          ]
+        },
+        "use": "gear-grind"
+      },
+      {
+        "otherwise": "piston-shot"
+      }
     ]
   }
 }

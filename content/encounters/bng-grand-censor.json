@@ -1,0 +1,22 @@
+{
+  "enemy": "bng-grand-censor",
+  "supports": [
+    "enemy-sup-barrier-3",
+    "enemy-sup-suppression-ch5"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 12
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 40
+    }
+  ],
+  "summary": "三层圣盾 + AP 压制，拆支援优先度极高。",
+  "listed": true
+}

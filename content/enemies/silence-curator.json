@@ -8,10 +8,10 @@
     "physical"
   ],
   "stats": {
-    "hp": 270000,
-    "atk": 4000,
-    "int": 4700,
-    "def": 10500
+    "hp": 1599000,
+    "atk": 33000,
+    "int": 41000,
+    "def": 59500
   },
   "ai": {
     "moves": {
@@ -40,7 +40,8 @@
         "power": 0.45,
         "hits": 1,
         "breakTier": 2,
-        "desc": "拆毁我方右侧最多 2 个强度 ≤2 的支援"
+        "desc": "拆毁我方右侧最多 2 个强度 ≤2 的支援",
+        "cooldown": 2
       },
       "empower": {
         "kind": "buff",
@@ -57,7 +58,7 @@
       },
       {
         "when": {
-          "playerSupportsAtLeast": 2
+          "playerSupportsAtLeast": 1
         },
         "use": "purge"
       },
@@ -66,7 +67,10 @@
       },
       {
         "when": {
-          "turnMod": [2, 0]
+          "turnMod": [
+            2,
+            0
+          ]
         },
         "use": "fear"
       }

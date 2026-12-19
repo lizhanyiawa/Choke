@@ -1,0 +1,62 @@
+{
+  "name": "BPM220 连打蜂群",
+  "title": "第 3 章杂鱼 · 高频连打",
+  "tier": "normal",
+  "element": "fire",
+  "weaknesses": [
+    "ice"
+  ],
+  "hiddenWeaknesses": [
+    "earth"
+  ],
+  "weaknessWindows": [],
+  "traits": [],
+  "stats": {
+    "hp": 390000,
+    "atk": 22500,
+    "int": 20000,
+    "def": 26000
+  },
+  "ai": {
+    "moves": {
+      "strike": {
+        "kind": "magic",
+        "label": "节奏冲击",
+        "element": "fire",
+        "power": 0.45,
+        "hits": 3,
+        "desc": "稳定节奏打击"
+      },
+      "heavy": {
+        "kind": "heavy_magic",
+        "label": "重拍终结",
+        "element": "fire",
+        "power": 1.55,
+        "hits": 1,
+        "causesDown": false,
+        "cooldown": 2,
+        "desc": "高威胁重拍打击"
+      }
+    },
+    "script": [
+      {
+        "when": {
+          "playerDefenseAtLeast": 2
+        },
+        "use": "heavy"
+      },
+      {
+        "otherwise": "strike"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "heavy"
+      }
+    ]
+  }
+}

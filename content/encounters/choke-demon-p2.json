@@ -1,0 +1,28 @@
+{
+  "enemy": "choke-demon-p2",
+  "supports": [
+    "enemy-sup-aura-mid"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 12
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 40
+    }
+  ],
+  "summary": "开局偷袭削减 AP 并附加恐惧。",
+  "listed": false,
+  "ambush": {
+    "label": "重开突袭",
+    "power": 0.45,
+    "element": "dark",
+    "status": "fear",
+    "apPenalty": 1
+  }
+}

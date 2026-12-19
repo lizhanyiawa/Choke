@@ -1,0 +1,20 @@
+{
+  "fixed": {
+    "coins": 1600,
+    "cardExp": 1500,
+    "expPool": 8000,
+    "essence": 90,
+    "items": [
+      {
+        "itemId": "shard-Mythic",
+        "count": 2
+      }
+    ],
+    "packs": [
+      {
+        "pool": "prism",
+        "count": 2
+      }
+    ]
+  }
+}

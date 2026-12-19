@@ -1,0 +1,27 @@
+{
+  "enemy": "choke-demon-p1",
+  "supports": [
+    "enemy-sup-shell-ch4"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 12
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 40
+    }
+  ],
+  "summary": "半血触发嘴硬撤退倒计时 2 回合。",
+  "listed": false,
+  "flee": {
+    "hpRatio": 0.5,
+    "turnsAfterTrigger": 2,
+    "triggerLine": "💬 断连心魔：「切，这局鼠标垫歪了不算！」（准备撤退）",
+    "fleeLine": "💨 断连心魔嘴硬着钻进了重开传送门！"
+  }
+}

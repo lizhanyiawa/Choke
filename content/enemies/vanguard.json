@@ -11,10 +11,10 @@
     "earth"
   ],
   "stats": {
-    "hp": 290000,
-    "atk": 3700,
-    "int": 3800,
-    "def": 9000
+    "hp": 790000,
+    "atk": 22000,
+    "int": 19500,
+    "def": 33000
   },
   "ai": {
     "moves": {
@@ -62,7 +62,8 @@
             },
             "hardToInterrupt": true
           }
-        ]
+        ],
+        "cooldown": 2
       },
       "roar": {
         "kind": "debuff",
@@ -93,6 +94,19 @@
     },
     "script": [
       {
+        "when": {
+          "all": [
+            {
+              "playerDefenseAtLeast": 2
+            },
+            {
+              "shieldBroken": false
+            }
+          ]
+        },
+        "use": "execute"
+      },
+      {
         "always": "slash"
       },
       {
@@ -110,8 +124,12 @@
       {
         "when": {
           "all": [
-            { "hpBelow": 0.65 },
-            { "enemySupportsBelow": 2 }
+            {
+              "hpBelow": 0.65
+            },
+            {
+              "enemySupportsBelow": 2
+            }
           ]
         },
         "use": "replate"
@@ -119,8 +137,15 @@
       {
         "when": {
           "all": [
-            { "hpBelow": 0.5 },
-            { "turnMod": [3, 0] }
+            {
+              "hpBelow": 0.5
+            },
+            {
+              "turnMod": [
+                3,
+                0
+              ]
+            }
           ]
         },
         "use": "rally"

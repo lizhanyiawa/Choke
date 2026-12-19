@@ -1,0 +1,109 @@
+{
+  "kind": "daily",
+  "name": "日常 · 热身巡演谱面",
+  "summary": "每日换图轻松测卡！8 层含分叉，0 空地 0 废格，涵盖 Ch1~Ch3 轻快谱面怪，随时可撤退带走途中收益。",
+  "deckSize": 10,
+  "maxSlots": 5,
+  "rewards": "daily-warmup-clear",
+  "difficulty": {
+    "thresholds": [
+      3,
+      6,
+      10,
+      15
+    ],
+    "hpMult": [
+      1,
+      1.08,
+      1.18,
+      1.3,
+      1.45
+    ],
+    "atkMult": [
+      1,
+      1.1,
+      1.22,
+      1.36,
+      1.52
+    ],
+    "intMult": [
+      1,
+      1.1,
+      1.22,
+      1.36,
+      1.52
+    ],
+    "defMult": [
+      1,
+      1.04,
+      1.08,
+      1.13,
+      1.18
+    ],
+    "lootMult": [
+      1,
+      1.25,
+      1.55,
+      1.95,
+      2.5
+    ]
+  },
+  "generate": {
+    "layers": 8,
+    "branchRate": 0.65,
+    "weights": {
+      "battle": 8,
+      "rest": 0,
+      "treasure": 2,
+      "empty": 0
+    },
+    "battleRewards": "daily-warmup-battle",
+    "bossRewards": "daily-warmup-boss",
+    "battles": [
+      {
+        "encounter": "ghost",
+        "weight": 3
+      },
+      {
+        "encounter": "wind-chime",
+        "weight": 2
+      },
+      {
+        "encounter": "rock-drummer",
+        "weight": 2
+      },
+      {
+        "encounter": "frost-dancer",
+        "weight": 2
+      },
+      {
+        "encounter": "sv-glitch-wisp",
+        "weight": 2
+      },
+      {
+        "encounter": "bpm220-swarm",
+        "weight": 2
+      }
+    ],
+    "bosses": [
+      {
+        "encounter": "colossus-metronome",
+        "weight": 1
+      },
+      {
+        "encounter": "thorn-matriarch",
+        "weight": 1
+      },
+      {
+        "encounter": "tempo-eclipse",
+        "weight": 1
+      }
+    ],
+    "chests": [
+      {
+        "rewards": "daily-warmup-chest",
+        "weight": 1
+      }
+    ]
+  }
+}

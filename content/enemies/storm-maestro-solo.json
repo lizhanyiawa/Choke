@@ -1,0 +1,62 @@
+{
+  "name": "雷鸣首席 · 独奏考验",
+  "title": "电音节拍独奏考官",
+  "tier": "boss",
+  "element": "thunder",
+  "weaknesses": ["earth", "wood"],
+  "hiddenWeaknesses": [],
+  "weaknessWindows": [],
+  "shieldMax": 4,
+  "traits": [],
+  "stats": {
+    "hp": 1090000,
+    "atk": 23500,
+    "int": 26000,
+    "def": 42000
+  },
+  "ai": {
+    "moves": {
+      "overload": {
+        "kind": "heavy_magic",
+        "label": "独奏高潮过载",
+        "desc": "蓄力满层释放的单挑终结重击",
+        "element": "thunder",
+        "power": 1.45,
+        "hits": 1,
+        "chargedUltimate": true
+      },
+      "field": {
+        "kind": "add_support",
+        "label": "雷鸣节拍重续",
+        "desc": "重新挂载雷鸣蓄力",
+        "element": "thunder",
+        "power": 0,
+        "hits": 0,
+        "supportId": "enemy-sup-storm-charge",
+        "cooldown": 3
+      },
+      "chord": {
+        "kind": "magic",
+        "label": "精准切分电音",
+        "desc": "单段雷属性节拍打击",
+        "element": "thunder",
+        "power": 0.9,
+        "hits": 1
+      },
+      "spark": {
+        "kind": "attack",
+        "label": "连打电弧",
+        "desc": "轻量两段节拍试探",
+        "element": "thunder",
+        "power": 0.45,
+        "hits": 2
+      }
+    },
+    "script": [
+      { "when": { "supportStacks": { "support": "enemy-sup-storm-charge", "gte": 3 } }, "use": "overload" },
+      { "when": { "enemySupportKindBelow": { "kind": "charge", "count": 1 } }, "use": "field", "cooldown": 3 },
+      { "when": { "turnMod": [2, 0] }, "use": "chord" },
+      { "otherwise": "spark" }
+    ]
+  }
+}

@@ -3,7 +3,8 @@
   "background": "conductor",
   "supports": [
     "enemy-sup-eclipse-charge",
-    "enemy-sup-eclipse-minion"
+    "enemy-sup-eclipse-minion",
+    "enemy-sup-barrier-2"
   ],
   "stars": [
     {

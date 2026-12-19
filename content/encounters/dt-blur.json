@@ -1,0 +1,21 @@
+{
+  "enemy": "dt-blur",
+  "supports": [
+    "enemy-sup-aura-mid"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 9
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 28
+    }
+  ],
+  "summary": "高攻速双段灼烧，需保持护盾与净化。",
+  "listed": true
+}

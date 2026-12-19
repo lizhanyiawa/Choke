@@ -1,0 +1,113 @@
+{
+  "kind": "weekly",
+  "name": "周常 · 终末精英轮换",
+  "summary": "面向满编队伍的 12 层周常高阶轮换场，涵盖 Ch6~Ch8 精英与冰火/机甲/失拍指挥轮换关底。",
+  "deckSize": 17,
+  "maxSlots": 7,
+  "rewards": "weekly-apex-clear",
+  "difficulty": {
+    "thresholds": [
+      3,
+      6,
+      10,
+      15
+    ],
+    "hpMult": [
+      1,
+      1.08,
+      1.18,
+      1.3,
+      1.45
+    ],
+    "atkMult": [
+      1,
+      1.1,
+      1.22,
+      1.36,
+      1.52
+    ],
+    "intMult": [
+      1,
+      1.1,
+      1.22,
+      1.36,
+      1.52
+    ],
+    "defMult": [
+      1,
+      1.04,
+      1.08,
+      1.13,
+      1.18
+    ],
+    "lootMult": [
+      1,
+      1.25,
+      1.55,
+      1.95,
+      2.5
+    ]
+  },
+  "generate": {
+    "layers": 12,
+    "branchRate": 0.65,
+    "weights": {
+      "battle": 8,
+      "rest": 0,
+      "treasure": 2,
+      "empty": 0
+    },
+    "battleRewards": "weekly-apex-battle",
+    "bossRewards": "weekly-apex-boss",
+    "battles": [
+      {
+        "encounter": "halo-chorister",
+        "weight": 2
+      },
+      {
+        "encounter": "dusk-warden",
+        "weight": 2
+      },
+      {
+        "encounter": "silence-curator",
+        "weight": 2
+      },
+      {
+        "encounter": "dq-veto-knight",
+        "weight": 2
+      },
+      {
+        "encounter": "heartrate180-pulse",
+        "weight": 2
+      }
+    ],
+    "bosses": [
+      {
+        "encounter": "glacier-requiem",
+        "weight": 1
+      },
+      {
+        "encounter": "molten-score-tyrant",
+        "weight": 1
+      },
+      {
+        "encounter": "steel-metronome-mech",
+        "weight": 1
+      },
+      {
+        "encounter": "scoreless-judge",
+        "weight": 1
+      },
+      {
+        "encounter": "conductor",
+        "weight": 1
+      }
+    ],
+    "chests": [
+      {
+        "rewards": "weekly-apex-chest",
+        "weight": 1
+      }
+    ]
+  }
+}

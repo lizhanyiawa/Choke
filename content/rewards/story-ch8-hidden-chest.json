@@ -1,0 +1,19 @@
+{
+  "fixed": {
+    "coins": 1200,
+    "expPool": 6800,
+    "essence": 75,
+    "items": [
+      {
+        "itemId": "shard-Mythic",
+        "count": 1
+      }
+    ],
+    "packs": [
+      {
+        "pool": "sky",
+        "count": 1
+      }
+    ]
+  }
+}

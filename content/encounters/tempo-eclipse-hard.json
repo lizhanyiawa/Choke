@@ -1,0 +1,22 @@
+{
+  "enemy": "tempo-eclipse-hard",
+  "supports": [
+    "enemy-sup-eclipse-charge",
+    "enemy-sup-barrier-3"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 12
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 40
+    }
+  ],
+  "summary": "3 层圣盾护航蓄力大招。",
+  "listed": true
+}

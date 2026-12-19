@@ -3,15 +3,22 @@
   "title": "第 1 章入门 · 冰系灵体",
   "tier": "normal",
   "element": "ice",
-  "weaknesses": ["fire", "physical"],
-  "hiddenWeaknesses": ["metal"],
+  "weaknesses": [
+    "fire",
+    "physical"
+  ],
+  "hiddenWeaknesses": [
+    "metal"
+  ],
   "shieldMax": 3,
-  "traits": ["spirit"],
+  "traits": [
+    "spirit"
+  ],
   "stats": {
-    "hp": 75000,
-    "atk": 1100,
-    "int": 1700,
-    "def": 3300
+    "hp": 110000,
+    "atk": 8500,
+    "int": 9500,
+    "def": 10500
   },
   "ai": {
     "moves": {
@@ -42,9 +49,27 @@
       }
     },
     "script": [
-      { "always": "frost-tap" },
-      { "when": { "turnMod": [2, 0] }, "use": "shatter" },
-      { "when": { "turnMod": [3, 0] }, "use": "chill" }
+      {
+        "always": "frost-tap"
+      },
+      {
+        "when": {
+          "turnMod": [
+            2,
+            0
+          ]
+        },
+        "use": "shatter"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "chill"
+      }
     ]
   }
 }

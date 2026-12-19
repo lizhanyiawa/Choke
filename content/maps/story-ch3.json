@@ -1,0 +1,529 @@
+{
+  "kind": "main",
+  "order": 3,
+  "after": "story-ch2",
+  "name": "第 3 章 · Tech 读谱与折返迷宫",
+  "summary": "6 人主力上场解锁！穿透 BPM220 蜂群、低 AR 幻象与镜面哨兵的防线，在日蚀中击败蚀拍日蚀。",
+  "deckSize": 12,
+  "maxSlots": 6,
+  "start": "t1",
+  "rewards": "story-ch3-clear",
+  "difficulty": {
+    "thresholds": [
+      3,
+      6,
+      10,
+      15
+    ],
+    "hpMult": [
+      1,
+      1.08,
+      1.18,
+      1.3,
+      1.45
+    ],
+    "atkMult": [
+      1,
+      1.1,
+      1.22,
+      1.36,
+      1.52
+    ],
+    "intMult": [
+      1,
+      1.1,
+      1.22,
+      1.36,
+      1.52
+    ],
+    "defMult": [
+      1,
+      1.04,
+      1.08,
+      1.13,
+      1.18
+    ],
+    "lootMult": [
+      1,
+      1.25,
+      1.55,
+      1.95,
+      2.5
+    ]
+  },
+  "objectives": [
+    {
+      "label": "读穿折返滑条（ch3-greedy-read / clean-read）",
+      "flag": "ch3-greedy-read"
+    },
+    {
+      "label": "以高威胁档位通关（≥ 2 档）",
+      "tierAtLeast": 2
+    },
+    {
+      "label": "在护眼滤镜保持清醒（ch3-safe-skin）",
+      "flag": "ch3-safe-skin"
+    }
+  ],
+  "nodes": {
+    "t1": {
+      "type": "story",
+      "story": "ch3-intro",
+      "title": "Tech 区入口",
+      "pos": [
+        0,
+        0
+      ],
+      "next": [
+        "t2"
+      ]
+    },
+    "t2": {
+      "type": "battle",
+      "encounter": "bpm220-swarm",
+      "rewards": "story-ch3-battle",
+      "title": "BPM220 连打蜂群",
+      "pos": [
+        1,
+        0
+      ],
+      "next": [
+        "t3"
+      ]
+    },
+    "t3": {
+      "type": "battle",
+      "encounter": "ez-mirage",
+      "rewards": "story-ch3-battle",
+      "title": "EZ 低 AR 幻象",
+      "pos": [
+        2,
+        0
+      ],
+      "next": [
+        "t4"
+      ]
+    },
+    "t4": {
+      "type": "branch",
+      "prompt": "选择 Tech 路线：上路简单护眼线，中路普通读谱线，下路 Epic 80 6+6 困难线。",
+      "pos": [
+        3,
+        0
+      ],
+      "next": [
+        "t5e",
+        "t5n",
+        "t5h"
+      ]
+    },
+    "t5e": {
+      "type": "event",
+      "event": "ch3-ar-ease",
+      "title": "AR 护眼滤镜",
+      "pos": [
+        4,
+        -2
+      ],
+      "next": [
+        "t6e"
+      ]
+    },
+    "t6e": {
+      "type": "battle",
+      "encounter": "spectrum-echo",
+      "rewards": "story-ch3-battle",
+      "title": "光谱残响",
+      "pos": [
+        6,
+        -2
+      ],
+      "next": [
+        "t7e"
+      ]
+    },
+    "t7e": {
+      "type": "battle",
+      "encounter": "last-note-jitter",
+      "rewards": "story-ch3-battle",
+      "title": "尾杀手抖脉冲",
+      "pos": [
+        8,
+        -2
+      ],
+      "next": [
+        "t8e"
+      ]
+    },
+    "t8e": {
+      "type": "battle",
+      "encounter": "bpm220-swarm",
+      "rewards": "story-ch3-battle",
+      "title": "高速蜂群复测",
+      "pos": [
+        10,
+        -2
+      ],
+      "next": [
+        "t9e"
+      ]
+    },
+    "t9e": {
+      "type": "battle",
+      "encounter": "ez-mirage",
+      "rewards": "story-ch3-battle",
+      "title": "低速读取复测",
+      "pos": [
+        12,
+        -2
+      ],
+      "next": [
+        "t10e"
+      ]
+    },
+    "t10e": {
+      "type": "battle",
+      "encounter": "spectrum-echo",
+      "rewards": "story-ch3-battle",
+      "title": "微光音障守卫",
+      "pos": [
+        14,
+        -2
+      ],
+      "next": [
+        "t11e"
+      ]
+    },
+    "t11e": {
+      "type": "treasure",
+      "rewards": "story-ch3-chest",
+      "title": "Tech 稳健补给箱",
+      "pos": [
+        16,
+        -2
+      ],
+      "next": [
+        "t18n"
+      ]
+    },
+    "t5n": {
+      "type": "battle",
+      "encounter": "bpm220-swarm",
+      "rewards": "story-ch3-battle",
+      "title": "高速交互切分",
+      "pos": [
+        4,
+        0
+      ],
+      "next": [
+        "t6n"
+      ]
+    },
+    "t6n": {
+      "type": "battle",
+      "encounter": "ez-mirage",
+      "rewards": "story-ch3-battle",
+      "title": "低 AR 迷雾阵",
+      "pos": [
+        5,
+        0
+      ],
+      "next": [
+        "t7n"
+      ]
+    },
+    "t7n": {
+      "type": "battle",
+      "encounter": "last-note-jitter",
+      "rewards": "story-ch3-battle",
+      "title": "尾杀脉冲前哨",
+      "pos": [
+        6,
+        0
+      ],
+      "next": [
+        "t8n"
+      ]
+    },
+    "t8n": {
+      "type": "battle",
+      "encounter": "spectrum-echo",
+      "rewards": "story-ch3-battle",
+      "title": "光谱音障阵",
+      "pos": [
+        7,
+        0
+      ],
+      "next": [
+        "t9n"
+      ]
+    },
+    "t9n": {
+      "type": "event",
+      "event": "ch3-read-choice",
+      "title": "折返滑条读谱抉择",
+      "pos": [
+        8,
+        0
+      ],
+      "next": [
+        "t10n"
+      ]
+    },
+    "t10n": {
+      "type": "battle",
+      "encounter": "frozen-score-guard",
+      "rewards": "story-ch3-battle",
+      "title": "精英 · 冻谱守卫",
+      "threat": 1,
+      "pos": [
+        9,
+        0
+      ],
+      "next": [
+        "t11n"
+      ]
+    },
+    "t11n": {
+      "type": "battle",
+      "encounter": "last-note-jitter",
+      "rewards": "story-ch3-battle",
+      "title": "手抖干拢段",
+      "pos": [
+        10,
+        0
+      ],
+      "next": [
+        "t12n"
+      ]
+    },
+    "t12n": {
+      "type": "battle",
+      "encounter": "mirror-warden",
+      "rewards": "story-ch3-chest",
+      "title": "精英 · 镜面哨兵",
+      "threat": 1,
+      "pos": [
+        11,
+        0
+      ],
+      "next": [
+        "t13n"
+      ]
+    },
+    "t13n": {
+      "type": "battle",
+      "encounter": "spectrum-echo",
+      "rewards": "story-ch3-battle",
+      "title": "折返尾段冲刺",
+      "pos": [
+        12,
+        0
+      ],
+      "next": [
+        "t13na"
+      ]
+    },
+    "t14n": {
+      "type": "branch",
+      "prompt": "Boss 前双分支：左路绕开硬刚稳打冻谱守卫，右路硬吃断音重装卫队夺高额补给。",
+      "pos": [
+        14,
+        0
+      ],
+      "next": [
+        "t15nl",
+        "t15nr"
+      ]
+    },
+    "t15nl": {
+      "type": "battle",
+      "encounter": "frozen-score-guard",
+      "rewards": "story-ch3-battle",
+      "title": "左路 · 冻谱稳健突破",
+      "pos": [
+        15.5,
+        -0.8
+      ],
+      "next": [
+        "t18n"
+      ]
+    },
+    "t15nr": {
+      "type": "battle",
+      "encounter": "vanguard",
+      "rewards": "story-ch3-chest",
+      "title": "右路 · 断音重装卫队",
+      "threat": 1,
+      "pos": [
+        15.5,
+        0.8
+      ],
+      "next": [
+        "t16nr"
+      ]
+    },
+    "t16nr": {
+      "type": "treasure",
+      "rewards": "story-ch3-chest",
+      "title": "右路 · 卫队战利品箱",
+      "pos": [
+        17,
+        0.8
+      ],
+      "next": [
+        "t18n"
+      ]
+    },
+    "t18n": {
+      "type": "story",
+      "story": "ch3-boss-pre",
+      "title": "日蚀校准",
+      "pos": [
+        18,
+        0
+      ],
+      "next": [
+        "t19n"
+      ]
+    },
+    "t19n": {
+      "type": "boss",
+      "encounter": "tempo-eclipse",
+      "rewards": "story-ch3-boss",
+      "title": "关底 Boss · 蚀拍日蚀",
+      "pos": [
+        20,
+        0
+      ],
+      "next": []
+    },
+    "t5h": {
+      "type": "battle",
+      "encounter": "frozen-score-guard",
+      "rewards": "story-ch3-battle",
+      "title": "困难 · 冻谱硬壳关",
+      "pos": [
+        4,
+        2.5
+      ],
+      "next": [
+        "t6h"
+      ]
+    },
+    "t6h": {
+      "type": "battle",
+      "encounter": "mirror-warden",
+      "rewards": "story-ch3-chest",
+      "title": "困难 · 镜面反刺阵",
+      "pos": [
+        6,
+        2.5
+      ],
+      "next": [
+        "t7h"
+      ]
+    },
+    "t7h": {
+      "type": "battle",
+      "encounter": "vanguard",
+      "rewards": "story-ch3-chest",
+      "title": "困难 · 断音重装卫队",
+      "threat": 1,
+      "pos": [
+        9,
+        2.5
+      ],
+      "next": [
+        "t8h"
+      ]
+    },
+    "t8h": {
+      "type": "battle",
+      "encounter": "mirror-warden",
+      "rewards": "story-ch3-chest",
+      "title": "困难 · 双重镜面校准",
+      "pos": [
+        12,
+        2.5
+      ],
+      "next": [
+        "t9h"
+      ]
+    },
+    "t9h": {
+      "type": "battle",
+      "encounter": "vanguard",
+      "rewards": "story-ch3-hard-chest",
+      "title": "困难 · 终极重装守卫",
+      "pos": [
+        15,
+        2.5
+      ],
+      "next": [
+        "t10h"
+      ]
+    },
+    "t10h": {
+      "type": "treasure",
+      "rewards": "story-ch3-hard-chest",
+      "title": "困难补给 · 极夜宝库",
+      "pos": [
+        17,
+        2.5
+      ],
+      "next": [
+        "t11h"
+      ]
+    },
+    "t11h": {
+      "type": "story",
+      "story": "ch3-hard-pre",
+      "title": "极夜蚀拍降临",
+      "pos": [
+        18,
+        2.5
+      ],
+      "next": [
+        "t12h"
+      ]
+    },
+    "t12h": {
+      "type": "boss",
+      "encounter": "tempo-eclipse-hard",
+      "rewards": "story-ch3-hard-boss",
+      "title": "困难关底 · 蚀拍日蚀 极夜",
+      "pos": [
+        20,
+        2.5
+      ],
+      "next": []
+    },
+    "t13na": {
+      "type": "battle",
+      "encounter": "bpm220-swarm",
+      "rewards": "story-ch3-battle",
+      "title": "高速交互尾段",
+      "pos": [
+        12.5,
+        0
+      ],
+      "next": [
+        "t13nb"
+      ]
+    },
+    "t13nb": {
+      "type": "battle",
+      "encounter": "ez-mirage",
+      "rewards": "story-ch3-battle",
+      "title": "低 AR 残影收束",
+      "pos": [
+        13,
+        0
+      ],
+      "next": [
+        "t14n"
+      ]
+    }
+  }
+}

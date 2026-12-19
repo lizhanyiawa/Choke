@@ -1,7 +1,8 @@
 {
   "enemy": "vine-fiddler",
   "supports": [
-    "enemy-sup-vg-thorns"
+    "enemy-sup-vg-thorns",
+    "enemy-sup-regen-3"
   ],
   "stars": [
     {

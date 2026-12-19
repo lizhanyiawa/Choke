@@ -1,0 +1,21 @@
+{
+  "enemy": "sv-glitch-wisp",
+  "supports": [
+    "enemy-sup-barrier-1"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 6
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 16
+    }
+  ],
+  "summary": "自带 1 层微障与冰冻灵体。",
+  "listed": true
+}

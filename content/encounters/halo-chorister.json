@@ -2,7 +2,8 @@
   "enemy": "halo-chorister",
   "supports": [
     "enemy-sup-chorister-charge",
-    "enemy-sup-chorister-veil"
+    "enemy-sup-chorister-veil",
+    "enemy-sup-barrier-2"
   ],
   "stars": [
     {

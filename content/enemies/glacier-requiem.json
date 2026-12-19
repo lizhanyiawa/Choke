@@ -20,10 +20,10 @@
     }
   ],
   "stats": {
-    "hp": 775000,
-    "atk": 3700,
-    "int": 4500,
-    "def": 9500
+    "hp": 1700000,
+    "atk": 30000,
+    "int": 33000,
+    "def": 56000
   },
   "ai": {
     "moves": {
@@ -69,7 +69,8 @@
             },
             "power": 2.2
           }
-        ]
+        ],
+        "cooldown": 2
       },
       "shatter": {
         "kind": "magic",
@@ -81,6 +82,19 @@
       }
     },
     "script": [
+      {
+        "when": {
+          "all": [
+            {
+              "playerDefenseAtLeast": 2
+            },
+            {
+              "shieldBroken": false
+            }
+          ]
+        },
+        "use": "blizzard"
+      },
       {
         "always": "lament"
       },
@@ -108,8 +122,15 @@
       {
         "when": {
           "all": [
-            { "hpBelow": 0.5 },
-            { "turnMod": [2, 0] }
+            {
+              "hpBelow": 0.5
+            },
+            {
+              "turnMod": [
+                2,
+                0
+              ]
+            }
           ]
         },
         "use": "shatter"

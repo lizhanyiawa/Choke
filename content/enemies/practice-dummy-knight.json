@@ -3,14 +3,19 @@
   "title": "举盾练习生 · 偶有破绽",
   "tier": "normal",
   "element": "metal",
-  "weaknesses": ["fire", "thunder"],
-  "hiddenWeaknesses": ["earth"],
+  "weaknesses": [
+    "fire",
+    "thunder"
+  ],
+  "hiddenWeaknesses": [
+    "earth"
+  ],
   "shieldMax": 3,
   "stats": {
-    "hp": 62500,
-    "atk": 1500,
-    "int": 800,
-    "def": 3600
+    "hp": 62000,
+    "atk": 4400,
+    "int": 3200,
+    "def": 5000
   },
   "ai": {
     "moves": {
@@ -36,13 +41,32 @@
         "element": "physical",
         "power": 1.2,
         "hits": 1,
-        "desc": "每 3 回合一次的物理重击"
+        "desc": "每 3 回合一次的物理重击",
+        "cooldown": 2
       }
     },
     "script": [
-      { "always": "slash" },
-      { "when": { "turnMod": [3, 1] }, "use": "guard-up" },
-      { "when": { "turnMod": [3, 0] }, "use": "bash" }
+      {
+        "always": "slash"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            1
+          ]
+        },
+        "use": "guard-up"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "bash"
+      }
     ]
   }
 }

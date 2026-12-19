@@ -1,0 +1,27 @@
+{
+  "enemy": "mod-arbiter-dt",
+  "supports": [
+    "enemy-sup-charge-fast"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 12
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 40
+    }
+  ],
+  "summary": "开局倍速偷袭并叠蓄力。",
+  "listed": false,
+  "ambush": {
+    "label": "DT 倍速先手",
+    "power": 0.7,
+    "element": "thunder",
+    "enemyCharge": 1
+  }
+}

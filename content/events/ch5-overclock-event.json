@@ -1,0 +1,23 @@
+{
+  "title": "300BPM 超频终端",
+  "text": "隐藏通道的 BPM 计已经彻底爆表，建议压低额外威胁再迎战机械暴君。",
+  "options": [
+    {
+      "text": "关闭非必要特效，保持冷静（获得超频印记，不涨威胁）",
+      "threat": 0,
+      "set": [
+        "ch5-bpm300-clear"
+      ]
+    },
+    {
+      "text": "开启高对比皮肤强冲（威胁 +1，essence +20）",
+      "threat": 1,
+      "reward": {
+        "essence": 20
+      },
+      "set": [
+        "ch5-bpm300-clear"
+      ]
+    }
+  ]
+}

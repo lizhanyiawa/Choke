@@ -1,0 +1,27 @@
+{
+  "enemy": "conductor-p1",
+  "supports": [
+    "enemy-sup-barrier-2"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 12
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 40
+    }
+  ],
+  "summary": "半血后进入 2 回合撤退倒计时。",
+  "listed": false,
+  "flee": {
+    "hpRatio": 0.5,
+    "turnsAfterTrigger": 2,
+    "triggerLine": "💬 指挥家：「热身结束——去下一乐章吧！」",
+    "fleeLine": "🎼 指挥家收起指挥棒退入终曲大厅！"
+  }
+}

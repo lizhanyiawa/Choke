@@ -1,6 +1,8 @@
 {
   "enemy": "bare-brawler",
-  "supports": [],
+  "supports": [
+    "enemy-sup-defense-1"
+  ],
   "stars": [
     {
       "type": "turnsAtMost",

@@ -1,0 +1,25 @@
+{
+  "title": "四模组奇点入口",
+  "lines": [
+    {
+      "speaker": "系统提示",
+      "text": "前方检测到 HD+HR+DT+FL 四模组同时生效的奇点波动。"
+    },
+    {
+      "choice": [
+        {
+          "text": "保持常规 Mod 路线推进",
+          "set": [
+            "ch6-normal-path"
+          ]
+        },
+        {
+          "text": "接入四模组奇点！开启第 4 条隐藏路线",
+          "set": [
+            "enter-four-mod-singularity"
+          ]
+        }
+      ]
+    }
+  ]
+}

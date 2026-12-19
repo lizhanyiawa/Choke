@@ -1,0 +1,35 @@
+{
+  "fixed": {
+    "coins": 420,
+    "expPool": 2400,
+    "essence": 18,
+    "items": [
+      {
+        "itemId": "shard-E",
+        "count": 3
+      }
+    ]
+  },
+  "random": {
+    "rolls": 1,
+    "entries": [
+      {
+        "weight": 2,
+        "reward": {
+          "packs": [
+            {
+              "pool": "sky",
+              "count": 1
+            }
+          ]
+        }
+      },
+      {
+        "weight": 2,
+        "reward": {
+          "essence": 15
+        }
+      }
+    ]
+  }
+}

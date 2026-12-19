@@ -146,5 +146,179 @@
         }
       ]
     }
+  },
+  "daily-exp-pouch": {
+    "name": "日常经验补给袋",
+    "summary": "每日限购 3 次，消耗金币换取 1,500 经验池，快速拉齐主力卡等级",
+    "section": "supply",
+    "period": "daily",
+    "limit": 3,
+    "cost": {
+      "coins": 250
+    },
+    "reward": {
+      "kind": "fixed",
+      "expPool": 1500
+    }
+  },
+  "daily-bulk-bundle": {
+    "name": "日常补给卡包捆",
+    "summary": "每日限购 2 次，低价补充 20 包补给卡包，稳定攒 COMMON / UNCOMMON / RARE 狗粮与碎片",
+    "section": "supply",
+    "period": "daily",
+    "limit": 2,
+    "cost": {
+      "coins": 180
+    },
+    "reward": {
+      "kind": "fixed",
+      "packs": [
+        {
+          "pool": "bulk",
+          "count": 20
+        }
+      ]
+    }
+  },
+  "daily-normal-pack": {
+    "name": "日常普通卡包",
+    "summary": "每日限购 3 次，用金币稳定补充普通卡包",
+    "section": "supply",
+    "period": "daily",
+    "limit": 3,
+    "cost": {
+      "coins": 240
+    },
+    "reward": {
+      "kind": "fixed",
+      "packs": [
+        {
+          "pool": "normal",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "daily-shard-uc-pack": {
+    "name": "日常 UNCOMMON 碎片包",
+    "summary": "每日限购 3 次，将富余 COMMON 碎片与少量金币转化为 12 片 UNCOMMON 碎片",
+    "section": "supply",
+    "period": "daily",
+    "limit": 3,
+    "cost": {
+      "coins": 80,
+      "items": [
+        {
+          "itemId": "shard-C",
+          "count": 100
+        }
+      ]
+    },
+    "reward": {
+      "kind": "fixed",
+      "items": [
+        {
+          "itemId": "shard-UC",
+          "count": 12
+        }
+      ]
+    }
+  },
+  "daily-shard-r-pack": {
+    "name": "日常 RARE 碎片包",
+    "summary": "每日限购 2 次，将富余 UNCOMMON 碎片与金币转化为 8 片 RARE 碎片",
+    "section": "supply",
+    "period": "daily",
+    "limit": 2,
+    "cost": {
+      "coins": 120,
+      "items": [
+        {
+          "itemId": "shard-UC",
+          "count": 60
+        }
+      ]
+    },
+    "reward": {
+      "kind": "fixed",
+      "items": [
+        {
+          "itemId": "shard-R",
+          "count": 8
+        }
+      ]
+    }
+  },
+  "weekly-exp-crate": {
+    "name": "每周经验补给箱",
+    "summary": "每周限购 2 次，一次性补充 8,000 经验池，缓解高星突破与升满级经验缺口",
+    "section": "supply",
+    "period": "weekly",
+    "limit": 2,
+    "cost": {
+      "coins": 1200
+    },
+    "reward": {
+      "kind": "fixed",
+      "expPool": 8000
+    }
+  },
+  "weekly-golden-pack": {
+    "name": "每周黄金卡包",
+    "summary": "每周限购 3 次，用金币换取高 RARE / EPIC 概率的黄金卡包",
+    "section": "supply",
+    "period": "weekly",
+    "limit": 3,
+    "cost": {
+      "coins": 900
+    },
+    "reward": {
+      "kind": "fixed",
+      "packs": [
+        {
+          "pool": "golden",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "weekly-radiant-pack": {
+    "name": "每周璀璨卡包",
+    "summary": "每周限购 1 次，用金币直接换取高 LEGENDARY / MYTHIC 概率的璀璨卡包",
+    "section": "supply",
+    "period": "weekly",
+    "limit": 1,
+    "cost": {
+      "coins": 2800
+    },
+    "reward": {
+      "kind": "fixed",
+      "packs": [
+        {
+          "pool": "radiant",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "weekly-essence-vial": {
+    "name": "每周闪卡精华瓶",
+    "summary": "每周限购 2 次，消耗 EPIC 碎片与金币提炼 15 点闪卡精华，用于镀闪与重抽全息特效",
+    "section": "supply",
+    "period": "weekly",
+    "limit": 2,
+    "cost": {
+      "coins": 800,
+      "items": [
+        {
+          "itemId": "shard-E",
+          "count": 12
+        }
+      ]
+    },
+    "reward": {
+      "kind": "fixed",
+      "essence": 15
+    }
   }
 }

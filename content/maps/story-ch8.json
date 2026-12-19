@@ -1,0 +1,665 @@
+{
+  "kind": "main",
+  "order": 8,
+  "after": "story-ch7",
+  "name": "第 8 章 · 1000 PP 终末音壁",
+  "summary": "7+14 满编 21 人终极远征！跨越 30 层音壁迎战失拍指挥三番战，最深处更蛰伏着「千 PP 断连古神」毕业大考。",
+  "deckSize": 21,
+  "maxSlots": 7,
+  "start": "f1",
+  "rewards": "story-ch8-clear",
+  "difficulty": {
+    "thresholds": [
+      3,
+      6,
+      10,
+      15
+    ],
+    "hpMult": [
+      1,
+      1.08,
+      1.18,
+      1.3,
+      1.45
+    ],
+    "atkMult": [
+      1,
+      1.1,
+      1.22,
+      1.36,
+      1.52
+    ],
+    "intMult": [
+      1,
+      1.1,
+      1.22,
+      1.36,
+      1.52
+    ],
+    "defMult": [
+      1,
+      1.04,
+      1.08,
+      1.13,
+      1.18
+    ],
+    "lootMult": [
+      1,
+      1.25,
+      1.55,
+      1.95,
+      2.5
+    ]
+  },
+  "objectives": [
+    {
+      "label": "稳健校准并打通终曲（ch8-steady）",
+      "flag": "ch8-steady"
+    },
+    {
+      "label": "以高威胁档位通关（≥ 2 档）",
+      "tierAtLeast": 2
+    },
+    {
+      "label": "击败千 PP 断连古神（ch8-god-challenger）",
+      "flag": "ch8-god-challenger"
+    }
+  ],
+  "nodes": {
+    "f1": {
+      "type": "story",
+      "story": "ch8-intro",
+      "title": "1000 PP 终末音壁",
+      "pos": [
+        0,
+        0
+      ],
+      "next": [
+        "f2"
+      ]
+    },
+    "f2": {
+      "type": "battle",
+      "encounter": "heartrate180-pulse",
+      "rewards": "story-ch8-battle",
+      "title": "心率 180 终章热身",
+      "pos": [
+        1,
+        0
+      ],
+      "next": [
+        "f3"
+      ]
+    },
+    "f3": {
+      "type": "battle",
+      "encounter": "bubble-pop-specter",
+      "rewards": "story-ch8-battle",
+      "title": "泡泡炸裂前哨",
+      "pos": [
+        2,
+        0
+      ],
+      "next": [
+        "f4"
+      ]
+    },
+    "f4": {
+      "type": "story",
+      "story": "ch8-crossroad",
+      "title": "千 PP 深渊裂隙",
+      "pos": [
+        3,
+        0
+      ],
+      "next": [
+        "f5"
+      ]
+    },
+    "f5": {
+      "type": "branch",
+      "prompt": "终章路线选择：简单序曲线 / 30 层普通三番战 / Epic 80 双门神困难线 / 千 PP 古神隐藏线。",
+      "pos": [
+        4,
+        0
+      ],
+      "next": [
+        "f6e",
+        "f6n",
+        "f6h",
+        "f6x"
+      ]
+    },
+    "f6e": {
+      "type": "event",
+      "event": "ch8-breathe-event",
+      "title": "稳住 180 心率",
+      "pos": [
+        6,
+        -3
+      ],
+      "next": [
+        "f7e"
+      ]
+    },
+    "f7e": {
+      "type": "battle",
+      "encounter": "heartrate180-pulse",
+      "rewards": "story-ch8-battle",
+      "title": "简单 · 心率适应",
+      "pos": [
+        10,
+        -3
+      ],
+      "next": [
+        "f8e"
+      ]
+    },
+    "f8e": {
+      "type": "battle",
+      "encounter": "bubble-pop-specter",
+      "rewards": "story-ch8-battle",
+      "title": "简单 · 音障清理",
+      "pos": [
+        15,
+        -3
+      ],
+      "next": [
+        "f9e"
+      ]
+    },
+    "f9e": {
+      "type": "battle",
+      "encounter": "dusk-warden",
+      "rewards": "story-ch8-chest",
+      "title": "简单 · 暮钟守夜人",
+      "pos": [
+        20,
+        -3
+      ],
+      "next": [
+        "f10e"
+      ]
+    },
+    "f10e": {
+      "type": "boss",
+      "encounter": "conductor-p1",
+      "rewards": "story-ch8-boss",
+      "title": "关底 · 失拍指挥 序曲（半血撤退即通关）",
+      "pos": [
+        26,
+        -3
+      ],
+      "next": []
+    },
+    "f6n": {
+      "type": "battle",
+      "encounter": "heartrate180-pulse",
+      "rewards": "story-ch8-battle",
+      "title": "音壁第 1 乐段",
+      "pos": [
+        5,
+        0
+      ],
+      "next": [
+        "f7n"
+      ]
+    },
+    "f7n": {
+      "type": "battle",
+      "encounter": "bubble-pop-specter",
+      "rewards": "story-ch8-battle",
+      "title": "音壁第 2 乐段",
+      "pos": [
+        6,
+        0
+      ],
+      "next": [
+        "f8n"
+      ]
+    },
+    "f8n": {
+      "type": "battle",
+      "encounter": "last-note-jitter",
+      "rewards": "story-ch8-battle",
+      "title": "音壁第 3 乐段",
+      "pos": [
+        7,
+        0
+      ],
+      "next": [
+        "f9n"
+      ]
+    },
+    "f9n": {
+      "type": "battle",
+      "encounter": "dusk-warden",
+      "rewards": "story-ch8-chest",
+      "title": "精英 · 暮钟守夜人",
+      "threat": 1,
+      "pos": [
+        8,
+        0
+      ],
+      "next": [
+        "f10n"
+      ]
+    },
+    "f10n": {
+      "type": "battle",
+      "encounter": "heartrate180-pulse",
+      "rewards": "story-ch8-battle",
+      "title": "音壁第 4 乐段",
+      "pos": [
+        9,
+        0
+      ],
+      "next": [
+        "f11n"
+      ]
+    },
+    "f11n": {
+      "type": "battle",
+      "encounter": "halo-chorister",
+      "rewards": "story-ch8-chest",
+      "title": "精英 · 圣咏唱诗者",
+      "pos": [
+        10,
+        0
+      ],
+      "next": [
+        "f12n"
+      ]
+    },
+    "f12n": {
+      "type": "battle",
+      "encounter": "bubble-pop-specter",
+      "rewards": "story-ch8-battle",
+      "title": "音壁第 5 乐段",
+      "pos": [
+        11,
+        0
+      ],
+      "next": [
+        "f13n"
+      ]
+    },
+    "f13n": {
+      "type": "battle",
+      "encounter": "silence-curator",
+      "rewards": "story-ch8-chest",
+      "title": "精英 · 静默司书",
+      "threat": 1,
+      "pos": [
+        12,
+        0
+      ],
+      "next": [
+        "f14n"
+      ]
+    },
+    "f14n": {
+      "type": "battle",
+      "encounter": "last-note-jitter",
+      "rewards": "story-ch8-battle",
+      "title": "音壁第 6 乐段",
+      "pos": [
+        13,
+        0
+      ],
+      "next": [
+        "f15n"
+      ]
+    },
+    "f15n": {
+      "type": "battle",
+      "encounter": "dq-veto-knight",
+      "rewards": "story-ch8-chest",
+      "title": "精英 · DQ 否决骑士",
+      "pos": [
+        14,
+        0
+      ],
+      "next": [
+        "f16n"
+      ]
+    },
+    "f16n": {
+      "type": "battle",
+      "encounter": "heartrate180-pulse",
+      "rewards": "story-ch8-battle",
+      "title": "序曲门前脉冲",
+      "pos": [
+        15,
+        0
+      ],
+      "next": [
+        "f17n"
+      ]
+    },
+    "f17n": {
+      "type": "boss",
+      "encounter": "conductor-p1",
+      "rewards": "story-ch8-battle",
+      "title": "一番战 · 失拍指挥 序曲",
+      "pos": [
+        16,
+        0
+      ],
+      "next": [
+        "f18n"
+      ]
+    },
+    "f18n": {
+      "type": "story",
+      "story": "ch8-p1-after",
+      "title": "指挥棒退入终曲大厅",
+      "pos": [
+        17,
+        0
+      ],
+      "next": [
+        "f19n"
+      ]
+    },
+    "f19n": {
+      "type": "battle",
+      "encounter": "bubble-pop-specter",
+      "rewards": "story-ch8-battle",
+      "title": "大厅追击战",
+      "pos": [
+        18,
+        0
+      ],
+      "next": [
+        "f20n"
+      ]
+    },
+    "f20n": {
+      "type": "battle",
+      "encounter": "heartrate180-pulse",
+      "rewards": "story-ch8-battle",
+      "title": "变奏前哨脉冲",
+      "pos": [
+        19,
+        0
+      ],
+      "next": [
+        "f21n"
+      ]
+    },
+    "f21n": {
+      "type": "boss",
+      "encounter": "conductor-p2",
+      "rewards": "story-ch8-chest",
+      "title": "二番战 · 失拍指挥 变奏",
+      "pos": [
+        20,
+        0
+      ],
+      "next": [
+        "f22n"
+      ]
+    },
+    "f22n": {
+      "type": "battle",
+      "encounter": "last-note-jitter",
+      "rewards": "story-ch8-battle",
+      "title": "终曲前最后脉冲",
+      "pos": [
+        21,
+        0
+      ],
+      "next": [
+        "f23n"
+      ]
+    },
+    "f23n": {
+      "type": "battle",
+      "encounter": "bubble-pop-specter",
+      "rewards": "story-ch8-battle",
+      "title": "终曲音障前哨",
+      "pos": [
+        22,
+        0
+      ],
+      "next": [
+        "f23na"
+      ]
+    },
+    "f24n": {
+      "type": "battle",
+      "encounter": "heartrate180-pulse",
+      "rewards": "story-ch8-battle",
+      "title": "1000 PP 临界心跳",
+      "pos": [
+        23,
+        0
+      ],
+      "next": [
+        "f25n"
+      ]
+    },
+    "f25n": {
+      "type": "branch",
+      "prompt": "终曲前双分支：左路调息减威胁稳战终曲，右路极限冲刺抢终章宝箱。",
+      "pos": [
+        24,
+        0
+      ],
+      "next": [
+        "f26nl",
+        "f26nr"
+      ]
+    },
+    "f26nl": {
+      "type": "event",
+      "event": "ch8-steady-hr",
+      "title": "左路 · 终曲前调息",
+      "pos": [
+        26,
+        -0.8
+      ],
+      "next": [
+        "f28n"
+      ]
+    },
+    "f26nr": {
+      "type": "event",
+      "event": "ch8-rush-sprint",
+      "title": "右路 · 极限冲刺",
+      "pos": [
+        25.5,
+        0.8
+      ],
+      "next": [
+        "f27nr"
+      ]
+    },
+    "f27nr": {
+      "type": "treasure",
+      "rewards": "story-ch8-chest",
+      "title": "右路 · 终章荣耀宝箱",
+      "pos": [
+        27,
+        0.8
+      ],
+      "next": [
+        "f28n"
+      ]
+    },
+    "f28n": {
+      "type": "story",
+      "story": "ch8-final-pre",
+      "title": "终曲 · 1000 PP 音壁",
+      "pos": [
+        28,
+        0
+      ],
+      "next": [
+        "f29n"
+      ]
+    },
+    "f29n": {
+      "type": "boss",
+      "encounter": "conductor",
+      "rewards": "story-ch8-boss",
+      "title": "三番战终曲 · 失拍指挥 终曲",
+      "pos": [
+        29,
+        0
+      ],
+      "next": []
+    },
+    "f6h": {
+      "type": "boss",
+      "encounter": "glacier-requiem",
+      "rewards": "story-ch8-hard-chest",
+      "title": "困难门神 · 冰川安魂曲",
+      "pos": [
+        8,
+        2.5
+      ],
+      "next": [
+        "f7h"
+      ]
+    },
+    "f7h": {
+      "type": "boss",
+      "encounter": "molten-score-tyrant",
+      "rewards": "story-ch8-hard-chest",
+      "title": "困难门神 · 熔谱暴君",
+      "pos": [
+        14,
+        2.5
+      ],
+      "next": [
+        "f8h"
+      ]
+    },
+    "f8h": {
+      "type": "treasure",
+      "rewards": "story-ch8-hard-chest",
+      "title": "困难补给 · 终末金库",
+      "pos": [
+        20,
+        2.5
+      ],
+      "next": [
+        "f9h"
+      ]
+    },
+    "f9h": {
+      "type": "story",
+      "story": "ch8-hard-pre",
+      "title": "终章极限舞台",
+      "pos": [
+        25,
+        2.5
+      ],
+      "next": [
+        "f10h"
+      ]
+    },
+    "f10h": {
+      "type": "boss",
+      "encounter": "conductor",
+      "rewards": "story-ch8-hard-boss",
+      "title": "困难终曲 · 失拍指挥 终曲",
+      "pos": [
+        29,
+        2.5
+      ],
+      "next": []
+    },
+    "f6x": {
+      "type": "event",
+      "event": "ch8-abyss-event",
+      "requires": {
+        "flag": "enter-1000pp-abyss"
+      },
+      "title": "隐藏 · 千 PP 裂隙整备",
+      "pos": [
+        7,
+        4.5
+      ],
+      "next": [
+        "f7x"
+      ]
+    },
+    "f7x": {
+      "type": "battle",
+      "encounter": "dusk-warden",
+      "rewards": "story-ch8-hidden-chest",
+      "title": "隐藏门神 · 暮钟守夜人",
+      "pos": [
+        12,
+        4.5
+      ],
+      "next": [
+        "f8x"
+      ]
+    },
+    "f8x": {
+      "type": "battle",
+      "encounter": "silence-curator",
+      "rewards": "story-ch8-hidden-chest",
+      "title": "隐藏门神 · 静默司书",
+      "pos": [
+        17,
+        4.5
+      ],
+      "next": [
+        "f9x"
+      ]
+    },
+    "f9x": {
+      "type": "treasure",
+      "rewards": "story-ch8-hidden-chest",
+      "title": "隐藏宝库 · 古神棱镜箱",
+      "pos": [
+        22,
+        4.5
+      ],
+      "next": [
+        "f10x"
+      ]
+    },
+    "f10x": {
+      "type": "story",
+      "story": "ch8-hidden-pre",
+      "title": "千 PP 断连古神苏醒",
+      "pos": [
+        26,
+        4.5
+      ],
+      "next": [
+        "f11x"
+      ]
+    },
+    "f11x": {
+      "type": "boss",
+      "encounter": "hidden-1000pp-choke-god",
+      "rewards": "story-ch8-hidden-boss",
+      "title": "隐藏终极关底 · 隐者 千 PP 断连古神",
+      "pos": [
+        29,
+        4.5
+      ],
+      "next": []
+    },
+    "f23na": {
+      "type": "battle",
+      "encounter": "last-note-jitter",
+      "rewards": "story-ch8-battle",
+      "title": "终曲前夜脉冲",
+      "pos": [
+        22.5,
+        0
+      ],
+      "next": [
+        "f24n"
+      ]
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "enemy": "choke-demon-ambush",
+  "supports": [
+    "enemy-sup-barrier-2"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 12
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 40
+    }
+  ],
+  "summary": "带 2 层音障与开局伏击的 Choke 化身。",
+  "listed": true,
+  "ambush": {
+    "label": "尾杀伏击",
+    "power": 0.45,
+    "element": "dark",
+    "apPenalty": 1
+  }
+}

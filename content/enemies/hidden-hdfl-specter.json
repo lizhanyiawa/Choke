@@ -1,0 +1,99 @@
+{
+  "name": "隐者 · 无圈手电筒幻影",
+  "title": "Ch4 隐藏守门 · HDFL 绝对盲区",
+  "tier": "boss",
+  "element": "dark",
+  "weaknesses": [
+    "light"
+  ],
+  "hiddenWeaknesses": [
+    "fire"
+  ],
+  "weaknessWindows": [],
+  "traits": [
+    "spirit"
+  ],
+  "stats": {
+    "hp": 3050000,
+    "atk": 50000,
+    "int": 52000,
+    "def": 80000
+  },
+  "ai": {
+    "moves": {
+      "re-barrier": {
+        "kind": "add_support",
+        "label": "手电筒盲区重塑",
+        "desc": "场上无音障时补充 2 层音障",
+        "element": "dark",
+        "power": 0,
+        "hits": 0,
+        "supportId": "enemy-sup-barrier-2",
+        "cooldown": 4
+      },
+      "hypno-stun": {
+        "kind": "debuff",
+        "label": "无圈致盲震慑",
+        "desc": "点名眩晕前排目标",
+        "element": "dark",
+        "power": 0.9,
+        "hits": 1,
+        "status": "stun",
+        "cooldown": 2
+      },
+      "hd-silence": {
+        "kind": "heavy_magic",
+        "label": "隐形封喉脉冲",
+        "desc": "高伤暗属性重击并附带沉默",
+        "element": "dark",
+        "power": 1.3,
+        "hits": 1,
+        "status": "silence",
+        "causesDown": true
+      },
+      "fl-confuse": {
+        "kind": "magic",
+        "label": "手电筒迷光",
+        "desc": "二段暗属性打击并附带混乱",
+        "element": "dark",
+        "power": 0.75,
+        "hits": 2,
+        "status": "confuse"
+      }
+    },
+    "script": [
+      {
+        "when": {
+          "enemySupportKindBelow": {
+            "kind": "barrier",
+            "count": 1
+          }
+        },
+        "use": "re-barrier",
+        "cooldown": 4
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "hd-silence"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            1
+          ]
+        },
+        "use": "hypno-stun",
+        "cooldown": 2
+      },
+      {
+        "otherwise": "fl-confuse"
+      }
+    ]
+  }
+}

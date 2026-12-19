@@ -1,0 +1,23 @@
+{
+  "enemy": "colossus-metronome-hard",
+  "supports": [
+    "enemy-sup-shell-hr",
+    "enemy-sup-defense-2",
+    "enemy-sup-charge-fast"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 12
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 40
+    }
+  ],
+  "summary": "Epic 80 困难线守门巨像，硬壳与高防并存。",
+  "listed": true
+}

@@ -1,10 +1,10 @@
 {
   "fixed": {
-    "coins": 150,
+    "coins": 200,
     "cardExp": 320,
-    "expPool": 1600,
+    "expPool": 1900,
     "items": [{ "itemId": "shard-R", "count": 2 }],
-    "modChips": [{ "stars": 1, "count": 1 }]
+    "essence": 6
   },
   "random": {
     "rolls": 1,

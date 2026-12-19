@@ -1,0 +1,12 @@
+{
+  "enemy": "hidden-ar0-lullaby",
+  "listed": false,
+  "supports": ["enemy-sup-suppression-ap", "enemy-sup-barrier-2"],
+  "stars": [
+    { "type": "turnsAtMost", "value": 18 },
+    { "type": "noDown" },
+    { "type": "apSpentAtMost", "value": 130 }
+  ],
+  "summary": "Ch7 隐藏彩蛋：裹着连帽卫衣抱枕头打瞌睡的 AR0 极慢谱面精灵，专考替补轮换与解控抢输出。",
+  "intro": "💤 连帽卫衣的阴影里传来轻柔的哈欠声……AR0 催眠摇篮曲「眠音」把谱面流速拉到了极限之慢！"
+}

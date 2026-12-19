@@ -1,0 +1,134 @@
+{
+  "name": "隐者 · 四模组奇点",
+  "title": "Ch6 隐藏守门 · HDDTHRFL",
+  "tier": "boss",
+  "element": "metal",
+  "weaknesses": [
+    "fire"
+  ],
+  "hiddenWeaknesses": [
+    "dark"
+  ],
+  "weaknessWindows": [],
+  "traits": [],
+  "stats": {
+    "hp": 3450000,
+    "atk": 55000,
+    "int": 55000,
+    "def": 82000
+  },
+  "ai": {
+    "moves": {
+      "hr-break": {
+        "kind": "break_support",
+        "label": "HR 缩圈拆防",
+        "desc": "检测到玩家防御支援时强行拆除",
+        "element": "metal",
+        "power": 1.1,
+        "hits": 1,
+        "breakTier": 2,
+        "cooldown": 2
+      },
+      "hr-slam": {
+        "kind": "heavy_phys",
+        "label": "HR 极限重锤",
+        "desc": "高额物理重击并附带 DOWN 威胁",
+        "element": "metal",
+        "power": 1.4,
+        "hits": 1,
+        "causesDown": true
+      },
+      "dt-burst": {
+        "kind": "attack",
+        "label": "DT 1.5x 三连速攻",
+        "desc": "三段物理连击并附带迟缓",
+        "element": "thunder",
+        "power": 0.6,
+        "hits": 3,
+        "status": "slow"
+      },
+      "fl-barrier": {
+        "kind": "add_support",
+        "label": "FL 暗幕护盾",
+        "desc": "补充 1 层微障",
+        "element": "dark",
+        "power": 0,
+        "hits": 0,
+        "supportId": "enemy-sup-barrier-1",
+        "cooldown": 3
+      },
+      "fl-silence": {
+        "kind": "magic",
+        "label": "FL 静默判决",
+        "desc": "高伤暗属性法术并附带沉默",
+        "element": "dark",
+        "power": 1.3,
+        "hits": 1,
+        "status": "silence"
+      }
+    },
+    "script": [
+      {
+        "when": {
+          "all": [
+            {
+              "turnMod": [
+                3,
+                0
+              ]
+            },
+            {
+              "playerSupportKindAtLeast": {
+                "kind": "defense",
+                "count": 1
+              }
+            }
+          ]
+        },
+        "use": "hr-break",
+        "cooldown": 2
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "hr-slam"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            1
+          ]
+        },
+        "use": "dt-burst"
+      },
+      {
+        "when": {
+          "all": [
+            {
+              "turnMod": [
+                3,
+                2
+              ]
+            },
+            {
+              "enemySupportKindBelow": {
+                "kind": "barrier",
+                "count": 1
+              }
+            }
+          ]
+        },
+        "use": "fl-barrier",
+        "cooldown": 3
+      },
+      {
+        "otherwise": "fl-silence"
+      }
+    ]
+  }
+}

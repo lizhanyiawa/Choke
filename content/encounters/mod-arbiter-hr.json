@@ -1,0 +1,22 @@
+{
+  "enemy": "mod-arbiter-hr",
+  "supports": [
+    "enemy-sup-shell-hr",
+    "enemy-sup-defense-1"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 12
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 40
+    }
+  ],
+  "summary": "HR 规则化身：硬壳加身，考验单发穿透。",
+  "listed": false
+}

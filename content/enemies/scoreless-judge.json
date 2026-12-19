@@ -3,13 +3,17 @@
   "title": "物理 BOSS · 无谱之拳",
   "tier": "boss",
   "element": "physical",
-  "weaknesses": ["light"],
-  "hiddenWeaknesses": ["metal"],
+  "weaknesses": [
+    "light"
+  ],
+  "hiddenWeaknesses": [
+    "metal"
+  ],
   "stats": {
-    "hp": 625000,
-    "atk": 5250,
-    "int": 2000,
-    "def": 12000
+    "hp": 1820000,
+    "atk": 31000,
+    "int": 26000,
+    "def": 58000
   },
   "ai": {
     "moves": {
@@ -20,7 +24,8 @@
         "power": 1.6,
         "hits": 1,
         "causesDown": true,
-        "desc": "【附带 DOWN】高额物理重击"
+        "desc": "【附带 DOWN】高额物理重击",
+        "cooldown": 2
       },
       "jab-combo": {
         "kind": "attack",
@@ -41,9 +46,40 @@
       }
     },
     "script": [
-      { "when": { "turnMod": [3, 0] }, "use": "dread" },
-      { "when": { "turnMod": [2, 0] }, "use": "verdict" },
-      { "otherwise": "jab-combo" }
+      {
+        "when": {
+          "all": [
+            {
+              "playerDefenseAtLeast": 2
+            },
+            {
+              "shieldBroken": false
+            }
+          ]
+        },
+        "use": "verdict"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "dread"
+      },
+      {
+        "when": {
+          "turnMod": [
+            2,
+            0
+          ]
+        },
+        "use": "verdict"
+      },
+      {
+        "otherwise": "jab-combo"
+      }
     ]
   }
 }

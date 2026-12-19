@@ -1,0 +1,12 @@
+{
+  "enemy": "storm-maestro-solo",
+  "listed": false,
+  "supports": ["enemy-sup-storm-charge", "enemy-sup-barrier-1"],
+  "stars": [
+    { "type": "turnsAtMost", "value": 12 },
+    { "type": "noDown" },
+    { "type": "apSpentAtMost", "value": 55 }
+  ],
+  "summary": "1v1 独奏决斗：雷鸣首席摘下群体控场，与你的本体卡进行纯粹的节拍单挑。",
+  "intro": "⚡ 雷鸣首席收起伴奏乐团：「就你一个人吗？来一场纯粹的 1v1 独奏吧！」"
+}

@@ -1,0 +1,123 @@
+{
+  "kind": "weekly",
+  "name": "周常 · 高威胁贪心试炼",
+  "summary": "14 层周常贪心试炼！走危险分支可快速叠高威胁与掉落倍率（最高 2.8×），打不动随时撤退把一路收获带回家。",
+  "deckSize": 14,
+  "maxSlots": 7,
+  "rewards": "weekly-gauntlet-clear",
+  "difficulty": {
+    "startThreat": 0,
+    "thresholds": [
+      3,
+      6,
+      10,
+      15
+    ],
+    "hpMult": [
+      1,
+      1.08,
+      1.18,
+      1.3,
+      1.45
+    ],
+    "atkMult": [
+      1,
+      1.1,
+      1.22,
+      1.36,
+      1.52
+    ],
+    "intMult": [
+      1,
+      1.1,
+      1.22,
+      1.36,
+      1.52
+    ],
+    "defMult": [
+      1,
+      1.04,
+      1.08,
+      1.13,
+      1.18
+    ],
+    "lootMult": [
+      1,
+      1.35,
+      1.75,
+      2.2,
+      2.8
+    ]
+  },
+  "generate": {
+    "layers": 14,
+    "branchRate": 0.7,
+    "weights": {
+      "battle": 8,
+      "rest": 0,
+      "treasure": 2,
+      "empty": 0
+    },
+    "battleRewards": "weekly-gauntlet-battle",
+    "bossRewards": "weekly-gauntlet-boss",
+    "battles": [
+      {
+        "encounter": "pass-threshold-hound",
+        "weight": 2
+      },
+      {
+        "encounter": "mindblock-phantom",
+        "weight": 2
+      },
+      {
+        "encounter": "deathstream-sentinel",
+        "weight": 2
+      },
+      {
+        "encounter": "fingerlock-shade",
+        "weight": 2
+      },
+      {
+        "encounter": "hr-monolith",
+        "weight": 2
+      },
+      {
+        "encounter": "dt-blur",
+        "weight": 2
+      },
+      {
+        "encounter": "bubble-pop-specter",
+        "weight": 2
+      }
+    ],
+    "bosses": [
+      {
+        "encounter": "choke-demon-p2",
+        "weight": 1
+      },
+      {
+        "encounter": "storm-maestro-p2",
+        "weight": 1
+      },
+      {
+        "encounter": "mod-arbiter-final",
+        "weight": 1
+      },
+      {
+        "encounter": "bng-grand-censor",
+        "weight": 1
+      }
+    ],
+    "chests": [
+      {
+        "rewards": "weekly-gauntlet-chest",
+        "weight": 1
+      }
+    ],
+    "danger": {
+      "rate": 0.35,
+      "threat": 2,
+      "rewards": "weekly-gauntlet-danger"
+    }
+  }
+}

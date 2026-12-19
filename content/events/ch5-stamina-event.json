@@ -1,0 +1,23 @@
+{
+  "title": "220BPM 指力极限",
+  "text": "连续几百个圆圈串让左手开始发僵，前方还有两条节拍线。",
+  "options": [
+    {
+      "text": "微调坐姿放松手腕（威胁 -1）",
+      "threat": -1,
+      "set": [
+        "ch5-steady"
+      ]
+    },
+    {
+      "text": "咬牙硬切 240BPM 冲刺（威胁 +1，expPool +1000）",
+      "threat": 1,
+      "reward": {
+        "expPool": 1000
+      },
+      "set": [
+        "ch5-burst"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "enemy": "last-note-jitter",
+  "supports": [],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 6
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 16
+    }
+  ],
+  "summary": "带恐惧降 AP 回复，速战速决。",
+  "listed": true
+}

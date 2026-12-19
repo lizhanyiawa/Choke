@@ -1,0 +1,23 @@
+{
+  "title": "千 PP 断连裂隙 · 最后的准备",
+  "text": "前方就是全游最难的隐藏关底，不要在这里无谓堆高威胁档位。",
+  "options": [
+    {
+      "text": "收起杂念，保持 Tier 1 最佳状态进场（获得古神挑战印记）",
+      "threat": 0,
+      "set": [
+        "ch8-god-challenger"
+      ]
+    },
+    {
+      "text": "再补一瓶精华再上（essence +30，获得古神挑战印记）",
+      "threat": 0,
+      "reward": {
+        "essence": 30
+      },
+      "set": [
+        "ch8-god-challenger"
+      ]
+    }
+  ]
+}

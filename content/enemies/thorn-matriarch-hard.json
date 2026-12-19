@@ -1,0 +1,80 @@
+{
+  "name": "荆冠母树 · 狂野",
+  "title": "第 2 章困难 · 棘海苏生",
+  "tier": "boss",
+  "element": "wood",
+  "weaknesses": [
+    "fire"
+  ],
+  "hiddenWeaknesses": [
+    "metal"
+  ],
+  "weaknessWindows": [],
+  "traits": [],
+  "stats": {
+    "hp": 1320000,
+    "atk": 29000,
+    "int": 31000,
+    "def": 46000
+  },
+  "ai": {
+    "moves": {
+      "undying-sap": {
+        "kind": "heal",
+        "label": "不死树液再生",
+        "desc": "未被禁疗时回复 8% 最大生命",
+        "element": "wood",
+        "power": 0,
+        "hits": 0,
+        "healPct": 0.04,
+        "cooldown": 2
+      },
+      "thorn-crown": {
+        "kind": "heavy_phys",
+        "label": "荆棘王冠重压",
+        "desc": "高伤物理重击并附带 DOWN 威胁",
+        "element": "wood",
+        "power": 1.55,
+        "hits": 1,
+        "causesDown": true
+      },
+      "thorns-lash": {
+        "kind": "attack",
+        "label": "毒蔓抽击",
+        "desc": "二连抽击并附带中毒",
+        "element": "wood",
+        "power": 0.75,
+        "hits": 2,
+        "status": "poison"
+      }
+    },
+    "script": [
+      {
+        "when": {
+          "all": [
+            {
+              "hpBelow": 0.85
+            },
+            {
+              "notHasStatus": "heal_block"
+            }
+          ]
+        },
+        "use": "undying-sap",
+        "cooldown": 2
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "thorn-crown"
+      },
+      {
+        "otherwise": "thorns-lash"
+      }
+    ]
+  }
+}

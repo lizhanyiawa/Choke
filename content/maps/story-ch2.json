@@ -2,121 +2,525 @@
   "kind": "main",
   "order": 2,
   "after": "story-ch1",
-  "name": "第 2 章 · 变速迷雾与社区淘金",
-  "summary": "SV 变速与社区悬赏交织！顶住凝霜舞者与余烬书记官的夹击，在日蚀中击败蚀拍日蚀。",
+  "name": "第 2 章 · 五分钟马拉松与体力边缘",
+  "summary": "五分钟长图拉锯与鼠标漂移的耐力考验！顶住反伤荆棘与木系再生，在终点击败荆冠母树。",
   "deckSize": 10,
   "maxSlots": 5,
-  "start": "n1",
+  "start": "m1",
   "rewards": "story-ch2-clear",
+  "difficulty": {
+    "thresholds": [
+      3,
+      6,
+      10,
+      15
+    ],
+    "hpMult": [
+      1,
+      1.08,
+      1.18,
+      1.3,
+      1.45
+    ],
+    "atkMult": [
+      1,
+      1.1,
+      1.22,
+      1.36,
+      1.52
+    ],
+    "intMult": [
+      1,
+      1.1,
+      1.22,
+      1.36,
+      1.52
+    ],
+    "defMult": [
+      1,
+      1.04,
+      1.08,
+      1.13,
+      1.18
+    ],
+    "lootMult": [
+      1,
+      1.25,
+      1.55,
+      1.95,
+      2.5
+    ]
+  },
   "objectives": [
-    { "label": "硬读 0.5× 绿线变速不慌", "flag": "sv-master" },
-    { "label": "以高威胁档位通关（≥ 2 档）", "tierAtLeast": 2 },
-    { "label": "接下社区 Ranked 悬赏榜", "flag": "bounty-hunter" }
+    {
+      "label": "硬读 0.5× 绿线变速（sv-master）",
+      "flag": "sv-master"
+    },
+    {
+      "label": "以高威胁档位通关（≥ 2 档）",
+      "tierAtLeast": 2
+    },
+    {
+      "label": "接下社区 Ranked 悬赏榜（bounty-hunter）",
+      "flag": "bounty-hunter"
+    }
   ],
   "nodes": {
-    "n1": {
+    "m1": {
       "type": "story",
       "story": "ch2-intro",
-      "title": "变速迷雾入口",
-      "pos": [0, 0],
-      "next": ["n2"]
+      "title": "马拉松起跑线",
+      "pos": [
+        0,
+        0
+      ],
+      "next": [
+        "m2"
+      ]
     },
-    "n2": { "type": "empty", "title": "迷雾前廊", "pos": [1, 0], "next": ["n3"] },
-    "n3": {
+    "m2": {
+      "type": "battle",
+      "encounter": "mouse-drift-imp",
+      "rewards": "story-ch2-battle",
+      "title": "鼠标漂移小妖",
+      "pos": [
+        1,
+        0
+      ],
+      "next": [
+        "m3"
+      ]
+    },
+    "m3": {
+      "type": "battle",
+      "encounter": "sv-glitch-wisp",
+      "rewards": "story-ch2-battle",
+      "title": "SV 变速幻影",
+      "pos": [
+        2,
+        0
+      ],
+      "next": [
+        "m4"
+      ]
+    },
+    "m4": {
+      "type": "branch",
+      "prompt": "选择耐力路线：上路简单护腕线，中路普通马拉松线，下路 Epic 80 5+5 困难线。",
+      "pos": [
+        3,
+        0
+      ],
+      "next": [
+        "m5e",
+        "m5n",
+        "m5h"
+      ]
+    },
+    "m5e": {
+      "type": "event",
+      "event": "osu-sv-gimmick",
+      "title": "0.5x 绿线减速适应",
+      "pos": [
+        4,
+        -2
+      ],
+      "next": [
+        "m6e"
+      ]
+    },
+    "m6e": {
       "type": "battle",
       "encounter": "frost-dancer",
       "rewards": "story-ch2-battle",
-      "title": "冰霜滑步 · 凝霜舞者",
-      "pos": [2, 0],
-      "next": ["n4"]
+      "title": "凝霜舞者",
+      "pos": [
+        5,
+        -2
+      ],
+      "next": [
+        "m7e"
+      ]
     },
-    "n4": { "type": "empty", "title": "绿线转角", "pos": [3, 0], "next": ["n5"] },
-    "n5": {
-      "type": "event",
-      "event": "osu-sv-gimmick",
-      "title": "0.5× 绿线变速",
-      "pos": [4, 0],
-      "next": ["n6"]
-    },
-    "n6": { "type": "empty", "title": "社区分岔口", "pos": [5, 0], "next": ["n7"] },
-    "n7": {
-      "type": "branch",
-      "prompt": "左路是高赏金 Ranked 悬赏 + 余烬书记官，右路是毒藤琴师 + 休整补给",
-      "pos": [6, 0],
-      "next": ["n8a", "n8b"]
-    },
-    "n8a": {
-      "type": "event",
-      "event": "osu-ranked-bounty",
-      "title": "Ranked 赏金榜",
-      "threat": 1,
-      "pos": [7, -1],
-      "next": ["n9a"]
-    },
-    "n9a": { "type": "empty", "title": "炽热长廊", "pos": [8, -1], "next": ["n10a"] },
-    "n10a": {
-      "type": "battle",
-      "encounter": "ember-scribe",
-      "rewards": "story-ch2-chest",
-      "title": "精英 · 余烬书记官",
-      "threat": 1,
-      "pos": [9, -1],
-      "next": ["n11"]
-    },
-    "n8b": { "type": "empty", "title": "老图藤廊", "pos": [7, 1], "next": ["n9b"] },
-    "n9b": {
+    "m7e": {
       "type": "battle",
       "encounter": "vine-fiddler",
       "rewards": "story-ch2-battle",
-      "title": "毒藤琴师 · 缠弦藤妖",
-      "pos": [8, 1],
-      "next": ["n10b"]
+      "title": "缠弦藤妖",
+      "pos": [
+        6,
+        -2
+      ],
+      "next": [
+        "m8e"
+      ]
     },
-    "n10b": {
-      "type": "rest",
-      "title": "社区咖啡角休整",
-      "pos": [9, 1],
-      "next": ["n11"]
+    "m8e": {
+      "type": "battle",
+      "encounter": "mouse-drift-imp",
+      "rewards": "story-ch2-battle",
+      "title": "漂移耐力战",
+      "pos": [
+        7,
+        -2
+      ],
+      "next": [
+        "m9e"
+      ]
     },
-    "n11": { "type": "empty", "title": "淘金广场", "pos": [10, 0], "next": ["n12"] },
-    "n12": {
+    "m9e": {
+      "type": "battle",
+      "encounter": "sv-glitch-wisp",
+      "rewards": "story-ch2-battle",
+      "title": "绿线波动幻影",
+      "pos": [
+        8,
+        -2
+      ],
+      "next": [
+        "m10e"
+      ]
+    },
+    "m10e": {
+      "type": "battle",
+      "encounter": "frost-dancer",
+      "rewards": "story-ch2-battle",
+      "title": "低速读图练习",
+      "pos": [
+        9,
+        -2
+      ],
+      "next": [
+        "m11e"
+      ]
+    },
+    "m11e": {
+      "type": "battle",
+      "encounter": "vine-fiddler",
+      "rewards": "story-ch2-battle",
+      "title": "林间弦音",
+      "pos": [
+        10,
+        -2
+      ],
+      "next": [
+        "m12e"
+      ]
+    },
+    "m12e": {
+      "type": "battle",
+      "encounter": "bare-brawler",
+      "rewards": "story-ch2-battle",
+      "title": "无谱拳手热身",
+      "pos": [
+        12,
+        -2
+      ],
+      "next": [
+        "m13e"
+      ]
+    },
+    "m13e": {
       "type": "treasure",
       "rewards": "story-ch2-chest",
-      "title": "社区精选补给箱",
-      "pos": [11, 0],
-      "next": ["n13"]
+      "title": "社区稳健补给箱",
+      "pos": [
+        14,
+        -2
+      ],
+      "next": [
+        "m17n"
+      ]
     },
-    "n13": { "type": "empty", "title": "镜面回廊", "pos": [12, 0], "next": ["n14"] },
-    "n14": {
+    "m5n": {
       "type": "battle",
-      "encounter": "mirror-warden",
+      "encounter": "mouse-drift-imp",
       "rewards": "story-ch2-battle",
-      "title": "精英 · 镜面守望者",
+      "title": "马拉松第 1 分钟",
+      "pos": [
+        4,
+        0
+      ],
+      "next": [
+        "m6n"
+      ]
+    },
+    "m6n": {
+      "type": "battle",
+      "encounter": "sv-glitch-wisp",
+      "rewards": "story-ch2-battle",
+      "title": "马拉松第 2 分钟",
+      "pos": [
+        5,
+        0
+      ],
+      "next": [
+        "m7n"
+      ]
+    },
+    "m7n": {
+      "type": "battle",
+      "encounter": "frost-dancer",
+      "rewards": "story-ch2-battle",
+      "title": "凝霜舞者阻截",
+      "pos": [
+        6,
+        0
+      ],
+      "next": [
+        "m8n"
+      ]
+    },
+    "m8n": {
+      "type": "event",
+      "event": "osu-ranked-bounty",
+      "title": "社区 Ranked 悬赏榜",
       "threat": 1,
-      "pos": [13, 0],
-      "next": ["n15"]
+      "pos": [
+        7,
+        0
+      ],
+      "next": [
+        "m9n"
+      ]
     },
-    "n15": { "type": "empty", "title": "日蚀前室", "pos": [14, 0], "next": ["n16"] },
-    "n16": {
-      "type": "rest",
-      "title": "校准 Offset 整备",
-      "pos": [15, 0],
-      "next": ["n17"]
+    "m9n": {
+      "type": "battle",
+      "encounter": "ember-scribe",
+      "rewards": "story-ch2-chest",
+      "title": "精英 · 焚谱书记官",
+      "threat": 1,
+      "pos": [
+        8,
+        0
+      ],
+      "next": [
+        "m10n"
+      ]
     },
-    "n17": { "type": "empty", "title": "日蚀祭坛", "pos": [16, 0], "next": ["n18"] },
-    "n18": {
+    "m10n": {
+      "type": "battle",
+      "encounter": "vine-fiddler",
+      "rewards": "story-ch2-battle",
+      "title": "马拉松第 3 分钟",
+      "pos": [
+        9,
+        0
+      ],
+      "next": [
+        "m11n"
+      ]
+    },
+    "m11n": {
+      "type": "battle",
+      "encounter": "bare-brawler",
+      "rewards": "story-ch2-battle",
+      "title": "精英 · 无谱拳手",
+      "pos": [
+        10,
+        0
+      ],
+      "next": [
+        "m12n"
+      ]
+    },
+    "m12n": {
+      "type": "battle",
+      "encounter": "annual-ring-warden",
+      "rewards": "story-ch2-chest",
+      "title": "精英 · 年轮守护者",
+      "pos": [
+        11,
+        0
+      ],
+      "next": [
+        "m13n"
+      ]
+    },
+    "m13n": {
+      "type": "battle",
+      "encounter": "clay-drum-guard",
+      "rewards": "story-ch2-battle",
+      "title": "精英 · 陶鼓守卫",
+      "pos": [
+        12,
+        0
+      ],
+      "next": [
+        "m14n"
+      ]
+    },
+    "m14n": {
+      "type": "branch",
+      "prompt": "Boss 前双分支：左路降速喘息保连击，右路强冲陶鼓守卫抢高阶宝箱。",
+      "pos": [
+        13,
+        0
+      ],
+      "next": [
+        "m15nl",
+        "m15nr"
+      ]
+    },
+    "m15nl": {
+      "type": "event",
+      "event": "ch2-pace-event",
+      "title": "左路 · 间奏甩手腕",
+      "pos": [
+        15,
+        -0.8
+      ],
+      "next": [
+        "m17n"
+      ]
+    },
+    "m15nr": {
+      "type": "battle",
+      "encounter": "clay-drum-guard",
+      "rewards": "story-ch2-battle",
+      "title": "右路 · 陶鼓双连冲",
+      "threat": 1,
+      "pos": [
+        14,
+        0.8
+      ],
+      "next": [
+        "m16nr"
+      ]
+    },
+    "m16nr": {
+      "type": "treasure",
+      "rewards": "story-ch2-chest",
+      "title": "右路 · 马拉松高阶箱",
+      "pos": [
+        15,
+        0.8
+      ],
+      "next": [
+        "m17n"
+      ]
+    },
+    "m17n": {
       "type": "story",
       "story": "ch2-boss-pre",
-      "title": "蚀拍日蚀降临",
-      "pos": [17, 0],
-      "next": ["n19"]
+      "title": "荆冠母树苏醒",
+      "pos": [
+        16,
+        0
+      ],
+      "next": [
+        "m18n"
+      ]
     },
-    "n19": {
+    "m18n": {
       "type": "boss",
-      "encounter": "tempo-eclipse",
+      "encounter": "thorn-matriarch",
       "rewards": "story-ch2-boss",
-      "title": "关底 BOSS · 蚀拍日蚀",
-      "pos": [18, 0],
+      "title": "关底 Boss · 荆冠母树",
+      "pos": [
+        18,
+        0
+      ],
+      "next": []
+    },
+    "m5h": {
+      "type": "battle",
+      "encounter": "bare-brawler",
+      "rewards": "story-ch2-battle",
+      "title": "困难 · 拳手乱打",
+      "pos": [
+        4,
+        2.5
+      ],
+      "next": [
+        "m6h"
+      ]
+    },
+    "m6h": {
+      "type": "battle",
+      "encounter": "ember-scribe",
+      "rewards": "story-ch2-chest",
+      "title": "困难 · 焚谱书记官",
+      "pos": [
+        6,
+        2.5
+      ],
+      "next": [
+        "m7h"
+      ]
+    },
+    "m7h": {
+      "type": "battle",
+      "encounter": "annual-ring-warden",
+      "rewards": "story-ch2-chest",
+      "title": "困难 · 年轮守护者",
+      "pos": [
+        8,
+        2.5
+      ],
+      "next": [
+        "m8h"
+      ]
+    },
+    "m8h": {
+      "type": "battle",
+      "encounter": "clay-drum-guard",
+      "rewards": "story-ch2-battle",
+      "title": "困难 · 陶鼓重甲线",
+      "pos": [
+        10,
+        2.5
+      ],
+      "next": [
+        "m9h"
+      ]
+    },
+    "m9h": {
+      "type": "battle",
+      "encounter": "ch2-marathon-hydra-hard",
+      "rewards": "story-ch2-hard-chest",
+      "title": "困难精英 · 万连马拉松九头蛇",
+      "pos": [
+        12,
+        2.5
+      ],
+      "next": [
+        "m10h"
+      ]
+    },
+    "m10h": {
+      "type": "treasure",
+      "rewards": "story-ch2-hard-chest",
+      "title": "困难补给 · 五分钟金库",
+      "pos": [
+        14,
+        2.5
+      ],
+      "next": [
+        "m11h"
+      ]
+    },
+    "m11h": {
+      "type": "story",
+      "story": "ch2-hard-pre",
+      "title": "狂野荆棘觉醒",
+      "pos": [
+        16,
+        2.5
+      ],
+      "next": [
+        "m12h"
+      ]
+    },
+    "m12h": {
+      "type": "boss",
+      "encounter": "thorn-matriarch-hard",
+      "rewards": "story-ch2-hard-boss",
+      "title": "困难关底 · 荆冠母树 狂野",
+      "pos": [
+        18,
+        2.5
+      ],
       "next": []
     }
   }

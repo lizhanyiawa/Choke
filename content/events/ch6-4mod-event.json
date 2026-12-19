@@ -1,0 +1,23 @@
+{
+  "title": "四模组同步激活",
+  "text": "HD + HR + DT + FL 正在同时扭曲谱面规则。",
+  "options": [
+    {
+      "text": "稳住呼吸适应缩圈与隐身（获得奇点印记，不涨威胁）",
+      "threat": 0,
+      "set": [
+        "ch6-4mod-clear"
+      ]
+    },
+    {
+      "text": "顶着高压先收一份精华（威胁 +1，essence +25）",
+      "threat": 1,
+      "reward": {
+        "essence": 25
+      },
+      "set": [
+        "ch6-4mod-clear"
+      ]
+    }
+  ]
+}

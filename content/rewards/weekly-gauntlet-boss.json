@@ -1,0 +1,14 @@
+{
+  "fixed": {
+    "coins": 700,
+    "cardExp": 800,
+    "expPool": 3600,
+    "essence": 35,
+    "packs": [
+      {
+        "pool": "sky",
+        "count": 1
+      }
+    ]
+  }
+}

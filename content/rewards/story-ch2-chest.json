@@ -1,9 +1,9 @@
 {
   "fixed": {
-    "coins": 220,
-    "expPool": 1200,
+    "coins": 280,
+    "expPool": 1600,
     "items": [{ "itemId": "shard-E", "count": 2 }],
-    "modChips": [{ "stars": 2, "count": 1 }]
+    "essence": 10
   },
   "random": {
     "rolls": 1,

@@ -1,0 +1,23 @@
+{
+  "title": "折返滑条读谱抉择",
+  "text": "谱面上突然出现了一串高速折返滑条，末尾还藏着变速绿线。",
+  "options": [
+    {
+      "text": "稳健跟滑条尾判，保住全连心态（威胁 -1）",
+      "threat": -1,
+      "set": [
+        "ch3-clean-read"
+      ]
+    },
+    {
+      "text": "预判甩笔强吃，赌一手高额赏金（威胁 +1，expPool +500）",
+      "threat": 1,
+      "reward": {
+        "expPool": 500
+      },
+      "set": [
+        "ch3-greedy-read"
+      ]
+    }
+  ]
+}

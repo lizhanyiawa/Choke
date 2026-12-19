@@ -1,0 +1,23 @@
+{
+  "title": "卸下 Mod · 回归原谱",
+  "text": "你可以先卸掉几层让人眼花的视觉 Mod，稳步推进。",
+  "options": [
+    {
+      "text": "关掉背景暗化与加速（威胁 -1）",
+      "threat": -1,
+      "set": [
+        "ch6-safe"
+      ]
+    },
+    {
+      "text": "保留原速顺手摸个补给（coins +180）",
+      "threat": 0,
+      "reward": {
+        "coins": 180
+      },
+      "set": [
+        "ch6-safe"
+      ]
+    }
+  ]
+}

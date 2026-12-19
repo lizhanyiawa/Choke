@@ -1,0 +1,23 @@
+{
+  "title": "AR 护眼滤镜",
+  "text": "Tech 图的缩圈速度忽快忽慢，你可以调整一下皮肤透明度。",
+  "options": [
+    {
+      "text": "调暗背景并固定节拍线（威胁 -1）",
+      "threat": -1,
+      "set": [
+        "ch3-safe-skin"
+      ]
+    },
+    {
+      "text": "保持原样直接开冲（金币 +80）",
+      "threat": 0,
+      "reward": {
+        "coins": 80
+      },
+      "set": [
+        "ch3-raw-skin"
+      ]
+    }
+  ]
+}

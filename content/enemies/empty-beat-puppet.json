@@ -3,12 +3,15 @@
   "title": "物理 · 普通",
   "tier": "normal",
   "element": "physical",
-  "weaknesses": ["light", "fire"],
+  "weaknesses": [
+    "light",
+    "fire"
+  ],
   "stats": {
-    "hp": 85000,
-    "atk": 2100,
-    "int": 1000,
-    "def": 4250
+    "hp": 138000,
+    "atk": 10000,
+    "int": 8000,
+    "def": 12000
   },
   "ai": {
     "moves": {
@@ -31,8 +34,18 @@
       }
     },
     "script": [
-      { "always": "jab" },
-      { "when": { "turnMod": [3, 0] }, "use": "stomp" }
+      {
+        "always": "jab"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "stomp"
+      }
     ]
   }
 }

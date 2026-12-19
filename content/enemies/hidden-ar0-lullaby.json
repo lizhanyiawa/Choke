@@ -1,0 +1,75 @@
+{
+  "name": "隐者 · AR0 催眠摇篮曲「眠音」",
+  "title": "极低 AR 催眠谱面精灵",
+  "tier": "boss",
+  "element": "ice",
+  "weaknesses": ["fire", "thunder"],
+  "hiddenWeaknesses": ["light"],
+  "weaknessWindows": [],
+  "shieldMax": 6,
+  "traits": ["spirit"],
+  "stats": {
+    "hp": 3150000,
+    "atk": 52000,
+    "int": 58000,
+    "def": 78000
+  },
+  "ai": {
+    "moves": {
+      "re-barrier": {
+        "kind": "add_support",
+        "label": "绒枕音障",
+        "desc": "补充 2 层音障，拖慢读图节奏",
+        "element": "ice",
+        "power": 0,
+        "hits": 0,
+        "supportId": "enemy-sup-barrier-2",
+        "cooldown": 4
+      },
+      "ar0-lullaby": {
+        "kind": "debuff",
+        "label": "AR0 催眠摇篮曲",
+        "desc": "极低读图缩圈引发前排昏睡眩晕",
+        "element": "ice",
+        "power": 0.85,
+        "hits": 1,
+        "status": "stun",
+        "cooldown": 2
+      },
+      "silent-pillow": {
+        "kind": "heavy_magic",
+        "label": "抱枕消音重压",
+        "desc": "强力冰属性重击并附带沉默与 DOWN 威胁",
+        "element": "ice",
+        "power": 1.5,
+        "hits": 1,
+        "status": "silence",
+        "causesDown": true
+      },
+      "slow-beat": {
+        "kind": "magic",
+        "label": "0.25x 拖拍滑条",
+        "desc": "两段慢速谱面打击并附带迟缓",
+        "element": "ice",
+        "power": 0.75,
+        "hits": 2,
+        "status": "slow"
+      },
+      "dream-note": {
+        "kind": "magic",
+        "label": "梦呓单音",
+        "desc": "冰属性谱面音符打击",
+        "element": "ice",
+        "power": 0.95,
+        "hits": 1
+      }
+    },
+    "script": [
+      { "when": { "enemySupportKindBelow": { "kind": "barrier", "count": 1 } }, "use": "re-barrier", "cooldown": 4 },
+      { "when": { "turnMod": [3, 0] }, "use": "silent-pillow" },
+      { "when": { "playerNotHasStatus": "stun" }, "use": "ar0-lullaby", "cooldown": 2 },
+      { "when": { "turnMod": [2, 0] }, "use": "slow-beat" },
+      { "otherwise": "dream-note" }
+    ]
+  }
+}

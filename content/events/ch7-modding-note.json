@@ -1,0 +1,23 @@
+{
+  "title": "补全 Modding 回复",
+  "text": "在帖子下方礼貌回复每一条 Mod 建议，审查队列的压力稍微缓和了一些。",
+  "options": [
+    {
+      "text": "逐条认真回复并附上修改说明（威胁 -1）",
+      "threat": -1,
+      "set": [
+        "ch7-polite"
+      ]
+    },
+    {
+      "text": "一键感谢全部 Modder（coins +200）",
+      "threat": 0,
+      "reward": {
+        "coins": 200
+      },
+      "set": [
+        "ch7-polite"
+      ]
+    }
+  ]
+}

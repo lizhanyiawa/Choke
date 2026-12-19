@@ -1,0 +1,86 @@
+{
+  "name": "Mod 裁决者 · DTHR 终态",
+  "title": "第 6 章 Boss · 三番战",
+  "tier": "boss",
+  "element": "dark",
+  "weaknesses": [
+    "light"
+  ],
+  "hiddenWeaknesses": [
+    "fire"
+  ],
+  "weaknessWindows": [],
+  "traits": [],
+  "stats": {
+    "hp": 2337000,
+    "atk": 42500,
+    "int": 44000,
+    "def": 63000
+  },
+  "ai": {
+    "moves": {
+      "strike": {
+        "kind": "magic",
+        "label": "节奏冲击",
+        "element": "dark",
+        "power": 0.9,
+        "hits": 1,
+        "desc": "稳定节奏打击"
+      },
+      "heavy": {
+        "kind": "heavy_magic",
+        "label": "重拍终结",
+        "element": "dark",
+        "power": 1.55,
+        "hits": 1,
+        "causesDown": true,
+        "cooldown": 2,
+        "desc": "高威胁重拍打击"
+      },
+      "mend": {
+        "kind": "heal",
+        "label": "节拍校准",
+        "element": "dark",
+        "power": 0,
+        "hits": 0,
+        "healPct": 0.07,
+        "cooldown": 3,
+        "maxUses": 2,
+        "desc": "未被禁疗时回复 7% 生命"
+      }
+    },
+    "script": [
+      {
+        "when": {
+          "all": [
+            {
+              "hpBelow": 0.65
+            },
+            {
+              "notHasStatus": "heal_block"
+            }
+          ]
+        },
+        "use": "mend"
+      },
+      {
+        "when": {
+          "playerDefenseAtLeast": 2
+        },
+        "use": "heavy"
+      },
+      {
+        "otherwise": "strike"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "heavy"
+      }
+    ]
+  }
+}

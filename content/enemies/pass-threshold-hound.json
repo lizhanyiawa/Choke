@@ -1,0 +1,62 @@
+{
+  "name": "6★ 门槛猎犬",
+  "title": "第 4 章常规 · 准度守门员",
+  "tier": "normal",
+  "element": "physical",
+  "weaknesses": [
+    "light"
+  ],
+  "hiddenWeaknesses": [
+    "fire"
+  ],
+  "weaknessWindows": [],
+  "traits": [],
+  "stats": {
+    "hp": 680000,
+    "atk": 32000,
+    "int": 24000,
+    "def": 38000
+  },
+  "ai": {
+    "moves": {
+      "strike": {
+        "kind": "attack",
+        "label": "节奏冲击",
+        "element": "physical",
+        "power": 0.9,
+        "hits": 1,
+        "desc": "稳定节奏打击"
+      },
+      "heavy": {
+        "kind": "heavy_phys",
+        "label": "重拍终结",
+        "element": "physical",
+        "power": 1.55,
+        "hits": 1,
+        "causesDown": false,
+        "cooldown": 2,
+        "desc": "高威胁重拍打击"
+      }
+    },
+    "script": [
+      {
+        "when": {
+          "playerDefenseAtLeast": 2
+        },
+        "use": "heavy"
+      },
+      {
+        "otherwise": "strike"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "heavy"
+      }
+    ]
+  }
+}

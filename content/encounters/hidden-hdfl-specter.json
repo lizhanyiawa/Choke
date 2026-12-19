@@ -1,0 +1,22 @@
+{
+  "enemy": "hidden-hdfl-specter",
+  "supports": [
+    "enemy-sup-barrier-3",
+    "enemy-sup-suppression-ap"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 12
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 40
+    }
+  ],
+  "summary": "传奇守门：高闪盲区压制 AP 并沉默核心。",
+  "listed": false
+}

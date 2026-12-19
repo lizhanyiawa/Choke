@@ -3,14 +3,19 @@
   "title": "总比节奏快半拍的小妖",
   "tier": "normal",
   "element": "thunder",
-  "weaknesses": ["earth", "ice"],
-  "hiddenWeaknesses": ["physical"],
+  "weaknesses": [
+    "earth",
+    "ice"
+  ],
+  "hiddenWeaknesses": [
+    "physical"
+  ],
   "shieldMax": 3,
   "stats": {
-    "hp": 43000,
-    "atk": 1250,
-    "int": 1100,
-    "def": 2700
+    "hp": 74000,
+    "atk": 5400,
+    "int": 4800,
+    "def": 5600
   },
   "ai": {
     "moves": {
@@ -36,13 +41,26 @@
         "element": "physical",
         "power": 1.15,
         "hits": 1,
-        "desc": "每 3 回合一次的俯冲重击（建议抬防）"
+        "desc": "每 3 回合一次的俯冲重击（建议抬防）",
+        "cooldown": 2
       }
     },
     "script": [
-      { "always": "flutter" },
-      { "when": { "turnMod": [3, 0] }, "use": "dive" },
-      { "otherwise": "screech" }
+      {
+        "always": "flutter"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "dive"
+      },
+      {
+        "otherwise": "screech"
+      }
     ]
   }
 }

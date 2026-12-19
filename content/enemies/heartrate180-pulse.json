@@ -1,0 +1,79 @@
+{
+  "name": "心率 180 脉冲",
+  "title": "第 8 章常规 · 终末高压",
+  "tier": "normal",
+  "element": "fire",
+  "weaknesses": [
+    "ice"
+  ],
+  "hiddenWeaknesses": [
+    "earth"
+  ],
+  "weaknessWindows": [],
+  "traits": [],
+  "stats": {
+    "hp": 1100000,
+    "atk": 40000,
+    "int": 42000,
+    "def": 52000
+  },
+  "ai": {
+    "moves": {
+      "strike": {
+        "kind": "magic",
+        "label": "节奏冲击",
+        "element": "fire",
+        "power": 0.9,
+        "hits": 1,
+        "desc": "稳定节奏打击"
+      },
+      "heavy": {
+        "kind": "heavy_magic",
+        "label": "重拍终结",
+        "element": "fire",
+        "power": 1.55,
+        "hits": 1,
+        "causesDown": false,
+        "cooldown": 2,
+        "status": "burn",
+        "desc": "高威胁重拍打击"
+      },
+      "disrupt": {
+        "kind": "debuff",
+        "label": "失拍干扰",
+        "element": "fire",
+        "power": 0.65,
+        "hits": 1,
+        "status": "burn",
+        "cooldown": 3,
+        "desc": "附带干扰状态的打击"
+      }
+    },
+    "script": [
+      {
+        "when": {
+          "playerDefenseAtLeast": 2
+        },
+        "use": "heavy"
+      },
+      {
+        "when": {
+          "playerNotHasStatus": "burn"
+        },
+        "use": "disrupt"
+      },
+      {
+        "otherwise": "strike"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "heavy"
+      }
+    ]
+  }
+}

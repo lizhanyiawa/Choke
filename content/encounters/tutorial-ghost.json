@@ -20,6 +20,8 @@
   "intro": "教学讨伐战开始！",
   "listed": false,
   "recommend": {
-    "elements": ["fire"]
+    "elements": [
+      "fire"
+    ]
   }
 }

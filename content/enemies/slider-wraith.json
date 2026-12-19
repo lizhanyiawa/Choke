@@ -3,21 +3,35 @@
   "title": "序章关底 · 轻量化灵体",
   "tier": "normal",
   "element": "dark",
-  "weaknesses": ["light", "physical"],
-  "hiddenWeaknesses": ["fire"],
+  "weaknesses": [
+    "light",
+    "physical"
+  ],
+  "hiddenWeaknesses": [
+    "fire"
+  ],
   "weaknessWindows": [
     {
-      "when": { "turnMod": [2, 0] },
-      "elements": ["thunder"]
+      "when": {
+        "turnMod": [
+          2,
+          0
+        ]
+      },
+      "elements": [
+        "thunder"
+      ]
     }
   ],
   "shieldMax": 3,
-  "traits": ["spirit"],
+  "traits": [
+    "spirit"
+  ],
   "stats": {
-    "hp": 52500,
-    "atk": 1400,
-    "int": 1500,
-    "def": 3000
+    "hp": 145000,
+    "atk": 7600,
+    "int": 7800,
+    "def": 8500
   },
   "ai": {
     "moves": {
@@ -44,13 +58,26 @@
         "power": 1.25,
         "hits": 1,
         "causesDown": true,
-        "desc": "偶数回合的折返重击（附带 DOWN 威胁，记得抬高防御档位）"
+        "desc": "偶数回合的折返重击（附带 DOWN 威胁，记得抬高防御档位）",
+        "cooldown": 2
       }
     },
     "script": [
-      { "always": "whip" },
-      { "when": { "turnMod": [2, 0] }, "use": "snapback" },
-      { "otherwise": "wail" }
+      {
+        "always": "whip"
+      },
+      {
+        "when": {
+          "turnMod": [
+            2,
+            0
+          ]
+        },
+        "use": "snapback"
+      },
+      {
+        "otherwise": "wail"
+      }
     ]
   }
 }

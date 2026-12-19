@@ -2,7 +2,8 @@
   "enemy": "storm-maestro",
   "supports": [
     "enemy-sup-storm-charge",
-    "enemy-sup-storm-armor"
+    "enemy-sup-storm-armor",
+    "enemy-sup-barrier-2"
   ],
   "stars": [
     {

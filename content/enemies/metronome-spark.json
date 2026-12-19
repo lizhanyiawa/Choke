@@ -3,14 +3,18 @@
   "title": "高 BPM 灼热小节拍",
   "tier": "normal",
   "element": "fire",
-  "weaknesses": ["ice"],
-  "hiddenWeaknesses": ["earth"],
+  "weaknesses": [
+    "ice"
+  ],
+  "hiddenWeaknesses": [
+    "earth"
+  ],
   "shieldMax": 2,
   "stats": {
-    "hp": 36000,
-    "atk": 1150,
-    "int": 1300,
-    "def": 2500
+    "hp": 90000,
+    "atk": 7500,
+    "int": 7500,
+    "def": 9000
   },
   "ai": {
     "moves": {
@@ -41,9 +45,27 @@
       }
     },
     "script": [
-      { "always": "tick" },
-      { "when": { "turnMod": [2, 0] }, "use": "spark" },
-      { "when": { "turnMod": [3, 0] }, "use": "burn" }
+      {
+        "always": "tick"
+      },
+      {
+        "when": {
+          "turnMod": [
+            2,
+            0
+          ]
+        },
+        "use": "spark"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "burn"
+      }
     ]
   }
 }
