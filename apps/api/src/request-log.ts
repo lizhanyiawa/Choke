@@ -8,12 +8,16 @@ import { readSessionUser } from "./auth/guard"
  * 要配合 Fastify 的 LogController({ disableRequestLogging: true }) 使用。
  */
 export function registerRequestLog(app: FastifyInstance) {
-  const base = (request: FastifyRequest) => ({
-    method: request.method,
-    url: request.url,
-    userId: readSessionUser(request) ?? undefined,
-    ip: request.ip,
-  })
+  const base = (request: FastifyRequest) => {
+    // 匿名遥测的请求不记 IP 和账号，日志里也对不上人
+    if (request.url.startsWith("/telemetry/")) return { method: request.method, url: request.url }
+    return {
+      method: request.method,
+      url: request.url,
+      userId: readSessionUser(request) ?? undefined,
+      ip: request.ip,
+    }
+  }
 
   app.addHook("onResponse", async (request: FastifyRequest, reply: FastifyReply) => {
     const status = reply.statusCode

@@ -5,6 +5,7 @@ import { useSfxVolume } from "@/audio/useSfxVolume"
 import { useTheme } from "@/components/theme-provider"
 import { HudIcon } from "@/desk/hud/HudIcon"
 import { HudSection } from "@/desk/hud/HudParts"
+import { useTelemetryOptOut } from "@/telemetry"
 
 const THEMES = [
   { id: "dark", label: "暗色" },
@@ -18,6 +19,7 @@ export function AccountSettings() {
   const volume = useSfxVolume()
   const percent = Math.round(volume * 100)
   const muted = volume === 0
+  const [telemetryOptOut, setTelemetryOptOut] = useTelemetryOptOut()
 
   return (
     <section className="acct-sec">
@@ -69,6 +71,17 @@ export function AccountSettings() {
         <b className="acct-set__value hud-num">
           {muted ? "静音" : `${percent}%`}
         </b>
+      </div>
+      <div className="acct-set">
+        <span className="acct-set__label">匿名使用统计（遥测）</span>
+        <div className="hud-seg hud-seg--sm" role="group" aria-label="匿名使用统计（遥测）">
+          <button type="button" aria-pressed={!telemetryOptOut} onClick={() => setTelemetryOptOut(false)} data-sfx="toggle">
+            开启
+          </button>
+          <button type="button" aria-pressed={telemetryOptOut} onClick={() => setTelemetryOptOut(true)} data-sfx="toggle">
+            关闭
+          </button>
+        </div>
       </div>
     </section>
   )

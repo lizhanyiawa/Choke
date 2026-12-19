@@ -453,6 +453,7 @@ export const ledgerEntries = pgTable(
   (table) => [
     index("ledger_user_idx").on(table.userId, table.id.desc()),
     index("ledger_kind_ref_idx").on(table.kind, table.ref),
+    index("ledger_created_idx").on(table.createdAt),
     index("ledger_user_card_idx")
       .on(table.userCardId)
       .where(sql`${table.userCardId} is not null`),
@@ -774,4 +775,36 @@ export const chatReports = pgTable(
     index("chat_reports_status_idx").on(table.status, table.id.desc()),
     index("chat_reports_reporter_idx").on(table.reporterId, table.createdAt.desc()),
   ],
+)
+
+/** 匿名 UI 遥测：没有 user_id / IP；anon_session_id 是浏览器标签页里的一次性随机 id；见 migrations/0045 */
+export const telemetryEvents = pgTable(
+  "telemetry_events",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    anonSessionId: text("anon_session_id").notNull(),
+    eventType: text("event_type").notNull(),
+    page: text("page").notNull(),
+    target: text("target"),
+    durationMs: integer("duration_ms"),
+    uiMode: text("ui_mode").notNull(),
+    meta: jsonb("meta").$type<Record<string, string> | null>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("telemetry_events_created_idx").on(table.createdAt),
+    index("telemetry_events_type_page_idx").on(table.eventType, table.page, table.createdAt),
+  ],
+)
+
+/** 在线人数采样：每 5 分钟一行；见 migrations/0045 */
+export const onlineSnapshots = pgTable(
+  "online_snapshots",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    onlineCount: integer("online_count").notNull(),
+    wsCount: integer("ws_count").notNull(),
+    sampledAt: timestamp("sampled_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("online_snapshots_sampled_idx").on(table.sampledAt)],
 )

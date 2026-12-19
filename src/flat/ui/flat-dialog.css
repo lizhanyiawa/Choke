@@ -171,3 +171,40 @@
     animation: none;
   }
 }
+
+/* 隐私政策浮层：磨砂玻璃，深色下偏黑、亮色下偏白 */
+.fl-dialog--frost {
+  background:
+    linear-gradient(
+        90deg,
+        transparent 6%,
+        color-mix(in srgb, var(--arc-osu) 70%, transparent) 40%,
+        color-mix(in srgb, var(--arc-cyan) 60%, transparent) 72%,
+        transparent 94%
+      )
+      top / 100% 1px no-repeat,
+    rgb(14 18 30 / 0.72);
+  backdrop-filter: blur(22px) saturate(1.4);
+}
+:root.light .fl-dialog--frost {
+  background:
+    linear-gradient(
+        90deg,
+        transparent 6%,
+        color-mix(in srgb, var(--arc-osu) 70%, transparent) 40%,
+        color-mix(in srgb, var(--arc-cyan) 60%, transparent) 72%,
+        transparent 94%
+      )
+      top / 100% 1px no-repeat,
+    rgb(255 255 255 / 0.74);
+}
+.fl-policy {
+  display: grid;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--arc-ink);
+}
+.fl-policy p {
+  margin: 0;
+}

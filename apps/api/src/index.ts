@@ -20,6 +20,7 @@ import { cardRoutes } from "./routes/cards"
 import { deckRoutes } from "./routes/decks"
 import { expeditionRoutes } from "./routes/expeditions"
 import { adminRoutes } from "./routes/admin"
+import { adminTelemetryRoutes } from "./routes/admin-telemetry"
 import { mailRoutes } from "./routes/mails"
 import { ledgerRoutes } from "./routes/ledger"
 import { marketRoutes } from "./routes/market"
@@ -27,6 +28,7 @@ import { privateTradeRoutes } from "./routes/private-trades"
 import { modChipRoutes } from "./routes/mod-chips"
 import { packRoutes } from "./routes/packs"
 import { presenceRoutes } from "./routes/presence"
+import { telemetryRoutes } from "./routes/telemetry"
 import { progressionRoutes } from "./routes/progression"
 import { progressRoutes } from "./routes/progress"
 import { shopRoutes } from "./routes/shop"
@@ -36,6 +38,7 @@ import { chatRoutes } from "./routes/chat"
 import { chatAdminRoutes } from "./routes/chat-admin"
 import { socialRoutes } from "./routes/social"
 import { chatHub } from "./chat/hub"
+import { startOnlineSampler } from "./online-sampler"
 import { supplyRoutes } from "./routes/supply"
 import { questRoutes } from "./routes/quests"
 import { client, sql } from "./db/client"
@@ -79,6 +82,7 @@ await app.register(authRoutes)
 await app.register(accountRoutes)
 await app.register(packRoutes)
 await app.register(presenceRoutes)
+await app.register(telemetryRoutes)
 await app.register(battleRoutes)
 await app.register(cardRoutes)
 await app.register(deckRoutes)
@@ -88,6 +92,7 @@ await app.register(modChipRoutes)
 await app.register(mailRoutes)
 await app.register(ledgerRoutes)
 await app.register(adminRoutes)
+await app.register(adminTelemetryRoutes)
 await app.register(progressionRoutes)
 await app.register(expeditionRoutes)
 await app.register(questRoutes)
@@ -101,6 +106,10 @@ await app.register(chatRoutes)
 await app.register(chatAdminRoutes)
 
 app.get("/health", async () => ({ ok: true, data: { status: "up", contentVersion: CONTENT_VERSION } }))
+
+// 每 5 分钟记一次在线人数；服务关闭时一并停掉定时器（测试环境不启动）
+const stopOnlineSampler = startOnlineSampler(app.log)
+app.addHook("onClose", async () => stopOnlineSampler())
 
 const port = Number(process.env.PORT ?? 6768)
 await app.listen({ port, host: "0.0.0.0" })

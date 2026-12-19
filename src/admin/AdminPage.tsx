@@ -16,15 +16,18 @@ import { PageLoading } from "@/components/PageLoading"
 import { ApiError, fetchMe } from "@/desk/session/api"
 
 import {
+  fetchAdmins,
   fetchBatches,
   previewAudience,
   searchUsers,
   sendAdminMail,
+  setUserAdmin,
   type AdminBatch,
   type AdminUserRow,
 } from "./api"
 
 import { ChatModeration } from "./ChatModeration"
+import { TelemetryDashboard } from "./TelemetryDashboard"
 
 import "@/ui/book.css"
 import "@/ui/light.css"
@@ -142,18 +145,22 @@ const SECTIONS = [
   { id: "mail", label: "发邮件" },
   { id: "reports", label: "聊天举报" },
   { id: "mutes", label: "禁言管理" },
+  { id: "telemetry", label: "数据监控" },
+  { id: "admins", label: "管理员" },
 ] as const
 type Section = (typeof SECTIONS)[number]["id"]
 
 export function AdminPage() {
   const [gate, setGate] = useState<Gate>("loading")
   const [name, setName] = useState("")
+  const [isSuper, setIsSuper] = useState(false)
   const [section, setSection] = useState<Section>("mail")
 
   useEffect(() => {
     fetchMe()
       .then((me) => {
         setName(me.username)
+        setIsSuper(me.isSuperAdmin === true)
         setGate(me.isAdmin ? "ok" : "denied")
       })
       .catch((reason: unknown) =>
@@ -204,7 +211,7 @@ export function AdminPage() {
         </div>
       </header>
       <nav className="admin-nav" aria-label="后台功能">
-        {SECTIONS.map((item) => (
+        {SECTIONS.filter((item) => item.id !== "admins" || isSuper).map((item) => (
           <button
             key={item.id}
             type="button"
@@ -219,6 +226,8 @@ export function AdminPage() {
       {section === "mail" && <MailComposer />}
       {section === "reports" && <ChatModeration view="reports" />}
       {section === "mutes" && <ChatModeration view="mutes" />}
+      {section === "telemetry" && <TelemetryDashboard />}
+      {section === "admins" && isSuper && <AdminManager />}
     </main>
   )
 }
@@ -626,6 +635,129 @@ function MailComposer() {
                 {audienceLabel(batch.audience)} · {batch.recipientCount} 人 · 发送者 {batch.adminId}
               </div>
               {batch.attachment && <div className="bk-note">附件：{attachmentLines(batch.attachment).join("，")}</div>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  )
+}
+
+function AdminManager() {
+  const [superIds, setSuperIds] = useState<number[]>([])
+  const [admins, setAdmins] = useState<AdminUserRow[] | null>(null)
+  const [query, setQuery] = useState("")
+  const [found, setFound] = useState<AdminUserRow[]>([])
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const reload = useCallback(() => {
+    fetchAdmins()
+      .then((res) => {
+        setSuperIds(res.superAdminOsuIds)
+        setAdmins(res.admins)
+      })
+      .catch((reason: unknown) => setError(errorText(reason)))
+  }, [])
+
+  useEffect(() => {
+    reload()
+  }, [reload])
+
+  const search = async () => {
+    const q = query.trim()
+    if (!q) return
+    setError(null)
+    try {
+      const res = await searchUsers(q)
+      setFound(res.users)
+    } catch (reason: unknown) {
+      setError(errorText(reason))
+    }
+  }
+
+  const toggle = async (row: AdminUserRow, next: boolean) => {
+    setBusyId(row.id)
+    setError(null)
+    try {
+      const res = await setUserAdmin(row.id, next)
+      setFound((prev) => prev.map((u) => (u.id === row.id ? res.user : u)))
+      reload()
+    } catch (reason: unknown) {
+      setError(errorText(reason))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  return (
+    <div className="admin-grid">
+      <section className="admin-card">
+        <h2>当前管理员</h2>
+        <p className="bk-note">服务端配置超级管理员（osu! ID）：{superIds.length ? superIds.join(", ") : "未配置"}</p>
+        {error && <p className="bk-error" role="alert">{error}</p>}
+        {admins === null && <p className="bk-note">加载中…</p>}
+        {admins && (
+          <ul className="admin-history">
+            {admins.map((u) => (
+              <li key={u.id}>
+                <div className="admin-history__top">
+                  <strong>
+                    {u.username}（#{u.publicId} · Lv.{u.level}）
+                  </strong>
+                  <span className="bk-note">{u.isSuperAdmin ? "超级管理员（服务端配置）" : "管理员（后台册封）"}</span>
+                </div>
+                {!u.isSuperAdmin && (
+                  <button
+                    type="button"
+                    className="bk-btn bk-btn--ghost bk-btn--sm"
+                    disabled={busyId === u.id}
+                    onClick={() => void toggle(u, false)}
+                  >
+                    撤销管理员
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="admin-card">
+        <h2>册封管理员</h2>
+        <div className="admin-row">
+          <input
+            type="text"
+            placeholder="搜索用户名 / 公开号 / ID"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void search()
+            }}
+          />
+          <button type="button" className="bk-btn bk-btn--main bk-btn--sm" onClick={() => void search()}>
+            搜索
+          </button>
+        </div>
+        <ul className="admin-history">
+          {found.map((u) => (
+            <li key={u.id}>
+              <div className="admin-history__top">
+                <strong>
+                  {u.username}（#{u.publicId} · Lv.{u.level}）
+                </strong>
+                <span className="bk-note">{u.isSuperAdmin ? "超级管理员" : u.isAdmin ? "管理员" : "普通玩家"}</span>
+              </div>
+              {!u.isSuperAdmin && (
+                <button
+                  type="button"
+                  className={u.isAdmin ? "bk-btn bk-btn--ghost bk-btn--sm" : "bk-btn bk-btn--main bk-btn--sm"}
+                  disabled={busyId === u.id}
+                  onClick={() => void toggle(u, !u.isAdmin)}
+                >
+                  {u.isAdmin ? "撤销管理员" : "设为管理员"}
+                </button>
+              )}
             </li>
           ))}
         </ul>

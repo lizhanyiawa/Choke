@@ -8,6 +8,7 @@ import {
 } from "react"
 import { LuArrowUpRight, LuChevronRight, LuLock } from "react-icons/lu"
 
+import { MARKET_ENABLED } from "@choke/shared/feature-flags"
 import { unlockLevelOf } from "@choke/shared/unlocks"
 
 import { useFlat } from "@/flat/context"
@@ -55,7 +56,7 @@ const GROUP_DEFS: readonly MoreGroupDef[] = [
   {
     id: "trade",
     titleKey: "more.group.trade",
-    ids: ["shop", "market", "backpack", "codex"],
+    ids: ["shop", ...(MARKET_ENABLED ? ["market"] : []), "backpack", "codex"],
     size: "sm",
     slot: "aux",
   },

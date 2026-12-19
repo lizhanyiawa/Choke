@@ -8,6 +8,8 @@ export interface AdminUserRow {
   username: string
   publicId: number
   level: number
+  isAdmin?: boolean
+  isSuperAdmin?: boolean
 }
 
 export interface AdminBatch {
@@ -53,6 +55,14 @@ export function sendAdminMail(payload: AdminMailPayload): Promise<{ batchId: num
 
 export function fetchBatches(): Promise<{ batches: AdminBatch[] }> {
   return request("/api/admin/mail-batches")
+}
+
+export function fetchAdmins(): Promise<{ superAdminOsuIds: number[]; admins: AdminUserRow[] }> {
+  return request("/api/admin/admins")
+}
+
+export function setUserAdmin(userId: string, isAdmin: boolean): Promise<{ user: AdminUserRow }> {
+  return request("/api/admin/admins", json({ userId, isAdmin }))
 }
 
 // ───────────── 聊天举报与禁言 ─────────────
@@ -117,4 +127,105 @@ export function muteUser(publicId: number, minutes: number, reason: string): Pro
 
 export function unmuteUser(publicId: number): Promise<unknown> {
   return request(`/api/admin/chat/mutes/${publicId}`, { method: "DELETE" })
+}
+
+// ───────────── 数据监控 ─────────────
+
+export type TelemetryRange = "24h" | "7d" | "30d"
+export type EconomyKind = "coins" | "essence" | "expPool" | "pack" | "item"
+
+export interface OnlinePoint {
+  /** 毫秒时间戳 */
+  t: number
+  online: number
+  ws: number
+}
+
+export interface RarityStat {
+  rarity: string
+  actual: number
+  actualRate: number
+  theoryRate: number | null
+  deviation: number | null
+  z: number | null
+}
+
+export interface PoolStat {
+  pool: string
+  name: string
+  openings: number
+  sampleCards: number
+  guaranteed: number
+  rarities: RarityStat[]
+  mirror: { actual: number; actualRate: number; theoryRate: number | null; deviation: number | null; z: number | null }
+}
+
+export interface EconomySource {
+  source: string
+  label: string
+  inflow: number
+  outflow: number
+  net: number
+  entries: number
+}
+
+export interface EconomyKindStat {
+  inflow: number
+  outflow: number
+  net: number
+  entries: number
+  daily: { t: string; inflow: number; outflow: number }[]
+  sources: EconomySource[]
+}
+
+export interface TelemetryOverview {
+  range: TelemetryRange
+  generatedAt: string
+  since: string
+  online: {
+    now: { online: number; ws: number; windowMs: number }
+    resolution: "5m" | "1h"
+    series: OnlinePoint[]
+    windowPeak: number
+    allTimePeak: { online: number; ws: number; at: string } | null
+    users: {
+      total: number
+      newInRange: number
+      active24h: number
+      active7d: number
+      loginMix: { osu: number; email: number; guest: number }
+    }
+  }
+  gacha: { rarityOrder: string[]; pools: PoolStat[] }
+  economy: {
+    bucket: "hour" | "day"
+    accounts: number
+    stock: Record<EconomyKind, number>
+    stockPerUser: Record<EconomyKind, number>
+    kinds: Record<EconomyKind, EconomyKindStat>
+  }
+  telemetry: {
+    totals: { events: number; sessions: number }
+    uiModes: { mode: string; events: number; sessions: number }[]
+    pages: {
+      page: string
+      views: number
+      sessions: number
+      dwellEvents: number
+      avgMs: number
+      maxMs: number
+      totalMs: number
+      perViewMs: number
+    }[]
+    clicks: { target: string; clicks: number; sessions: number }[]
+    funnels: { id: string; label: string; steps: { label: string; sessions: number }[] }[]
+  }
+}
+
+export function fetchTelemetryOverview(range: TelemetryRange, signal?: AbortSignal): Promise<TelemetryOverview> {
+  return request(`/api/admin/telemetry/overview?range=${range}`, { signal })
+}
+
+export function cleanupTelemetry(): Promise<{ removed: number; retentionDays: number }> {
+  return request("/api/admin/telemetry/cleanup", { method: "POST" })
 }

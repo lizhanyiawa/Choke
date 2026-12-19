@@ -2,6 +2,7 @@ import { useRef, useState } from "react"
 import { createPortal } from "react-dom"
 
 import { playSfx } from "@/audio/sfx"
+import { PRIVACY_POLICY } from "@/telemetry/policy"
 import { useModal } from "@/ui/useModal"
 import { usePresence } from "@/ui/usePresence"
 
@@ -60,15 +61,7 @@ const CONTRIBUTORS = [
 ]
 
 const POLICIES = {
-  privacy: {
-    title: "隐私政策",
-    body: [
-      "我们只保存运行游戏所必需的数据：osu! 公开资料（用户名、头像、pp、排名）、你主动填写的邮箱，以及你的卡册、卡组、金币与进度。",
-      "邮箱只用于登录与找回账号，不会用于营销，也不会出售或提供给第三方。",
-      "卡面头像与封面来自 osu! 公开 CDN，由你的浏览器直接加载。",
-      "你可以随时要求删除账号及全部数据；删除后卡册、卡组与市场挂单都会一并清除。",
-    ],
-  },
+  privacy: PRIVACY_POLICY,
   terms: {
     title: "游玩协议",
     body: [
