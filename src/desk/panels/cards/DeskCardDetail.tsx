@@ -5,7 +5,7 @@ import { createPortal } from "react-dom"
 import { LuTrash2 } from "react-icons/lu"
 
 import { playSfx } from "@/audio/sfx"
-import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
+import { MARKET_ENABLED, MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import { ModChipPanel } from "./ModChipPanel"
 import { ElementGlyph, JobGlyph } from "@/card/CardFace"
 import { GameCardFace } from "@/card/GameCardFace"
@@ -133,91 +133,92 @@ export function CardDetail(props: CardDetailProps & { hud?: boolean }) {
             </div>
           </div>
 
-          {isTraitId(face.trait) && (
-            <div className="card-detail__trait">
-              <div className="card-detail__trait-head">
-                <b>{TRAITS[face.trait].name}</b>
-                {face.traitVerified && <span className="card-detail__verified">本人认领</span>}
+          <div className="card-detail__scroll">
+            {isTraitId(face.trait) && (
+              <div className="card-detail__trait">
+                <div className="card-detail__trait-head">
+                  <b>{TRAITS[face.trait].name}</b>
+                  {face.traitVerified && <span className="card-detail__verified">本人认领</span>}
+                </div>
+                <p>{TRAITS[face.trait].effect}</p>
               </div>
-              <p>{TRAITS[face.trait].effect}</p>
-            </div>
-          )}
+            )}
 
-          <div className="card-detail__stats">
-            <div className="bk-stat card-detail__stat">
-              <span>
-                <HudIcon name="swords" />
-                战力
-              </span>
-              <b key={bp}>{bp.toLocaleString("en-US")}</b>
-            </div>
-            {readOnly ? (
+            <div className="card-detail__stats">
               <div className="bk-stat card-detail__stat">
                 <span>
-                  <HudIcon name="codex" />
-                  图鉴编号
+                  <HudIcon name="swords" />
+                  战力
                 </span>
-                <b>{formatNo(current.no, current.total).replace("/", " / ")}</b>
+                <b key={bp}>{bp.toLocaleString("en-US")}</b>
               </div>
-            ) : (
-              <>
+              {readOnly ? (
                 <div className="bk-stat card-detail__stat">
                   <span>
-                    <HudIcon name="level" />
-                    等级
+                    <HudIcon name="codex" />
+                    图鉴编号
                   </span>
-                  <b key={current.level}>
-                    Lv.{current.level}
-                    <small> / {cap}</small>
-                  </b>
+                  <b>{formatNo(current.no, current.total).replace("/", " / ")}</b>
                 </div>
-                <div className="bk-stat card-detail__stat">
-                  <span>
-                    <HudIcon name="star" />
-                    命座
-                  </span>
-                  <b key={current.constellation}>
-                    {current.constellation}
-                    <small> / {conCap}</small>
-                  </b>
-                  <em className="card-detail__pips" aria-hidden>
-                    {Array.from({ length: conCap }, (_, i) => (
-                      <i key={i} className={i < current.constellation ? "is-on" : undefined} />
-                    ))}
-                  </em>
-                </div>
-              </>
-            )}
-          </div>
-
-          <CardStatsBars face={face} chips={current.chips ?? []} compact />
-
-          {!readOnly && (
-            <div className="card-detail__tabs" role="tablist" aria-label="卡牌操作分区">
-              {DETAIL_TABS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  className="card-detail__tab"
-                  aria-selected={tab === item.id}
-                  onClick={() => {
-                    if (tab === item.id) return
-                    playSfx("tick")
-                    setTab(item.id)
-                  }}
-                >
-                  <HudIcon name={item.icon} />
-                  <span>{item.label}</span>
-                  {item.id === "skills" && rerollInfo?.selectReady && (
-                    <HudIcon name="star" className="card-detail__tab-star" aria-label="可以自选技能" />
-                  )}
-                </button>
-              ))}
+              ) : (
+                <>
+                  <div className="bk-stat card-detail__stat">
+                    <span>
+                      <HudIcon name="level" />
+                      等级
+                    </span>
+                    <b key={current.level}>
+                      Lv.{current.level}
+                      <small> / {cap}</small>
+                    </b>
+                  </div>
+                  <div className="bk-stat card-detail__stat">
+                    <span>
+                      <HudIcon name="star" />
+                      命座
+                    </span>
+                    <b key={current.constellation}>
+                      {current.constellation}
+                      <small> / {conCap}</small>
+                    </b>
+                    <em className="card-detail__pips" aria-hidden>
+                      {Array.from({ length: conCap }, (_, i) => (
+                        <i key={i} className={i < current.constellation ? "is-on" : undefined} />
+                      ))}
+                    </em>
+                  </div>
+                </>
+              )}
             </div>
-          )}
 
-          <div className="card-detail__body" key={readOnly ? "codex" : tab}>
+            <CardStatsBars face={face} chips={current.chips ?? []} compact />
+
+            {!readOnly && (
+              <div className="card-detail__tabs" role="tablist" aria-label="卡牌操作分区">
+                {DETAIL_TABS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    className="card-detail__tab"
+                    aria-selected={tab === item.id}
+                    onClick={() => {
+                      if (tab === item.id) return
+                      playSfx("tick")
+                      setTab(item.id)
+                    }}
+                  >
+                    <HudIcon name={item.icon} />
+                    <span>{item.label}</span>
+                    {item.id === "skills" && rerollInfo?.selectReady && (
+                      <HudIcon name="star" className="card-detail__tab-star" aria-label="可以自选技能" />
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="card-detail__body" key={readOnly ? "codex" : tab}>
             {message && (
               <p
                 className={`card-detail__message ${message.error ? "is-error" : ""}`}
@@ -676,7 +677,7 @@ export function CardDetail(props: CardDetailProps & { hud?: boolean }) {
               </section>
             )}
 
-            {!readOnly && tab === "manage" && !hero && (
+            {MARKET_ENABLED && !readOnly && tab === "manage" && !hero && (
               <>
                 <section className="card-detail__group card-detail__market">
                   <SectionHead icon="market" title="上架市场">
@@ -796,6 +797,7 @@ export function CardDetail(props: CardDetailProps & { hud?: boolean }) {
                 )}
               </section>
             )}
+          </div>
           </div>
           {/* 关闭键挂在信息面板里：图鉴的面板矮、上下居中时也贴在面板右上角。
               放在最后，不打乱面板子元素的入场顺序 */}

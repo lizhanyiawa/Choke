@@ -7,50 +7,92 @@
 .tut-layer {
   position: fixed;
   inset: 0;
-  /* 盖过卡牌详情浮层（600），低于全屏战斗（1000）和邮箱等弹层 */
-  z-index: 700;
+  /* 盖过卡牌详情浮层（600）与开包层（80），低于全屏战斗（1000） */
+  z-index: 900;
+  pointer-events: none;
+}
+/* 等序章时的顶部状态胶囊：有抽卡/开包/卡册/远征/详情等弹窗打开时退居下层并隐藏，绝不压在遮罩之上 */
+.tut-layer--compact {
+  z-index: 40;
+}
+.tut-layer--compact.is-under-overlay {
+  z-index: 0;
+  opacity: 0;
+  visibility: hidden;
   pointer-events: none;
 }
 /* 卡面详情（600）打开时，教程层浮到它上面：暗色遮罩收起，只留高亮框、箭头和对话框；它们都不拦截点击 */
 .tut-layer--over-detail {
-  z-index: 650;
+  z-index: 900;
 }
 .tut-layer--over-detail .tut-shade {
   display: none;
 }
 
-/* ---------- 旁白：不挡操作，穿透点击 ---------- */
+/* 开包等全屏动画期间的右上角跳过按钮（始终最高可点击层级） */
+.tut-skip-float {
+  position: fixed;
+  top: max(18px, env(safe-area-inset-top));
+  right: 72px;
+  z-index: 905;
+  pointer-events: auto;
+  background: var(--hud-glass-bg), var(--bk-paper, #24162a);
+}
+.tut-skip-float-modal {
+  position: fixed;
+  top: max(60px, calc(env(safe-area-inset-top) + 42px));
+  right: 24px;
+  z-index: 910;
+  width: min(360px, calc(100vw - 32px));
+  min-height: 136px;
+  pointer-events: auto;
+  border-radius: 20px;
+  box-shadow:
+    inset 0 0 0 1px rgb(217 72 138 / 0.42),
+    0 16px 36px rgb(0 0 0 / 0.45);
+}
+.tut-skip-float-modal .tut-skip {
+  padding: 18px 20px;
+}
+
+/* ---------- 旁白：与底部教程面板视觉统一，不挡操作 ---------- */
 .tut-aside {
   position: fixed;
-  left: 28px;
-  top: 30%;
-  z-index: 210;
+  left: 24px;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  z-index: 900;
   display: flex;
   align-items: flex-end;
-  gap: 10px;
-  max-width: min(380px, calc(100vw - 56px));
+  gap: 12px;
+  max-width: min(420px, calc(100vw - 48px));
+  padding: 14px 18px;
+  border-radius: 20px;
+  background: var(--hud-glass-bg), var(--bk-paper, #24162a);
+  box-shadow:
+    inset 0 0 0 1px rgb(217 72 138 / 0.42),
+    inset 0 1px 0 var(--hud-glass-hi),
+    0 0 32px -10px rgb(217 72 138 / 0.45),
+    var(--hud-glass-drop);
   pointer-events: none;
+  animation: tut-dialog-in 0.28s var(--hud-ease-back) both;
+}
+.tut-aside__portrait:empty {
+  display: none;
 }
 .tut-aside__portrait {
   flex: 0 0 auto;
-  width: 76px;
-  height: 100px;
+  width: 72px;
+  height: 96px;
 }
 .tut-aside__body {
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: rgb(20 12 18 / 0.92);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+  min-width: 0;
 }
-.tut-aside__speaker {
-  display: block;
-  font-size: 12px;
-  color: #ffb3d4;
-}
-.tut-aside__body p {
-  margin: 4px 0 0;
+.tut-aside__text {
+  margin: 8px 0 0;
+  color: var(--hud-ink);
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.7;
+  letter-spacing: 0.01em;
 }
 
 /* ---------- 压暗 ---------- */
@@ -185,6 +227,14 @@
   color: var(--hud-dim);
 }
 
+.tut-dialog__portrait:empty {
+  display: none;
+}
+.tut-dialog__portrait:empty + .tut-dialog__box,
+.tut-dialog__portrait:empty + .tut-dialog__box .tut-skip {
+  padding-left: 24px;
+}
+
 .tut-dialog__box {
   position: relative;
   z-index: 1;
@@ -222,6 +272,9 @@
 }
 /* 名牌：粉色小胶囊 */
 .tut-dialog__speaker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 4px 12px;
   border-radius: 999px;
   background: var(--hud-pink-soft);
@@ -229,6 +282,11 @@
   color: var(--hud-pink-text);
   font: 700 13px/1 var(--hud-display);
   letter-spacing: 0.06em;
+}
+.tut-speaker-badge {
+  width: 12px;
+  height: 12px;
+  flex: none;
 }
 .tut-dialog__step {
   color: var(--hud-faint);
@@ -269,6 +327,104 @@
   /* 换到下一句：正文轻轻浮上来（正文节点带 key） */
   animation: ui-rise-in var(--ui-base) var(--ui-ease-out) both;
 }
+.tut-dialog__text strong {
+  font-weight: 800;
+}
+.tut-dialog__text em {
+  font-style: italic;
+}
+/* 语义色高亮：HP 绿 / ATK 红 / DEF 灰蓝 / INT 紫 / BP 淡紫 / 增幅金 */
+.tut-rt {
+  font-weight: 700;
+}
+.tut-rt--hp {
+  color: #4ade80;
+}
+.tut-rt--atk {
+  color: #fb7185;
+}
+.tut-rt--def {
+  color: #93c5fd;
+}
+.tut-rt--int {
+  color: #c084fc;
+}
+.tut-rt--bp {
+  color: #d8b4fe;
+}
+.tut-rt--amp {
+  color: #fbbf24;
+}
+:root.light .tut-rt--hp {
+  color: #15803d;
+}
+:root.light .tut-rt--atk {
+  color: #be123c;
+}
+:root.light .tut-rt--def {
+  color: #1d4ed8;
+}
+:root.light .tut-rt--int {
+  color: #7e22ce;
+}
+:root.light .tut-rt--bp {
+  color: #6d28d9;
+}
+:root.light .tut-rt--amp {
+  color: #b45309;
+}
+.tut-rt-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.05em;
+  height: 1.05em;
+  margin: 0 2px;
+  vertical-align: -0.15em;
+}
+.tut-rt-icon svg {
+  width: 100%;
+  height: 100%;
+}
+.tut-rt-icon--hp {
+  color: #4ade80;
+}
+.tut-rt-icon--atk {
+  color: #fb7185;
+}
+.tut-rt-icon--def {
+  color: #93c5fd;
+}
+.tut-rt-icon--int {
+  color: #c084fc;
+}
+.tut-rt-icon--bp {
+  color: #d8b4fe;
+}
+.tut-rt-icon--amp,
+.tut-rt-icon--star {
+  color: #fbbf24;
+}
+:root.light .tut-rt-icon--hp {
+  color: #15803d;
+}
+:root.light .tut-rt-icon--atk {
+  color: #be123c;
+}
+:root.light .tut-rt-icon--def {
+  color: #1d4ed8;
+}
+:root.light .tut-rt-icon--int {
+  color: #7e22ce;
+}
+:root.light .tut-rt-icon--bp {
+  color: #6d28d9;
+}
+:root.light .tut-rt-icon--amp,
+:root.light .tut-rt-icon--star {
+  color: #b45309;
+}
+
 .tut-dialog__caret {
   display: inline-block;
   width: 8px;
@@ -344,7 +500,15 @@
 .tut-dialog--compact {
   width: min(720px, calc(100vw - 48px));
 }
-.tut-dialog--compact .tut-dialog__box {
+.tut-dialog--compact .tut-dialog__portrait:empty {
+  display: none;
+}
+.tut-dialog__portrait:empty + .tut-dialog__box,
+.tut-dialog__portrait:empty + .tut-dialog__box .tut-skip {
+  padding-left: 24px;
+}
+
+.tut-dialog__box {
   min-height: 0;
   padding: 12px 18px 10px;
 }

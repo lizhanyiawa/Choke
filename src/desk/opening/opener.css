@@ -4,12 +4,12 @@
    ========================================================= */
 
 .op {
-  --cw: clamp(110px, min(16vw, 27vh), 268px);
+  --cw: clamp(94px, min(13.5vw, 21vh), 216px);
   /* 结果排的间距：窄屏放不下时自动叠成扇形，--gaps 是卡数 - 1（由组件写入） */
-  --pitch: min(calc(var(--cw) + 22px), calc((100vw - var(--cw) - 24px) / var(--gaps, 4)));
+  --pitch: min(calc(var(--cw) + 18px), calc((100vw - var(--cw) - 36px) / var(--gaps, 4)));
   --ch: calc(var(--cw) * 1.5);
-  --stack-y: calc(var(--ch) / 2 + 18px);
-  --row-y: calc(var(--ch) / -2 - 18px);
+  --stack-y: calc(var(--ch) / 2 + 14px);
+  --row-y: calc(var(--ch) / -2 - 14px);
   /* 和桌面同一套：墨色、梅子色面、osu! 粉 */
   --op-ink: #f2e9ed;
   --op-ink-dim: #cbbdc4;
@@ -99,19 +99,17 @@
 .op:not(.op--flat) .op__backdrop {
   background: radial-gradient(
     ellipse 70% 62% at 50% 46%,
-    rgb(20 11 17 / 0.58),
-    rgb(10 5 9 / 0.84) 100%
+    rgb(20 11 17 / 0.72),
+    rgb(10 5 9 / 0.92) 100%
   );
-  backdrop-filter: blur(4px) saturate(0.85);
 }
 /* 亮色：柔和的深暖棕暗幕；暗幕上的字仍是浅色，控件换成浅底深字的 HUD 实底 */
 :root.light .op:not(.op--flat) .op__backdrop {
   background: radial-gradient(
     ellipse 70% 62% at 50% 46%,
-    rgb(66 44 34 / 0.44),
-    rgb(42 27 21 / 0.7) 100%
+    rgb(66 44 34 / 0.62),
+    rgb(42 27 21 / 0.84) 100%
   );
-  backdrop-filter: blur(4px) saturate(0.88);
 }
 
 /* 高稀有度：背后一团柔和的漫射光晕——中心淡淡聚光 + 外圈宽幅羽化色晕，缓慢呼吸，无射线 */
@@ -142,9 +140,8 @@
 }
 .op__burst[data-rarity] {
   animation: op-burst-breathe 5.6s ease-in-out infinite;
-  will-change: scale;
 }
-/* 棱彩：几团偏心的柔彩光雾叠在白芯外，整体极慢地转，色彩缓缓流动，没有硬边光瓣 */
+/* 棱彩：几团偏心的柔彩光雾叠在白芯外，静止时不空转烧显卡 */
 .op__burst[data-rarity="Prismatic"] {
   background:
     radial-gradient(circle, rgb(255 255 255 / 0.3) 0, rgb(244 238 255 / 0.12) 14%, transparent 30%),
@@ -153,10 +150,10 @@
     radial-gradient(circle at 60% 60%, rgb(134 242 214 / 0.18) 0, transparent 26%),
     radial-gradient(circle at 40% 59%, rgb(170 160 255 / 0.22) 0, transparent 26%),
     radial-gradient(circle, rgb(214 206 255 / 0.1) 0, rgb(214 206 255 / 0.04) 40%, transparent 56%);
-  animation:
-    op-burst-breathe 5.6s ease-in-out infinite,
-    op-spin 48s linear infinite;
-  will-change: scale, rotate;
+  animation: op-burst-breathe 5.6s ease-in-out infinite;
+}
+.op.is-done .op__burst {
+  animation: none;
 }
 .op[data-dim] .op__burst {
   opacity: 0.6;
@@ -213,12 +210,14 @@
 .op__pack {
   --tear: 17%;
   --tear-p: 0;
+  --pw: clamp(196px, min(20vw, 30vh), 264px);
+  --ph: calc(var(--pw) * 1.41875);
   position: absolute;
   z-index: 50;
-  left: -160px;
-  top: -227px;
-  width: 320px;
-  height: 454px;
+  left: calc(var(--pw) / -2);
+  top: calc(var(--ph) / -2);
+  width: var(--pw);
+  height: var(--ph);
   transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 /* 捏在眼前的微倾：只作用在这一层（--pk-rx / --pk-ry 由组件跟着指针写），入场的 transform 在 .op__pack 上 */
@@ -825,19 +824,25 @@
   display: none;
 }
 
-/* 翻牌前卡背边缘透出的光：最上面那张呼吸，蓄光时最亮 */
+/* 翻牌前卡背边缘透出的光：用径向柔光代替昂贵高斯 blur */
 .op-card__glow {
   position: absolute;
-  inset: -5%;
-  border-radius: 9%;
-  background: var(--glow);
-  filter: blur(16px);
+  inset: -16%;
+  border-radius: 14%;
+  background: radial-gradient(
+    ellipse 52% 52% at 50% 50%,
+    color-mix(in srgb, var(--glow) 65%, transparent),
+    color-mix(in srgb, var(--glow) 22%, transparent) 50%,
+    transparent 74%
+  );
   opacity: 0;
   transition: opacity 0.3s ease, inset 0.3s ease;
   pointer-events: none;
 }
 .op-card[data-rarity="Prismatic"] .op-card__glow {
-  background: conic-gradient(#ff8cc8, #ffb36b, #f3e06a, #6fe3b8, #6cc4ff, #9b8cff, #ff8cc8);
+  background:
+    radial-gradient(ellipse 46% 46% at 38% 42%, rgb(255 140 200 / 0.55), transparent 72%),
+    radial-gradient(ellipse 46% 46% at 62% 58%, rgb(108 196 255 / 0.55), transparent 72%);
 }
 .op-card.is-top .op-card__glow {
   animation: op-breathe 1.6s ease-in-out infinite;

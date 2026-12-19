@@ -3,7 +3,7 @@ import { useEffect, useState, type CSSProperties } from "react"
 import { playSfx } from "@/audio/sfx"
 import { useFlat } from "@/flat/context"
 import { localizeLockReason } from "@/i18n/maps"
-import { useT, type MessageKey } from "@/i18n/messages"
+import { useT } from "@/i18n/messages"
 import { useNow } from "@/flat/ui/time"
 import type { MapKind } from "@choke/shared/expedition/content"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
@@ -17,208 +17,6 @@ import { Stars } from "./Stars"
 export { Stars }
 
 const KIND_ORDER: MapKind[] = ["main", "daily", "weekly", "season"]
-
-const MAIN_PLACEHOLDERS: readonly MapListing[] = [
-  {
-    id: "placeholder-ch3",
-    kind: "main",
-    name: "第 3 章 · 未完待续",
-    summary: "后续主线剧情与新机制正在开发中，敬请期待。",
-    deckSize: 8,
-    maxSlots: 4,
-    fights: 0,
-    maxStars: 0,
-    endsAt: "2099-01-01T00:00:00.000Z",
-    startable: false,
-    lockedReason: "敬请期待 · 制作中",
-    clears: 0,
-    bestStars: 0,
-    objectiveCount: 0,
-    bestObjectives: 0,
-  },
-  {
-    id: "placeholder-ch4",
-    kind: "main",
-    name: "第 4 章 · 未完待续",
-    summary: "后续主线剧情与新机制正在开发中，敬请期待。",
-    deckSize: 8,
-    maxSlots: 4,
-    fights: 0,
-    maxStars: 0,
-    endsAt: "2099-01-01T00:00:00.000Z",
-    startable: false,
-    lockedReason: "敬请期待 · 制作中",
-    clears: 0,
-    bestStars: 0,
-    objectiveCount: 0,
-    bestObjectives: 0,
-  },
-  {
-    id: "placeholder-ch5",
-    kind: "main",
-    name: "第 5 章 · 未完待续",
-    summary: "后续主线剧情与新机制正在开发中，敬请期待。",
-    deckSize: 8,
-    maxSlots: 4,
-    fights: 0,
-    maxStars: 0,
-    endsAt: "2099-01-01T00:00:00.000Z",
-    startable: false,
-    lockedReason: "敬请期待 · 制作中",
-    clears: 0,
-    bestStars: 0,
-    objectiveCount: 0,
-    bestObjectives: 0,
-  },
-  {
-    id: "placeholder-ch6",
-    kind: "main",
-    name: "第 6 章 · 未完待续",
-    summary: "后续主线剧情与新机制正在开发中，敬请期待。",
-    deckSize: 8,
-    maxSlots: 4,
-    fights: 0,
-    maxStars: 0,
-    endsAt: "2099-01-01T00:00:00.000Z",
-    startable: false,
-    lockedReason: "敬请期待 · 制作中",
-    clears: 0,
-    bestStars: 0,
-    objectiveCount: 0,
-    bestObjectives: 0,
-  },
-]
-
-const DAILY_PLACEHOLDERS: readonly MapListing[] = [
-  {
-    id: "placeholder-d2",
-    kind: "daily",
-    name: "日常轮换 · 敬请期待",
-    summary: "更多主题日常图正在制作中，后续将按日轮换开放。",
-    deckSize: 8,
-    maxSlots: 4,
-    fights: 0,
-    maxStars: 0,
-    endsAt: "2099-01-01T00:00:00.000Z",
-    startable: false,
-    lockedReason: "敬请期待 · 制作中",
-    clears: 0,
-    bestStars: 0,
-    objectiveCount: 0,
-    bestObjectives: 0,
-  },
-  {
-    id: "placeholder-d3",
-    kind: "daily",
-    name: "日常轮换 · 敬请期待",
-    summary: "更多主题日常图正在制作中，后续将按日轮换开放。",
-    deckSize: 8,
-    maxSlots: 4,
-    fights: 0,
-    maxStars: 0,
-    endsAt: "2099-01-01T00:00:00.000Z",
-    startable: false,
-    lockedReason: "敬请期待 · 制作中",
-    clears: 0,
-    bestStars: 0,
-    objectiveCount: 0,
-    bestObjectives: 0,
-  },
-  {
-    id: "placeholder-d4",
-    kind: "daily",
-    name: "日常轮换 · 敬请期待",
-    summary: "更多主题日常图正在制作中，后续将按日轮换开放。",
-    deckSize: 8,
-    maxSlots: 4,
-    fights: 0,
-    maxStars: 0,
-    endsAt: "2099-01-01T00:00:00.000Z",
-    startable: false,
-    lockedReason: "敬请期待 · 制作中",
-    clears: 0,
-    bestStars: 0,
-    objectiveCount: 0,
-    bestObjectives: 0,
-  },
-]
-
-const WEEKLY_PLACEHOLDERS: readonly MapListing[] = [
-  {
-    id: "placeholder-w2",
-    kind: "weekly",
-    name: "周常挑战 · 敬请期待",
-    summary: "更多高难周常巡回关卡正在制作中，敬请期待。",
-    deckSize: 8,
-    maxSlots: 4,
-    fights: 0,
-    maxStars: 0,
-    endsAt: "2099-01-01T00:00:00.000Z",
-    startable: false,
-    lockedReason: "敬请期待 · 制作中",
-    clears: 0,
-    bestStars: 0,
-    objectiveCount: 0,
-    bestObjectives: 0,
-  },
-  {
-    id: "placeholder-w3",
-    kind: "weekly",
-    name: "周常挑战 · 敬请期待",
-    summary: "更多高难周常巡回关卡正在制作中，敬请期待。",
-    deckSize: 8,
-    maxSlots: 4,
-    fights: 0,
-    maxStars: 0,
-    endsAt: "2099-01-01T00:00:00.000Z",
-    startable: false,
-    lockedReason: "敬请期待 · 制作中",
-    clears: 0,
-    bestStars: 0,
-    objectiveCount: 0,
-    bestObjectives: 0,
-  },
-  {
-    id: "placeholder-w4",
-    kind: "weekly",
-    name: "周常挑战 · 敬请期待",
-    summary: "更多高难周常巡回关卡正在制作中，敬请期待。",
-    deckSize: 8,
-    maxSlots: 4,
-    fights: 0,
-    maxStars: 0,
-    endsAt: "2099-01-01T00:00:00.000Z",
-    startable: false,
-    lockedReason: "敬请期待 · 制作中",
-    clears: 0,
-    bestStars: 0,
-    objectiveCount: 0,
-    bestObjectives: 0,
-  },
-]
-
-const PLACEHOLDERS_BY_KIND: Partial<Record<MapKind, readonly MapListing[]>> = {
-  main: MAIN_PLACEHOLDERS,
-  daily: DAILY_PLACEHOLDERS,
-  weekly: WEEKLY_PLACEHOLDERS,
-}
-
-/** 占位卡的名称、简介、锁定原因在渲染时按语言取，不在模块顶层调用 t() */
-function localizePlaceholder(m: MapListing, t: (key: MessageKey, vars?: Record<string, string | number>) => string): MapListing {
-  const chapter = /^placeholder-ch(\d+)$/.exec(m.id)
-  if (chapter) {
-    return {
-      ...m,
-      name: t("exp.ph.chapter", { n: chapter[1] }),
-      summary: t("exp.ph.mainSummary"),
-      lockedReason: t("exp.ph.wip"),
-    }
-  }
-  if (m.kind === "daily") {
-    return { ...m, name: t("exp.ph.daily"), summary: t("exp.ph.dailySummary"), lockedReason: t("exp.ph.wip") }
-  }
-  return { ...m, name: t("exp.ph.weekly"), summary: t("exp.ph.weeklySummary"), lockedReason: t("exp.ph.wip") }
-}
 
 interface LobbyProps {
   userId: string
@@ -285,9 +83,7 @@ export function Lobby({
     }
   }, [active, renderedKind])
 
-  const realShown = maps && shownKind ? maps.filter((m) => m.kind === shownKind) : []
-  const extra = shownKind ? (PLACEHOLDERS_BY_KIND[shownKind] ?? []).map((m) => localizePlaceholder(m, t)) : []
-  const shown = realShown.length > 0 ? [...realShown, ...extra] : realShown
+  const shown = maps && shownKind ? maps.filter((m) => m.kind === shownKind) : []
   const savedSelected = shownKind ? selectedByKind[shownKind] : undefined
   // 默认优先选中第一张「可出征且未首通」的地图，其次第一张可出征的地图
   const selectedId =

@@ -21,6 +21,7 @@ import { computeRunHp } from "@/expedition/metrics"
 import { useCurrentExpedition } from "@/flat/home/ExpeditionCard"
 import { useQuestActions } from "@/flat/quests/actions"
 import { refreshQuests, refreshQuestsUnlessPending, useQuests } from "@/flat/quests/store"
+import { MARKET_ENABLED } from "@choke/shared/feature-flags"
 import { FLAT_ROUTES, navigate } from "@/flat/router"
 import type { SupplyGain } from "@/flat/supply/api"
 import { refreshSupplyUnlessPending, useSupply } from "@/flat/supply/store"
@@ -512,12 +513,14 @@ export function HomePage() {
               <span className="arc-square-tile__title">{t("common.shop")}</span>
             </Link>
 
-            <Link className="arc-square-tile arc-glass-console" style={{ ["--tile-accent" as string]: "var(--arc-good)" }} to={FLAT_ROUTES.market}>
-              <span className="arc-square-tile__circle" aria-hidden>
-                <GiSwapBag />
-              </span>
-              <span className="arc-square-tile__title">{t("common.market")}</span>
-            </Link>
+            {MARKET_ENABLED && (
+              <Link className="arc-square-tile arc-glass-console" style={{ ["--tile-accent" as string]: "var(--arc-good)" }} to={FLAT_ROUTES.market}>
+                <span className="arc-square-tile__circle" aria-hidden>
+                  <GiSwapBag />
+                </span>
+                <span className="arc-square-tile__title">{t("common.market")}</span>
+              </Link>
+            )}
           </div>
 
           {/* 4. 今日打歌悬赏（轻量单条） */}

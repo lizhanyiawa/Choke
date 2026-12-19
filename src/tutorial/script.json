@@ -13,7 +13,7 @@
         },
         {
           "mood": "smug",
-          "text": "接下来去发牌机领第一包。手气这东西，越紧张越 choke。"
+          "text": "接下来去按发牌按钮领第一包。手气这东西，越紧张越 choke。"
         }
       ]
     },
@@ -28,7 +28,7 @@
       "lines": [
         {
           "mood": "idle",
-          "text": "看到桌子中间那颗红色大按钮了吗？那是发牌机。按一下，新手卡包就发到桌上。"
+          "text": "看到桌子中间那颗红色发牌按钮了吗？按一下，新手卡包就会发到桌上。"
         },
         {
           "mood": "smug",
@@ -44,11 +44,11 @@
       },
       "advanceOn": "event",
       "event": "pack-opened",
-      "gate": { "count": 2 },
+      "gate": { "count": 1 },
       "lines": [
         {
           "mood": "happy",
-          "text": "点一下桌上的卡包，再抓住右上角的撕条往左一拉。桌上没包就按发牌机。开出什么先别尖叫，卡册里都能找到。"
+          "text": "点一下桌上的卡包，再抓住右上角的撕条往左一拉。桌上没包就按发牌按钮。开出什么先别尖叫，卡册里都能找到。"
         },
         {
           "mood": "idle",
@@ -58,11 +58,7 @@
       "asides": [
         {
           "at": 1,
-          "lines": [{ "mood": "smug", "text": "第一包开完了。再按一下发牌机开一包，凑够一队。" }]
-        },
-        {
-          "at": 2,
-          "lines": [{ "mood": "happy", "text": "这些卡够组一队了。收好这包，我们去卡册看看。" }]
+          "lines": [{ "mood": "happy", "text": "第一包开完了。收好这包，我们去卡册看看。" }]
         }
       ]
     },
@@ -109,6 +105,18 @@
       },
       "advanceOn": "continue",
       "closePanelOnExit": true,
+      "detail": {
+        "closedTarget": {
+          "desktop": "album-entry",
+          "panel": ["album-first-card", "album-grid", "hud-close"]
+        },
+        "closedLines": [
+          {
+            "mood": "idle",
+            "text": "先打开卡册并点开一张卡牌的详情，我们再接着看经验池和职业养成。"
+          }
+        ]
+      },
       "lines": [
         {
           "mood": "idle",
@@ -171,6 +179,18 @@
     "graduation": {
       "advanceOn": "continue",
       "closePanelOnExit": true,
+      "detail": {
+        "closedTarget": {
+          "desktop": "album-entry",
+          "panel": ["album-first-card", "album-grid", "hud-close"]
+        },
+        "closedLines": [
+          {
+            "mood": "idle",
+            "text": "先打开卡册并点开一张卡牌的详情，我们再接着看经验池和职业养成。"
+          }
+        ]
+      },
       "lines": [
         {
           "mood": "idle",

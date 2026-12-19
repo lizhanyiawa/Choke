@@ -13,6 +13,7 @@ import { jobName } from "@/i18n/labels"
 import { useLocale } from "@/i18n/locale"
 import { useT } from "@/i18n/messages"
 import { rarityName } from "@/i18n/rarity"
+import { MARKET_ENABLED } from "@choke/shared/feature-flags"
 import type { ChipSnapshot } from "@choke/shared/mod-chips/rules"
 import { breakthroughCoinCost, expToNext } from "@choke/shared/progression"
 import { skillById } from "@choke/shared/skills"
@@ -360,7 +361,7 @@ export function AlbumInspectorRight({
               完整详情 / 养成
             </button>
           )}
-          {listingMode && !isHero && (
+          {MARKET_ENABLED && listingMode && !isHero && (
             <button
               type="button"
               className="arc-btn arc-btn--sm"
@@ -384,6 +385,7 @@ export function AlbumInspectorRight({
                   type="button"
                   className="arc-btn arc-btn--primary"
                   disabled={upgrading || !canUpgradeNow}
+                  data-telemetry={cost1.coins > 0 ? "card.breakthrough" : "card.level_up"}
                   onClick={() => onQuickLevelUp(1)}
                 >
                   {upgrading
@@ -401,6 +403,7 @@ export function AlbumInspectorRight({
               type="button"
               className="arc-btn arc-btn--primary"
               disabled={upgrading || !canUpgradeNow}
+              data-telemetry={cost1.coins > 0 ? "card.breakthrough" : "card.level_up"}
               onClick={() => onQuickLevelUp(1)}
             >
               {upgrading
@@ -415,6 +418,7 @@ export function AlbumInspectorRight({
               type="button"
               className="arc-btn"
               disabled={upgrading || !canUpgradeNow}
+              data-telemetry="card.level_up5"
               onClick={() => onQuickLevelUp(5)}
             >
               {canUpgrade5 || cost5.levels >= 5 ? "连升 +5" : `连升 +${cost5.levels}`}

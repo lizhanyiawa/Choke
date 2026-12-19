@@ -48,23 +48,13 @@
     radial-gradient(90% 95% at 50% 60%, rgb(46 20 30 / 0.88), var(--bk-well));
 }
 
-/* 谱面背景：铺满战区，上下压暗保证血条和意图栏可读；图缺失时退回上面的纯色渐变 */
-.choke-boss-zone::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background:
-    linear-gradient(180deg, rgb(8 6 10 / 0.55) 0%, rgb(8 6 10 / 0.05) 30%, rgb(8 6 10 / 0.1) 62%, rgb(8 6 10 / 0.88) 100%),
-    var(--boss-bg) center / cover no-repeat;
-  pointer-events: none;
-}
+/* 谱面背景由 BattleBackdrop（全幅曲绘，见 ../battle-fx.css）负责；这里只留极轻的四角暗角 */
 .choke-boss-zone::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: radial-gradient(120% 120% at 50% 45%, transparent 55%, rgb(0 0 0 / 0.55) 100%);
+  background: radial-gradient(128% 120% at 50% 45%, transparent 62%, rgb(0 0 0 / 0.24) 100%);
   pointer-events: none;
 }
 
@@ -91,27 +81,6 @@
   25% { transform: translate(-0.45cqw, 0.2cqw); }
   50% { transform: translate(0.45cqw, -0.2cqw); }
   75% { transform: translate(-0.2cqw, -0.15cqw); }
-}
-
-/* BOSS 舞台剪影与光环（替代之前突兀的大圆球） */
-.choke-slash-fx {
-  position: absolute;
-  left: 50%;
-  top: 40%;
-  z-index: 6;
-  width: 28cqw;
-  height: 0.6cqw;
-  background: linear-gradient(90deg, transparent, #fff 35%, #ff8248 65%, transparent);
-  box-shadow: 0 0 1.6cqw #ff5a2b;
-  transform: translate(-50%, -50%) rotate(-24deg);
-  pointer-events: none;
-  animation: choke-slash-flash 0.26s ease-out forwards;
-}
-
-@keyframes choke-slash-flash {
-  0% { opacity: 1; transform: translate(-50%, -50%) rotate(-24deg) scaleX(0.2); }
-  40% { opacity: 1; transform: translate(-50%, -50%) rotate(-24deg) scaleX(1.15); }
-  100% { opacity: 0; transform: translate(-50%, -50%) rotate(-24deg) scaleX(1.3); }
 }
 
 /* 敌方激光靶线 */
@@ -1041,12 +1010,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 3.6cqw;
+  height: 4.1cqw;
 }
 
 .choke-bent-svg {
   width: 46.8%;
-  height: 3.45cqw;
+  height: 3.9cqw;
   overflow: visible;
   filter: drop-shadow(0 0.22cqw 0.5cqw rgb(0 0 0 / 0.85));
 }
@@ -1093,13 +1062,14 @@
     0 0.12cqw 0.28cqw rgb(0 0 0 / 0.75);
 }
 
-/* 实条立刻缩到位，红白残影停一拍再追上去：这一下掉了多少血，看残影的长度就知道 */
+/* 实条立刻缩到位，红白残影停约 0.35s 再追平：这一下掉了多少血，看残影的长度就知道 */
 .choke-bent-ghost {
   transition:
-    width 0.42s cubic-bezier(0.3, 0.7, 0.2, 1) 0.2s,
-    x 0.42s cubic-bezier(0.3, 0.7, 0.2, 1) 0.2s;
+    width 0.4s cubic-bezier(0.3, 0.7, 0.2, 1) 0.35s,
+    x 0.4s cubic-bezier(0.3, 0.7, 0.2, 1) 0.35s;
 }
 .choke-bent-fill {
+  filter: saturate(1.3) brightness(1.12);
   transition:
     width 0.04s linear,
     x 0.04s linear;
@@ -1619,6 +1589,23 @@
 .choke-acted-stamp[data-down="true"] .choke-stamp-text {
   margin-top: 3.6cqw;
 }
+/* 「已行动」：半透明斜向印章上移至卡面头像/中部区域，避免遮挡下方玩家 ID 文字 */
+.choke-acted-stamp:not([data-down="true"]) {
+  align-items: start;
+  padding-top: 24%;
+  background: rgb(10 4 6 / 0.3);
+}
+.choke-acted-stamp:not([data-down="true"]) .choke-acted-circle {
+  display: none;
+}
+.choke-acted-stamp:not([data-down="true"]) .choke-stamp-text {
+  padding: 0.2cqw 0.7cqw;
+  border: 0.14cqw solid color-mix(in srgb, var(--bt-red) 80%, transparent);
+  border-radius: 0.2cqw;
+  background: rgb(20 4 8 / 0.5);
+  opacity: 0.88;
+  transform: rotate(-16deg);
+}
 .choke-acted-stamp b {
   position: relative;
   font-size: 1.24cqw;
@@ -1764,95 +1751,6 @@
 }
 .choke-ticker { color: var(--bk-dim); }
 /* ---------- 6. 命中反馈：伤害数字与局部特效，不做整屏白闪 ---------- */
-
-/* 受击爆光：属性色光团 + 放射线 + 斩痕，tier 越高越大 */
-.choke-burst {
-  --s: 1;
-  position: absolute;
-  left: calc(50% + var(--jx, 0cqw));
-  top: 36%;
-  z-index: 28;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-.choke-burst[data-tier="2"] {
-  --s: 1.4;
-}
-.choke-burst[data-tier="3"] {
-  --s: 1.9;
-}
-.choke-burst i {
-  position: absolute;
-  left: 0;
-  top: 0;
-  translate: -50% -50%;
-  display: block;
-}
-.choke-burst-glow {
-  width: calc(14cqw * var(--s));
-  height: calc(14cqw * var(--s));
-  border-radius: 50%;
-  background: radial-gradient(circle, #fff 0 12%, color-mix(in srgb, var(--el) 70%, #fff) 28%, color-mix(in srgb, var(--el) 40%, transparent) 55%, transparent 72%);
-  animation: choke-burst-glow 0.42s ease-out forwards;
-}
-.choke-burst-rays {
-  width: calc(22cqw * var(--s));
-  height: calc(22cqw * var(--s));
-  background: repeating-conic-gradient(from var(--rot), rgb(255 255 255 / 0.95) 0 3deg, transparent 3deg 15deg);
-  mask-image: radial-gradient(circle, #000 0 14%, transparent 62%);
-  animation: choke-burst-rays 0.46s ease-out forwards;
-}
-.choke-burst-slash {
-  width: calc(26cqw * var(--s));
-  height: 0.5cqw;
-  background: linear-gradient(90deg, transparent, #fff 30%, var(--el) 70%, transparent);
-  box-shadow: 0 0 1.4cqw var(--el);
-  rotate: var(--rot);
-  animation: choke-burst-slash 0.3s ease-out forwards;
-}
-@keyframes choke-burst-glow {
-  0% {
-    opacity: 1;
-    scale: 0.25;
-  }
-  35% {
-    opacity: 1;
-    scale: 1;
-  }
-  100% {
-    opacity: 0;
-    scale: 1.25;
-  }
-}
-@keyframes choke-burst-rays {
-  0% {
-    opacity: 0;
-    scale: 0.3;
-  }
-  20% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    scale: 1.15;
-    rotate: 12deg;
-  }
-}
-@keyframes choke-burst-slash {
-  0% {
-    opacity: 1;
-    clip-path: inset(0 100% 0 0);
-  }
-  50% {
-    opacity: 1;
-    clip-path: inset(0);
-  }
-  100% {
-    opacity: 0;
-    clip-path: inset(0);
-  }
-}
 
 .choke-popup {
   position: absolute;

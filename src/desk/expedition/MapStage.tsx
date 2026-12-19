@@ -230,6 +230,9 @@ export function MapStage({
     const preview = previews[hoverEntry.placed.id]
     const delta = preview?.threat ?? hoverEntry.placed.node.threat ?? 0
     const parts = [KIND_LABEL[kind]]
+    if ("soloMirror" in hoverEntry.placed.node && hoverEntry.placed.node.soloMirror) {
+      parts.push("1v1 独奏决斗（仅本体出战）")
+    }
     if (hoverEntry.visibility === "next" && delta !== 0) parts.push(`威胁 ${delta > 0 ? `+${delta}` : delta}`)
     if (hoverEntry.visibility === "horizon") parts.push("前方两步 · 详情未知")
     else if (hoverEntry.visibility === "past") parts.push("已通过")

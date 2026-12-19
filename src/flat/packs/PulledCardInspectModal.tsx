@@ -36,7 +36,7 @@ export function PulledCardInspectModal({
   return createPortal(
     <div
       ref={rootRef}
-      className={`op-inspect-backdrop${tone === "desk" ? "hud op-inspect-backdrop--desk" : ""}`}
+      className={`op-inspect-backdrop${tone === "desk" ? " hud op-inspect-backdrop--desk" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-label={card.name}

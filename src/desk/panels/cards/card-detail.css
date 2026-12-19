@@ -8,9 +8,8 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  contain: strict;
+  contain: layout style;
   background: rgb(20 12 16 / 0.82);
-  backdrop-filter: blur(4px);
   animation: card-detail-in 0.16s ease both;
 }
 @keyframes card-detail-in {

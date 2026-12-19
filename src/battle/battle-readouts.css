@@ -8,8 +8,8 @@
   color: var(--bk-ink);
   border: 1px solid var(--bk-line);
   border-radius: .38cqw;
-  font-size: clamp(10px, .76cqw, 16px);
-  line-height: 1.4;
+  font-size: clamp(12px, .78cqw, 16px);
+  line-height: 1.45;
 }
 .battle-readout-log h3 { font-size: inherit; margin: 0; color: var(--bk-dim); }
 .battle-log-lines {
@@ -30,7 +30,32 @@
   .battle-log-lines::-webkit-scrollbar-thumb { background: var(--log-thumb); border-radius: 9px; }
   .battle-log-lines::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 }
-.battle-readout-log .battle-log-lines p { margin: 0; padding: .18cqw 0; border-top: 1px solid var(--bk-line); }
+.battle-readout-log .battle-log-lines p { margin: 0; padding: .2cqw 0; border-top: 1px solid var(--bk-line); font-size: max(12px, .76cqw); }
+.battle-readout-log .battle-log-lines p[data-tone="gold"] { color: var(--bk-warn-text, #d89b1c); }
+.battle-readout-log .battle-log-lines p[data-tone="good"] { color: var(--bk-good-text, #2ea86f); }
+.battle-readout-log .battle-log-lines p[data-tone="bad"] { color: var(--bk-bad-text, #e25555); }
+.battle-log-group { border-top: 1px solid var(--bk-line); }
+.battle-log-group:first-child { border-top: 0; }
+.battle-log-group__head {
+  display: flex; align-items: center; gap: 6px; width: 100%; padding: 5px 2px;
+  border: 0; background: transparent; color: var(--bk-ink); cursor: pointer;
+  font-size: 12px; font-weight: 700; text-align: left;
+}
+.battle-log-group__head small { margin-left: auto; color: var(--bk-dim); font-weight: 600; font-size: 12px; }
+.battle-log-group__chev { transition: transform 220ms cubic-bezier(0.65, 0, 0.35, 1); flex: none; }
+.battle-log-group[data-open="false"] .battle-log-group__chev { transform: rotate(-90deg); }
+.battle-log-group__body {
+  display: grid; grid-template-rows: 1fr;
+  transition: grid-template-rows 240ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+.battle-log-group[data-open="false"] .battle-log-group__body { grid-template-rows: 0fr; }
+.battle-log-group__inner { overflow: hidden; min-height: 0; }
+.choke-card-statuses {
+  position: absolute; right: 4px; bottom: 4px; z-index: 4;
+  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px;
+  max-width: calc(100% - 8px);
+}
+.choke-buff-pill--compact { padding: 2px 5px; gap: 3px; font-size: 12px; }
 .battle-support {
   display: flex; align-items: center; gap: .4cqw; flex: none; min-width: 0;
   padding: .26cqw .48cqw; border-inline-start: .22cqw solid #ff758d;

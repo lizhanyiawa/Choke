@@ -1,7 +1,7 @@
 import { useState } from "react"
-
 import type { EncounterSummary } from "@choke/shared/battle/content"
 
+import { Tip } from "../BattleTip"
 import { playSfx } from "../sfx"
 
 const TIER_GROUPS = [
@@ -44,23 +44,23 @@ export function TestEnemyPicker({ encounters, activeId, onSelect }: Props) {
               </h4>
               <div className="choke-stage-selector__btns">
                 {items.map((e) => (
-                  <button
-                    key={e.id}
-                    type="button"
-                    className="choke-stage-pill"
-                    data-active={e.id === activeId ? "true" : undefined}
-                    title={e.summary}
-                    onClick={() => {
-                      playSfx("select")
-                      onSelect(e.id)
-                    }}
-                  >
-                    <b>{e.name}</b>
-                    <small>
-                      HP {e.hp.toLocaleString("en-US")}
-                      {e.listed ? "" : " · 未上架"}
-                    </small>
-                  </button>
+                  <Tip key={e.id} text={e.summary}>
+                    <button
+                      type="button"
+                      className="choke-stage-pill"
+                      data-active={e.id === activeId ? "true" : undefined}
+                      onClick={() => {
+                        playSfx("select")
+                        onSelect(e.id)
+                      }}
+                    >
+                      <b>{e.name}</b>
+                      <small>
+                        HP {e.hp.toLocaleString("en-US")}
+                        {e.listed ? "" : " · 未上架"}
+                      </small>
+                    </button>
+                  </Tip>
                 ))}
               </div>
             </section>

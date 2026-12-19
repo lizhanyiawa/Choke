@@ -18,8 +18,8 @@ const FILL_MATRIX = {
 }
 
 const PALETTE = {
-  boss: { from: "#7a1530", mid: "#de264b", to: "#f58aa0", track: "#181014", glow: "#de264b" },
-  party: { from: "#7af4ff", mid: "#2b92e8", to: "#14458a", track: "#141016", glow: "#5cc8ff" },
+  boss: { from: "#a4102f", mid: "#ff2e58", to: "#ff9db4", track: "#181014", glow: "#ff2e58" },
+  party: { from: "#9af6ff", mid: "#2aa6ff", to: "#1562e0", track: "#141016", glow: "#5cc8ff" },
 }
 
 /** 25/50/75% 刻度：x 为血量比例位置，y 为该位置所在台阶的上下沿 */

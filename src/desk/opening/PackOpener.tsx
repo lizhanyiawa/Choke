@@ -85,8 +85,8 @@ const CHARGE_MS: Partial<Record<Rarity, number>> = { E: 240, L: 550, Mythic: 600
 const FLIP_MS = 550
 /** 让翻转和放大先走完，防止连点直接收走手动亮相的卡。 */
 const MANUAL_FLIP_MS = 600
-/** 大包在开包层里的宽度（px），和 opener.css 的 .op__pack 一致 */
-const PACK_W = 320
+/** 大包在开包层里的最大宽度（px），和 opener.css 的 .op__pack 一致 */
+const PACK_W = 264
 /** 撕开动画总长，和 opener.css 的 op-strip-off / op-pack-drop 对齐 */
 const TEAR_MS = 1000
 /** 撕过 12% 即破封：立刻向服务端发开包请求并锁定，不能再取消退包 */
@@ -683,7 +683,7 @@ export function PackOpener(props: Props) {
       scale = 1.12
       z = 300
     } else if (phase === "show" || phase === "hold") {
-      scale = 1.32
+      scale = 1.24
       z = 300
     } else {
       x = `calc(${order - mid} * var(--pitch))`

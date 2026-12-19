@@ -1,0 +1,1044 @@
+/*
+ * 战斗舞台共用的视觉层：全幅曲绘（BattleBackdrop）+ 事件特效（BattleVfxLayer）。
+ * classic / modern 都注入这份样式，尺寸一律用 cqw（舞台根是 container: choke / inline-size）。
+ * 铁律：常驻动画只动 transform / opacity；严禁动画化大面积 blur(...)；特效播完就卸载。
+ * 舞台中心是暗色剧场衬底，深浅主题下都用固定的暗色配色。
+ */
+
+/* ================= 一、全幅曲绘 ================= */
+.choke-art {
+  --foe: #ff3a5c;
+  --ally: #4cc8ff;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: layout paint;
+  background:
+    radial-gradient(52% 85% at 50% 44%, rgb(122 40 78 / 0.5), transparent 72%),
+    radial-gradient(90% 95% at 50% 60%, #2a1520, #0c0810);
+}
+.choke-art[data-bleed="true"] {
+  inset: -15px;
+}
+
+/* 极淡频谱网格 + 斜线（压低透明度以保持全幅曲绘清晰锐利） */
+.choke-art__grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.2;
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.045) 0 1px, transparent 1px 3.2cqw),
+    repeating-linear-gradient(-28deg, rgb(255 255 255 / 0.03) 0 0.12cqw, transparent 0.12cqw 2.6cqw);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%, #000 72%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 30%, #000 72%, transparent);
+}
+/* 极轻微四周暗角 + 微弱氛围色罩（保留曲绘主体清晰度和鲜艳度） */
+.choke-art__vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(130% 115% at 50% 42%, transparent 56%, rgb(6 4 10 / 0.42) 100%),
+    linear-gradient(125deg, rgb(255 58 92 / 0.05) 0%, transparent 40%, rgb(76 200 255 / 0.05) 100%);
+}
+
+/* 主曲绘：edge-to-edge 全幅铺满容器，无窄框与左右羽化留白 */
+.choke-art__focus {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 45%;
+  transition:
+    filter 0.45s ease,
+    opacity 0.4s ease;
+}
+.choke-art[data-art="none"] .choke-art__focus {
+  display: none;
+}
+.choke-art[data-art="loading"] .choke-art__focus {
+  opacity: 0;
+}
+.choke-art__focus::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+}
+/* 预留约 3.5% 出血边距，保证待机呼吸与受击挤压均不露边 */
+.choke-art__img {
+  position: absolute;
+  inset: -3.5%;
+  width: 107%;
+  height: 107%;
+  object-fit: cover;
+  object-position: var(--art-pos, center 28%);
+  display: block;
+  user-select: none;
+  transform-origin: 50% 40%;
+  animation: choke-art-kb 16s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes choke-art-kb {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.045);
+  }
+}
+/* RGB 色差切片：平时不显示，受击时才闪一下 */
+.choke-art__img--r,
+.choke-art__img--b {
+  opacity: 0;
+  animation: none;
+  will-change: auto;
+  mix-blend-mode: screen;
+}
+.choke-art__img--r {
+  filter: sepia(1) saturate(5) hue-rotate(-38deg);
+}
+.choke-art__img--b {
+  filter: sepia(1) saturate(5) hue-rotate(150deg);
+}
+
+/* 弱点盾破除后的脆弱期：去色微暗；击败后更重 */
+.choke-art[data-vulnerable="true"] .choke-art__focus {
+  filter: grayscale(0.6) brightness(0.82);
+}
+.choke-art[data-dead="true"] .choke-art__focus {
+  filter: grayscale(0.85) brightness(0.6);
+}
+
+/* 受击：挤压回弹 + 白闪罩 70ms；2 级以上再加 RGB 色差切片 */
+.choke-art[data-hit] .choke-art__focus {
+  animation: choke-art-squeeze 0.22s ease-out both;
+}
+.choke-art[data-hit="1"] {
+  --sq: 0.985;
+  --fl: 0.3;
+}
+.choke-art[data-hit="2"] {
+  --sq: 0.968;
+  --fl: 0.55;
+}
+.choke-art[data-hit="3"] {
+  --sq: 0.945;
+  --fl: 0.85;
+}
+.choke-art[data-hit] .choke-art__focus::after {
+  animation: choke-art-flash 70ms linear both;
+}
+.choke-art[data-hit="2"] .choke-art__img--r,
+.choke-art[data-hit="3"] .choke-art__img--r {
+  animation: choke-art-glitch-r 0.24s steps(2, end) both;
+}
+.choke-art[data-hit="2"] .choke-art__img--b,
+.choke-art[data-hit="3"] .choke-art__img--b {
+  animation: choke-art-glitch-b 0.24s steps(2, end) both;
+}
+@keyframes choke-art-squeeze {
+  0% {
+    transform: scale(var(--sq, 0.97), calc(1 + (1 - var(--sq, 0.97)) * 0.5));
+  }
+  45% {
+    transform: scale(calc(1 + (1 - var(--sq, 0.97)) * 0.4), calc(1 - (1 - var(--sq, 0.97)) * 0.25));
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes choke-art-flash {
+  0% {
+    opacity: var(--fl, 0.5);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes choke-art-glitch-r {
+  0% {
+    opacity: 0.8;
+    clip-path: inset(10% 0 70% 0);
+    transform: translateX(1.2cqw);
+  }
+  40% {
+    opacity: 0.8;
+    clip-path: inset(46% 0 30% 0);
+    transform: translateX(-0.9cqw);
+  }
+  75% {
+    opacity: 0.7;
+    clip-path: inset(72% 0 6% 0);
+    transform: translateX(0.7cqw);
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+  }
+}
+@keyframes choke-art-glitch-b {
+  0% {
+    opacity: 0.8;
+    clip-path: inset(58% 0 22% 0);
+    transform: translateX(-1.1cqw);
+  }
+  40% {
+    opacity: 0.75;
+    clip-path: inset(22% 0 58% 0);
+    transform: translateX(0.9cqw);
+  }
+  75% {
+    opacity: 0.7;
+    clip-path: inset(4% 0 80% 0);
+    transform: translateX(-0.6cqw);
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+  }
+}
+
+/* 命中顿帧：只定住常驻的小动画，受击演出本身不受影响 */
+.choke-art[data-hitstop="true"] .choke-art__img:not(.choke-art__img--r):not(.choke-art__img--b),
+.choke-art[data-hitstop="true"] .choke-art__dust i,
+.choke-art[data-hitstop="true"] .choke-art__aura *,
+.choke-art[data-hitstop="true"] .choke-art__fallback * {
+  animation-play-state: paused;
+}
+
+/* 轻量遮罩：底部约 36% 向上渐隐暗层 + 顶部边缘极轻暗晕，保留曲绘主体通透度 */
+.choke-art__shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgb(6 5 10 / 0.36) 0%,
+    rgb(6 5 10 / 0.08) 14%,
+    transparent 26%,
+    transparent 64%,
+    rgb(6 5 10 / 0.38) 78%,
+    rgb(6 5 10 / 0.84) 100%
+  );
+}
+
+/* 左右底边：敌方绯红、我方青蓝 */
+.choke-art__edge {
+  position: absolute;
+  bottom: 0;
+  width: 30%;
+  height: 44%;
+}
+.choke-art__edge::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0.22cqw;
+}
+.choke-art__edge--foe {
+  left: 0;
+  background: linear-gradient(0deg, rgb(255 58 92 / 0.34), transparent 78%);
+  -webkit-mask-image: linear-gradient(90deg, #000 30%, transparent);
+  mask-image: linear-gradient(90deg, #000 30%, transparent);
+}
+.choke-art__edge--foe::after {
+  background: linear-gradient(90deg, var(--foe), transparent);
+}
+.choke-art__edge--ally {
+  right: 0;
+  background: linear-gradient(0deg, rgb(76 200 255 / 0.34), transparent 78%);
+  -webkit-mask-image: linear-gradient(270deg, #000 30%, transparent);
+  mask-image: linear-gradient(270deg, #000 30%, transparent);
+}
+.choke-art__edge--ally::after {
+  background: linear-gradient(270deg, var(--ally), transparent);
+}
+
+/* ---- 光尘：14 颗纯 CSS，只动 transform / opacity ---- */
+.choke-art__dust {
+  position: absolute;
+  inset: 0;
+}
+.choke-art__dust i {
+  position: absolute;
+  bottom: -2%;
+  border-radius: 50%;
+  background: rgb(255 238 205 / 0.85);
+  box-shadow: 0 0 0.5cqw rgb(255 220 160 / 0.7);
+  opacity: 0;
+  animation: choke-art-dust linear infinite;
+  will-change: transform, opacity;
+}
+@keyframes choke-art-dust {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.7;
+  }
+  85% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(var(--drift, 0), -30cqw, 0);
+    opacity: 0;
+  }
+}
+
+/* ---- 档位氛围：精英 / Boss ---- */
+.choke-art__aura {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 34cqw;
+  height: 34cqw;
+  translate: -50% -50%;
+}
+.choke-art__aura > * {
+  position: absolute;
+  inset: 0;
+}
+.choke-art__halo {
+  border-radius: 50%;
+  will-change: transform, opacity;
+}
+.choke-art__ring {
+  fill: none;
+  stroke-width: 0.9;
+  will-change: transform;
+}
+.choke-art__ring--cw {
+  animation: choke-art-spin 38s linear infinite;
+}
+.choke-art__ring--ccw {
+  animation: choke-art-spin 29s linear infinite reverse;
+}
+@keyframes choke-art-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes choke-art-halo {
+  from {
+    opacity: 0.4;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 0.85;
+    transform: scale(1.03);
+  }
+}
+/* 精英：紫红青蓝脉冲光环 + 旋转细线圆环 */
+.choke-art__aura[data-tier="elite"] .choke-art__halo {
+  background: conic-gradient(#b05cff, #ff4f7a, #4fd2ff, #b05cff);
+  -webkit-mask-image: radial-gradient(circle, transparent 50%, #000 55%, transparent 72%);
+  mask-image: radial-gradient(circle, transparent 50%, #000 55%, transparent 72%);
+  animation: choke-art-halo 3.6s ease-in-out infinite alternate;
+}
+.choke-art__aura[data-tier="elite"] .choke-art__ring {
+  stroke: rgb(255 255 255 / 0.5);
+  stroke-dasharray: 2 5;
+}
+.choke-art__aura[data-tier="elite"] .choke-art__ring .thin {
+  stroke: rgb(190 170 255 / 0.45);
+  stroke-dasharray: none;
+  stroke-width: 0.4;
+}
+/* 隐藏 Boss 终幕：暗金 + 绯红的故障微光，双层反向旋转圆弧 */
+.choke-art__aura[data-tier="boss"] .choke-art__halo {
+  background: radial-gradient(circle, transparent 44%, rgb(255 190 80 / 0.36) 55%, rgb(220 30 60 / 0.3) 65%, transparent 74%);
+  animation: choke-art-halo 2.8s ease-in-out infinite alternate;
+}
+.choke-art__aura[data-tier="boss"] .choke-art__ring {
+  stroke: #ffcf6a;
+  stroke-width: 1.1;
+  opacity: 0.8;
+}
+.choke-art__aura[data-tier="boss"] .choke-art__ring--ccw {
+  stroke: #ff4a6e;
+  opacity: 0.7;
+}
+.choke-art__glitch-glow {
+  inset: -10%;
+  background: linear-gradient(100deg, transparent 38%, rgb(255 60 90 / 0.28) 48%, rgb(255 200 90 / 0.26) 55%, transparent 66%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: choke-art-glitch-glow 5.4s steps(1, end) infinite;
+}
+@keyframes choke-art-glitch-glow {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  62% {
+    opacity: 0.9;
+    transform: translateX(-3cqw);
+  }
+  64% {
+    opacity: 0.4;
+    transform: translateX(2.2cqw);
+  }
+  67% {
+    opacity: 0;
+  }
+  88% {
+    opacity: 0.7;
+    transform: translateX(1.4cqw);
+  }
+  90% {
+    opacity: 0;
+  }
+}
+
+/* ---- 缺图兜底：osu! 几何构装（Approach Circle + 波形纹） ---- */
+.choke-art__fallback {
+  position: absolute;
+  inset: 0;
+}
+.choke-art__fb-circle {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 26cqw;
+  height: 26cqw;
+  translate: -50% -50%;
+  fill: none;
+  stroke-width: 1.4;
+}
+.choke-art__fb-circle .fb-target {
+  stroke: rgb(255 255 255 / 0.2);
+}
+.choke-art__fb-circle .fb-target--in {
+  stroke: rgb(255 102 170 / 0.35);
+}
+.choke-art__fb-circle .fb-dot {
+  fill: rgb(255 102 170 / 0.45);
+  stroke: none;
+}
+.choke-art__fb-circle .fb-approach {
+  stroke: rgb(255 160 205 / 0.8);
+  stroke-width: 1.8;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: choke-art-approach 3.4s ease-in infinite;
+}
+.choke-art__fb-circle .fb-approach--late {
+  animation-delay: -1.7s;
+}
+@keyframes choke-art-approach {
+  0% {
+    transform: scale(2);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+.choke-art__fb-wave {
+  position: absolute;
+  left: 0;
+  bottom: 20%;
+  width: 200%;
+  height: 6cqw;
+  display: flex;
+  animation: choke-art-wave 9s linear infinite;
+  will-change: transform;
+}
+.choke-art__fb-wave svg {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+}
+.choke-art__fb-wave path {
+  fill: none;
+  stroke: rgb(255 102 170 / 0.28);
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+}
+@keyframes choke-art-wave {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ---- 弱点盾破除：裂隙 / 破碎光圈常驻 ---- */
+.choke-art__crack {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 30cqw;
+  height: 30cqw;
+  translate: -50% -50%;
+  animation: choke-art-fade-in 0.5s ease-out both;
+}
+.choke-art__crack svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #ffd9a0;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 0.6cqw rgb(255 180 90 / 0.75));
+  animation: choke-art-crack 2.6s ease-in-out infinite alternate;
+}
+.choke-art__crack .crack-ring {
+  stroke-dasharray: 22 10 6 14;
+}
+.choke-art__crack .crack-ring--out {
+  stroke-dasharray: 40 18;
+  opacity: 0.55;
+}
+@keyframes choke-art-crack {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 0.95;
+  }
+}
+@keyframes choke-art-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- 撤退：绯红急促脉冲 + 倒计时徽章 ---- */
+.choke-art__flee-pulse {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 9cqw rgb(255 30 70 / 0.6);
+  opacity: 0.2;
+  animation: choke-art-flee 0.62s ease-in-out infinite alternate;
+}
+@keyframes choke-art-flee {
+  to {
+    opacity: 0.95;
+  }
+}
+.choke-art__flee-badge {
+  position: absolute;
+  left: 50%;
+  top: 1.2cqw;
+  translate: -50% 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6cqw;
+  padding: 0.3cqw 1.6cqw;
+  background: rgb(70 6 22 / 0.92);
+  border: 0.12cqw solid #ff4a6e;
+  clip-path: polygon(5% 0, 100% 0, 95% 100%, 0 100%);
+  animation: choke-art-flee-pop 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) both;
+}
+.choke-art__flee-badge small {
+  font-size: max(12px, 0.85cqw);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #ffc2cf;
+}
+.choke-art__flee-badge b {
+  font-size: 2.3cqw;
+  font-weight: 900;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 0 1cqw #ff3a5c;
+}
+@keyframes choke-art-flee-pop {
+  0% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* ---- 偷袭：开局一次性猩红斜切预警横条 ---- */
+.choke-art__ambush {
+  position: absolute;
+  left: -8%;
+  right: -8%;
+  top: 36%;
+  height: 7.4cqw;
+  display: grid;
+  place-items: center;
+  background: repeating-linear-gradient(135deg, rgb(140 0 30 / 0.94) 0 1.2cqw, rgb(196 12 52 / 0.94) 1.2cqw 2.4cqw);
+  border-block: 0.2cqw solid #ffb0c0;
+  clip-path: polygon(3% 0, 100% 0, 97% 100%, 0 100%);
+  rotate: -6deg;
+  animation: choke-art-ambush 1.9s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+.choke-art__ambush span {
+  font-size: 2.8cqw;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.12em;
+  color: #fff;
+  text-shadow:
+    0 0.2cqw 0 rgb(60 0 14 / 0.9),
+    0 0 1.4cqw rgb(255 60 100 / 0.85);
+}
+@keyframes choke-art-ambush {
+  0% {
+    transform: translateX(-110%);
+    opacity: 1;
+  }
+  18% {
+    transform: translateX(0);
+  }
+  80% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(110%);
+    opacity: 0;
+  }
+}
+
+/* ================= 二、事件特效层 ================= */
+.choke-vfx {
+  position: absolute;
+  inset: 0;
+  z-index: 27;
+  pointer-events: none;
+  --vy: var(--vfx-y, 42%);
+}
+.choke-vfx > div {
+  position: absolute;
+}
+
+/* 缩圈前摇：Approach Circle 向圈心收拢 */
+.choke-vfx-approach {
+  left: 50%;
+  top: var(--vy);
+  width: 0;
+  height: 0;
+}
+.choke-vfx-approach i,
+.choke-vfx-approach u {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -50%;
+  border-radius: 50%;
+}
+.choke-vfx-approach i:first-child {
+  width: 24cqw;
+  height: 24cqw;
+  border: 0.4cqw solid var(--c);
+  box-shadow:
+    0 0 1.4cqw var(--c),
+    inset 0 0 1.4cqw color-mix(in srgb, var(--c) 50%, transparent);
+  animation: choke-vfx-approach 0.34s cubic-bezier(0.4, 0, 0.8, 0.6) forwards;
+}
+.choke-vfx-approach i:nth-child(2) {
+  width: 10.8cqw;
+  height: 10.8cqw;
+  border: 0.18cqw solid rgb(255 255 255 / 0.8);
+  animation: choke-vfx-target 0.36s ease-out forwards;
+}
+.choke-vfx-approach u {
+  width: 1.4cqw;
+  height: 1.4cqw;
+  background: var(--c);
+  box-shadow: 0 0 1.2cqw var(--c);
+  animation: choke-vfx-target 0.36s ease-out forwards;
+}
+@keyframes choke-vfx-approach {
+  0% {
+    transform: scale(1);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.45);
+    opacity: 0.2;
+  }
+}
+@keyframes choke-vfx-target {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 冲击环 + 斜向光斩 + 放射线 + 火花 */
+.choke-vfx-hit {
+  --s: 1;
+  left: calc(50% + var(--jx, 0cqw));
+  top: var(--vy);
+  width: 0;
+  height: 0;
+}
+.choke-vfx-hit[data-tier="2"] {
+  --s: 1.35;
+}
+.choke-vfx-hit[data-tier="3"] {
+  --s: 1.8;
+}
+.choke-vfx-hit i,
+.choke-vfx-hit s {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  text-decoration: none;
+}
+.choke-vfx-hit .ring {
+  width: calc(11cqw * var(--s));
+  height: calc(11cqw * var(--s));
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 0.32cqw solid #fff;
+  box-shadow:
+    0 0 1.2cqw var(--c),
+    inset 0 0 1.2cqw var(--c);
+  animation: choke-vfx-ring 0.38s ease-out forwards;
+}
+.choke-vfx-hit .slash {
+  width: calc(26cqw * var(--s));
+  height: 0.5cqw;
+  translate: -50% -50%;
+  rotate: var(--rot);
+  background: linear-gradient(90deg, transparent, #fff 30%, var(--c) 72%, transparent);
+  box-shadow: 0 0 1.4cqw var(--c);
+  animation: choke-vfx-slash 0.3s ease-out forwards;
+}
+.choke-vfx-hit .rays {
+  width: calc(20cqw * var(--s));
+  height: calc(20cqw * var(--s));
+  translate: -50% -50%;
+  background: repeating-conic-gradient(from var(--rot), rgb(255 255 255 / 0.95) 0 3deg, transparent 3deg 15deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0 14%, transparent 62%);
+  mask-image: radial-gradient(circle, #000 0 14%, transparent 62%);
+  animation: choke-vfx-rays 0.42s ease-out forwards;
+}
+.choke-vfx-hit s {
+  width: 0.55cqw;
+  height: 0.55cqw;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0.7cqw var(--c);
+  animation: choke-vfx-spark 0.42s ease-out forwards;
+}
+@keyframes choke-vfx-ring {
+  0% {
+    transform: scale(0.2);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+@keyframes choke-vfx-slash {
+  0% {
+    opacity: 1;
+    clip-path: inset(0 100% 0 0);
+  }
+  50% {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(0);
+  }
+}
+@keyframes choke-vfx-rays {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.15) rotate(12deg);
+    opacity: 0;
+  }
+}
+@keyframes choke-vfx-spark {
+  from {
+    transform: rotate(var(--a)) translateX(0) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: rotate(var(--a)) translateX(var(--d)) scale(0.2);
+    opacity: 0;
+  }
+}
+
+/* 闪白：50~90ms，由 TS 指定时长 */
+.choke-vfx-flash {
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  animation: choke-vfx-flash 70ms linear forwards;
+}
+.choke-vfx-flash--soft {
+  background: radial-gradient(circle at 50% var(--vy), color-mix(in srgb, var(--c) 55%, #fff), transparent 55%);
+}
+@keyframes choke-vfx-flash {
+  0% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 巨型描边跳字 */
+.choke-vfx-text {
+  left: calc(50% + var(--ox, 0cqw));
+  top: calc(var(--vy) + var(--oy, 0cqw));
+  --c: #fff6e0;
+  text-align: center;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+}
+.choke-vfx-text b {
+  display: block;
+  font-size: 4.4cqw;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--c);
+  -webkit-text-stroke: 0.34cqw #1c0b14;
+  paint-order: stroke fill;
+  text-shadow:
+    0 0.3cqw 0 #1c0b14,
+    0 0 1.4cqw color-mix(in srgb, var(--c) 55%, transparent);
+}
+.choke-vfx-text em {
+  display: block;
+  margin-top: 0.1cqw;
+  font-size: max(14px, 1.2cqw);
+  font-style: normal;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  color: var(--tag, #ffd36b);
+  -webkit-text-stroke: 0.2cqw #1c0b14;
+  paint-order: stroke fill;
+}
+.choke-vfx-text.is-normal {
+  --c: #fff6e0;
+}
+.choke-vfx-text.is-weak {
+  --c: #ffb340;
+  --tag: #ffd36b;
+}
+.choke-vfx-text.is-weak b {
+  font-size: 5.6cqw;
+}
+.choke-vfx-text.is-crit {
+  --c: #ff66aa;
+  --tag: #ff9ccb;
+}
+.choke-vfx-text.is-crit b {
+  font-size: 6.8cqw;
+}
+.choke-vfx-text.is-heal {
+  --c: #4fe39a;
+}
+.choke-vfx-text.is-heal b {
+  font-size: 3.6cqw;
+}
+.choke-vfx-text.is-guard {
+  --c: #6ec8ff;
+}
+.choke-vfx-text.is-guard b {
+  font-size: 2.8cqw;
+}
+
+/* 破盾：BREAK! 横条 */
+.choke-vfx-break {
+  left: -6%;
+  right: -6%;
+  top: calc(var(--vy) - 4cqw);
+  height: 8cqw;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(90deg, transparent, rgb(20 44 96 / 0.88) 16%, rgb(32 98 196 / 0.92) 50%, rgb(20 44 96 / 0.88) 84%, transparent);
+  border-block: 0.2cqw solid #bfe9ff;
+  transform-origin: 50% 50%;
+  rotate: -4deg;
+  animation: choke-vfx-break 0.95s ease-out forwards;
+}
+.choke-vfx-break b {
+  font-size: 5cqw;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.18em;
+  color: #fff;
+  -webkit-text-stroke: 0.22cqw #0b2a5c;
+  paint-order: stroke fill;
+  text-shadow: 0 0 1.6cqw #6ec8ff;
+}
+@keyframes choke-vfx-break {
+  0% {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  12% {
+    transform: scaleY(1.18);
+    opacity: 1;
+  }
+  22% {
+    transform: scaleY(1);
+  }
+  78% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(0.9);
+    opacity: 0;
+  }
+}
+
+/* COMBO! 徽章：舞台中右，倾斜 */
+.choke-vfx-combo {
+  right: 5cqw;
+  top: 32%;
+  --c: #ffe8b0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.7cqw;
+  padding: 0.3cqw 1.8cqw 0.3cqw 1.2cqw;
+  background: linear-gradient(90deg, rgb(18 8 22 / 0.86), rgb(18 8 22 / 0.5));
+  border-left: 0.3cqw solid var(--c);
+  clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+  transform: rotate(-6deg);
+  transform-origin: 100% 50%;
+  transition: opacity 0.3s ease;
+}
+.choke-vfx-combo[data-tier="2"] {
+  --c: #ffb340;
+}
+.choke-vfx-combo[data-tier="5"] {
+  --c: #ff66aa;
+}
+.choke-vfx-combo b {
+  font-size: 4.2cqw;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1;
+  color: var(--c);
+  -webkit-text-stroke: 0.2cqw #1c0b14;
+  paint-order: stroke fill;
+  text-shadow: 0 0 1.2cqw color-mix(in srgb, var(--c) 60%, transparent);
+}
+.choke-vfx-combo b small {
+  font-size: 2.2cqw;
+  margin-left: 0.1cqw;
+}
+.choke-vfx-combo span {
+  font-size: max(14px, 1.3cqw);
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  color: #fff;
+}
+.choke-vfx-combo[data-tier="5"] b {
+  font-size: 5cqw;
+}
+
+/* 减少动态：关掉所有常驻动画，特效只留静态淡入淡出 */
+@media (prefers-reduced-motion: reduce) {
+  .choke-art__img,
+  .choke-art__dust i,
+  .choke-art__aura *,
+  .choke-art__fallback *,
+  .choke-art__flee-pulse,
+  .choke-art__crack svg {
+    animation: none !important;
+  }
+  .choke-art__dust {
+    display: none;
+  }
+  .choke-vfx-approach,
+  .choke-vfx-hit .rays,
+  .choke-vfx-hit s {
+    display: none;
+  }
+}
+
+/* ---------- 舞台内说明气泡的锚点外壳（Tip）与边角 ? 提示 ---------- */
+.battle-tip { display: inline-flex; min-width: 0; }
+.battle-tip--grow { flex: 1 1 0; }
+.battle-tip--col { flex-direction: column; }
+:where(.battle-tip--grow, .battle-tip--col) > * { flex: 1 1 auto; }
+.battle-tip--block { display: block; }
+.battle-help { position: relative; display: inline-flex; flex: none; }
+.battle-help__btn {
+  width: max(18px, 1.5cqw);
+  height: max(18px, 1.5cqw);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #f5c838;
+  border-radius: 50%;
+  background: rgb(245 200 56 / 0.14);
+  color: #ffe285;
+  font: 800 max(12px, 0.8cqw) / 1 var(--font-sans, system-ui);
+  cursor: help;
+  transition: transform 0.12s ease, background-color 0.12s ease;
+}
+.battle-help__btn:hover,
+.battle-help__btn[aria-expanded="true"] { background: rgb(245 200 56 / 0.36); transform: scale(1.1); }
+/* 有新的教学提示时问号轻轻呼吸，只动 transform */
+.battle-help__btn[data-attention="true"] { animation: battle-help-pulse 1.4s ease-in-out infinite; }
+@keyframes battle-help-pulse { 50% { transform: scale(1.18); } }
+@media (prefers-reduced-motion: reduce) { .battle-help__btn[data-attention="true"] { animation: none; } }
+
+/* ---------- 单行实时战报条 ---------- */
+.choke-ticker-bar {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1cqw;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.choke-ticker-bar .choke-ticker {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--bk-ink, #f2eef0);
+}
+.choke-ticker-more {
+  flex: none;
+  font-style: normal;
+  font-size: max(12px, 0.7cqw);
+  font-weight: 700;
+  color: var(--bk-dim);
+}
+.choke-ticker-bar:hover .choke-ticker-more { color: var(--bk-osu-text, #ff8fc0); }

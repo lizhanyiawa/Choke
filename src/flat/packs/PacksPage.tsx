@@ -515,6 +515,8 @@ export function PacksPage() {
                   ref={openRef}
                   className="hud-btn hud-btn--primary hud-btn--block"
                   disabled={busy !== null || count <= 0}
+                  data-telemetry="pack.open"
+                  data-telemetry-meta={`pool=${selected.id}`}
                   onClick={() => void draw(selected.id)}
                 >
                   {openLabel}
@@ -524,6 +526,8 @@ export function PacksPage() {
                     type="button"
                     className="hud-btn hud-btn--block"
                     disabled={busy !== null}
+                    data-telemetry="pack.open_multi"
+                    data-telemetry-meta={`pool=${selected.id}`}
                     onClick={() => void drawMulti(selected.id)}
                   >
                     {batchLabel}

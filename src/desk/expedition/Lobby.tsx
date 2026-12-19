@@ -20,77 +20,6 @@ const KIND_LABEL: Record<MapKind, string> = {
 }
 const KIND_ORDER: MapKind[] = ["main", "daily", "weekly", "season"]
 
-const MAIN_PLACEHOLDERS: readonly MapListing[] = [
-  {
-    id: "placeholder-ch3",
-    kind: "main",
-    name: "第 3 章 · 未完待续",
-    summary: "后续主线剧情与新机制正在开发中，敬请期待。",
-    deckSize: 8,
-    maxSlots: 4,
-    fights: 0,
-    maxStars: 0,
-    endsAt: "2099-01-01T00:00:00.000Z",
-    startable: false,
-    lockedReason: "敬请期待 · 制作中",
-    clears: 0,
-    bestStars: 0,
-    objectiveCount: 0,
-    bestObjectives: 0,
-  },
-  {
-    id: "placeholder-ch4",
-    kind: "main",
-    name: "第 4 章 · 未完待续",
-    summary: "后续主线剧情与新机制正在开发中，敬请期待。",
-    deckSize: 8,
-    maxSlots: 4,
-    fights: 0,
-    maxStars: 0,
-    endsAt: "2099-01-01T00:00:00.000Z",
-    startable: false,
-    lockedReason: "敬请期待 · 制作中",
-    clears: 0,
-    bestStars: 0,
-    objectiveCount: 0,
-    bestObjectives: 0,
-  },
-  {
-    id: "placeholder-ch5",
-    kind: "main",
-    name: "第 5 章 · 未完待续",
-    summary: "后续主线剧情与新机制正在开发中，敬请期待。",
-    deckSize: 8,
-    maxSlots: 4,
-    fights: 0,
-    maxStars: 0,
-    endsAt: "2099-01-01T00:00:00.000Z",
-    startable: false,
-    lockedReason: "敬请期待 · 制作中",
-    clears: 0,
-    bestStars: 0,
-    objectiveCount: 0,
-    bestObjectives: 0,
-  },
-  {
-    id: "placeholder-ch6",
-    kind: "main",
-    name: "第 6 章 · 未完待续",
-    summary: "后续主线剧情与新机制正在开发中，敬请期待。",
-    deckSize: 8,
-    maxSlots: 4,
-    fights: 0,
-    maxStars: 0,
-    endsAt: "2099-01-01T00:00:00.000Z",
-    startable: false,
-    lockedReason: "敬请期待 · 制作中",
-    clears: 0,
-    bestStars: 0,
-    objectiveCount: 0,
-    bestObjectives: 0,
-  },
-]
-
 interface LobbyProps {
   notify: Notify
   maps: MapListing[] | null
@@ -127,11 +56,7 @@ export function Lobby({
 
   const kinds = KIND_ORDER.filter((k) => maps?.some((m) => m.kind === k))
   const active = kinds.includes(kind) ? kind : kinds[0]
-  const realShown = maps && active ? maps.filter((m) => m.kind === active) : []
-  const shown =
-    active === "main" && realShown.length > 0
-      ? [...realShown, ...MAIN_PLACEHOLDERS]
-      : realShown
+  const shown = maps && active ? maps.filter((m) => m.kind === active) : []
   const savedSelected = active ? selectedByKind[active] : undefined
   // 默认优先选中第一张「可出征且未首通」的地图，其次第一张可出征的地图
   const selectedId =

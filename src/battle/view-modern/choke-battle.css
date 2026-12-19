@@ -155,18 +155,8 @@
     radial-gradient(46% 80% at 50% var(--hit-y), rgb(120 42 78 / 0.42), transparent 72%),
     linear-gradient(180deg, #241920, var(--bk-well));
 }
-/* 谱面背景：铺满敌人区，四周压暗保证文字可读；图缺失时退回上面的纯色渐变 */
-.choke-stage[data-phase="prepare"] .choke-boss-zone::before,
-.choke-hitzone::after {
-  content: "";
-  position: absolute;
-  inset: -15px;
-  background:
-    radial-gradient(70% 90% at 50% var(--hit-y), rgb(20 12 16 / 0.12), rgb(24 15 19 / 0.84) 100%),
-    var(--boss-bg) center / cover no-repeat;
-  pointer-events: none;
-}
-.choke-hitzone::after { z-index: -1; }
+/* 谱面背景由 BattleBackdrop（双层曲绘，见 ../battle-fx.css）负责；特效中心跟随打击区高度 */
+.choke-boss-zone { --vfx-y: var(--hit-y); }
 /* 打击区：敌人印记、伤害数字、爆光都在这一层；挨打时只震这一层 */
 .choke-hitzone {
   position: absolute;

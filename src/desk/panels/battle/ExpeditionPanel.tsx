@@ -802,6 +802,7 @@ function Prepare({
               type="button"
               className="hud-btn hud-btn--primary hud-btn--lg hud-btn--block"
               data-tutorial-id="expedition-start"
+              data-telemetry="expedition.start"
               disabled={!canStart}
               onClick={() => void start()}
             >

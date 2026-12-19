@@ -3,8 +3,10 @@ import type { Element } from "@/card/types"
 type SfxName =
   | "click"
   | "hit"
+  | "weak"
   | "crit"
   | "miss"
+  | "hurt"
   | "heal"
   | "guard"
   | "turn"
@@ -13,6 +15,8 @@ type SfxName =
   | "cutin"
   | "break"
   | "down"
+  | "ambush"
+  | "flee"
   | "tick"
   | "pick"
   | "lift"
@@ -626,6 +630,32 @@ const SYNTH: Record<SfxName, (c: AudioContext, o: AudioNode, r: number) => void>
   pop: (c, o, r) => {
     tone(c, o, { type: "sine", f0: 420, f1: 680, dur: 0.1, gain: 0.1 }, r)
   },
+  // 弱点命中：在普通命中之上加一层高频脆响与双拍拍掌
+  weak: (c, o, r) => {
+    impact(c, o, r, 1.15)
+    noise(c, o, { filter: "highpass", f0: 5800, dur: 0.032, gain: 0.24 }, r)
+    ;[2250, 2850].forEach((f, i) => noise(c, o, { filter: "bandpass", f0: f, q: 2.1, dur: 0.028, gain: 0.3, at: 0.005 + i * 0.009 }, r))
+    tone(c, o, { type: "sine", f0: 1975.53, dur: 0.16, gain: 0.09, at: 0.006 }, r)
+  },
+  // 我方受击：偏低沉的闷击，和敌人受击拉开对比
+  hurt: (c, o, r) => {
+    tone(c, o, { type: "sine", f0: 150, f1: 52, dur: 0.1, gain: 0.54, attack: 0.002 }, r)
+    tone(c, o, { type: "triangle", f0: 190, f1: 88, dur: 0.06, gain: 0.17 }, r)
+    noise(c, o, { filter: "bandpass", f0: 820, f1: 460, q: 1.1, dur: 0.07, gain: 0.2 }, r)
+    noise(c, o, { filter: "bandpass", f0: 2400, q: 1.4, dur: 0.02, gain: 0.07 }, r)
+  },
+  // 遭遇伏击的预警
+  ambush: (c, o, r) => {
+    tone(c, o, { type: "sawtooth", f0: 784, f1: 740, dur: 0.07, gain: 0.13 }, r)
+    tone(c, o, { type: "sawtooth", f0: 1175, f1: 1108, dur: 0.11, gain: 0.15, at: 0.095 }, r)
+    tone(c, o, { type: "sine", f0: 130, f1: 58, dur: 0.16, gain: 0.36 }, 1)
+  },
+  // 撤退：两下低沉的脚步
+  flee: (c, o) => {
+    tone(c, o, { type: "sine", f0: 105, f1: 56, dur: 0.1, gain: 0.44, attack: 0.004 }, 1)
+    tone(c, o, { type: "sine", f0: 92, f1: 50, dur: 0.12, gain: 0.38, at: 0.17, attack: 0.004 }, 1)
+    noise(c, o, { filter: "bandpass", f0: 460, dur: 0.06, gain: 0.12 }, 1)
+  },
   // 结算评价的星星一颗颗盖上去
   star: (c, o, r) => {
     tone(c, o, { type: "sine", f0: 160, f1: 80, dur: 0.1, gain: 0.3 }, r)
@@ -761,9 +791,9 @@ export function playReveal(rarity: string, rate = 1) {
 }
 
 /** Combo 越高音调越高，最高 +8 级；传入属性则叠加对应属性层。 */
-export function playHit(combo: number, crit = false, element?: Element) {
+export function playHit(combo: number, crit = false, element?: Element, weak = false) {
   const rate = 1 + Math.min(combo, 8) * 0.05
-  playSfx(crit ? "crit" : "hit", { rate })
+  playSfx(crit ? "crit" : weak ? "weak" : "hit", { rate })
   if (!element || element === "physical") return
   try {
     const { ctx: c, master: m } = ensure()
@@ -775,6 +805,28 @@ export function playHit(combo: number, crit = false, element?: Element) {
   } catch {
     // 同上
   }
+}
+
+/** 弱点克制命中 */
+export function playWeak(combo = 0, element?: Element) {
+  playHit(combo, false, element, true)
+}
+
+/** 我方受击：重击音调更低、更响 */
+export function playPlayerHurt(heavy = false) {
+  playSfx("hurt", { rate: heavy ? 0.86 : 1.0, volume: heavy ? 1.05 : 0.9 })
+}
+
+export function playBreak() {
+  playSfx("break")
+}
+
+export function playAmbush() {
+  playSfx("ambush")
+}
+
+export function playFlee() {
+  playSfx("flee")
 }
 
 export function playClick() {

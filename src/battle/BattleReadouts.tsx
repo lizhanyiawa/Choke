@@ -1,25 +1,258 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
-import type { SideSupportUnit } from "@choke/shared/battle/types"
+import {
+  GiBrokenShield,
+  GiCrackedShield,
+  GiDrop,
+  GiFlame,
+  GiHornedSkull,
+  GiIceBolt,
+  GiLightningBow,
+  GiShield,
+  GiSleepy,
+  GiThornyVine,
+} from "react-icons/gi"
+import { LuChevronDown } from "react-icons/lu"
+import type { SideSupportUnit, StatusEffect } from "@choke/shared/battle/types"
 import { ELEMENT_LABEL } from "@/card/data"
 import type { SkillPreview } from "./useSkillRows"
 import "./battle-readouts.css"
 
+/** 状态详情字典：为敌我双方及单卡状态返回清晰中文效果说明（含层数、百分比与剩余回合） */
+export function describeStatus(status: StatusEffect): string {
+  const stacks = status.stacks ?? 1
+  const pct = Math.round(Math.abs(status.amount ?? 0) * 100)
+  const turns = status.turns > 0 ? `剩余 ${status.turns} 回合` : "本回合有效"
+
+  switch (status.id) {
+    case "burn":
+      return `每回合损失 3% 最大生命；敌方带燃烧时受火属性伤害 +20% · ${turns}`
+    case "poison":
+      return `每回合损失 3% 当前生命（我方按最大生命 3% 计） · ${turns}`
+    case "bleed":
+      return `已叠加 ${stacks} 层，每回合损失 ${stacks}% 最大生命（我方 3%×层数） · ${turns}`
+    case "freeze":
+      return `敌方受冰属性伤害 +20%；我方全队主动技能 +1 AP 且无法抢攻 · ${turns}`
+    case "shock":
+      return `敌方受雷属性伤害 +30% · ${turns}`
+    case "vulnerable":
+      return `受到全部直接伤害 +30% · ${turns}`
+    case "armor_break":
+      return `已破防 ${stacks} 层：削减防御/装甲支援档位；敌方无装甲时降低抗性 · ${turns}`
+    case "enrage":
+      return `攻击力 +40%，物理防御 −30% · ${turns}`
+    case "vigilant":
+      return `免疫眠咒与击晕等硬控效果 · ${turns}`
+    case "silence":
+      return `处于沉默状态，法师与辅助无法使用主动技能 · ${turns}`
+    case "stun":
+      return `处于眩晕状态，本回合无法行动且无法抢攻 · ${turns}`
+    case "sleep":
+      return `处于睡眠状态，行动被封印（受击即醒） · ${turns}`
+    case "confuse":
+      return `混乱中，造成伤害降低 25%（×0.75） · ${turns}`
+    case "slow":
+      return `迟缓中，无法触发迅捷抢攻 · ${turns}`
+    case "thorns":
+      return `受击时反击敌方 45% 智力对应的木属性魔法伤害（每行动至多 3 次） · ${turns}`
+    case "weaken":
+      return `攻击与智力输出降低 20% · ${turns}`
+    case "fear":
+      return `每回合 AP 恢复 −1 · ${turns}`
+    case "heal_block":
+      return `受到的治疗效果减半（×0.5）；敌方无法回复生命 · ${turns}`
+    case "charm":
+      return `行动时有 50% 概率攻击失误并自伤 · ${turns}`
+    case "support_ban":
+      return `侧面支援被封印 · ${turns}`
+    case "buff_atk":
+      return `全队攻击力 +${pct || 20}%（同区正面增益取最高） · ${turns}`
+    case "buff_int":
+      return `全队智力 +${pct || 20}%（同区正面增益取最高） · ${turns}`
+    case "buff_def":
+      return `全队防御力 +${pct || 20}%（同区正面增益取最高） · ${turns}`
+    default: {
+      if (status.stat) {
+        const statLabel = status.stat === "atk" ? "攻击" : status.stat === "int" ? "智力" : "防御"
+        const sign = status.amount >= 0 ? "+" : "−"
+        return `${statLabel} ${sign}${pct}% · ${turns}`
+      }
+      return `${status.name}${stacks > 1 ? ` ×${stacks}` : ""} · ${turns}`
+    }
+  }
+}
+
+function statusIcon(id: string) {
+  switch (id) {
+    case "armor_break":
+      return <GiCrackedShield />
+    case "burn":
+    case "enrage":
+      return <GiFlame />
+    case "poison":
+    case "bleed":
+      return <GiDrop />
+    case "freeze":
+    case "slow":
+      return <GiIceBolt />
+    case "shock":
+      return <GiLightningBow />
+    case "thorns":
+      return <GiThornyVine />
+    case "stun":
+    case "sleep":
+      return <GiSleepy />
+    case "vulnerable":
+      return <GiBrokenShield />
+    case "vigilant":
+    case "buff_def":
+      return <GiShield />
+    case "silence":
+    case "confuse":
+    case "fear":
+    case "weaken":
+    case "heal_block":
+    case "charm":
+      return <GiHornedSkull />
+    default:
+      return null
+  }
+}
+
+export function StatusPill({
+  status,
+  bad = false,
+  compact = false,
+}: {
+  status: StatusEffect
+  bad?: boolean
+  compact?: boolean
+}) {
+  const id = useId()
+  const [hover, setHover] = useState<{ anchor: HTMLElement; pointer: { x: number; y: number } } | null>(null)
+  const [focus, setFocus] = useState<HTMLElement | null>(null)
+  const anchor = hover?.anchor ?? focus
+  const icon = statusIcon(status.id)
+  const detail = describeStatus(status)
+  const stacksText = status.stacks && status.stacks > 1 ? `×${status.stacks}` : ""
+
+  return (
+    <span
+      className={`choke-buff-pill ${bad ? "choke-buff-pill--bad" : ""} ${compact ? "choke-buff-pill--compact" : ""}`}
+      tabIndex={0}
+      aria-describedby={anchor ? id : undefined}
+      onMouseEnter={(event) => setHover({ anchor: event.currentTarget, pointer: { x: event.clientX, y: event.clientY } })}
+      onMouseLeave={() => setHover(null)}
+      onFocus={(event) => setFocus(event.currentTarget)}
+      onBlur={() => setFocus(null)}
+    >
+      {icon}
+      {!compact && status.name}
+      {stacksText}
+      <i>{status.turns}</i>
+      {anchor && (
+        <ReadoutTip id={id} anchor={anchor} pointer={hover?.pointer}>
+          <b>
+            {status.name}
+            {stacksText}
+          </b>
+          <span>{detail}</span>
+        </ReadoutTip>
+      )}
+    </span>
+  )
+}
+
+interface LogGroup {
+  key: string
+  title: string
+  items: string[]
+}
+
+const ROUND_HEADER_RE = /^——\s*Round\s+(\d+)\s+开始/
+
+function groupLogLines(lines: string[]): LogGroup[] {
+  const chronological = lines.slice().reverse()
+  const groups: LogGroup[] = []
+  let current: LogGroup = { key: "prep", title: "开战准备", items: [] }
+
+  for (const line of chronological) {
+    const match = line.match(ROUND_HEADER_RE)
+    if (match) {
+      if (current.items.length > 0 || groups.length > 0) {
+        groups.push(current)
+      }
+      current = { key: `round-${match[1]}`, title: `Round ${match[1]}`, items: [line] }
+    } else {
+      current.items.push(line)
+    }
+  }
+  if (current.items.length > 0 || groups.length === 0) {
+    groups.push(current)
+  }
+  return groups
+}
+
+function logLineTone(line: string): "gold" | "good" | "bad" | undefined {
+  if (/暴击|必杀|BOOST|二连发动|追击/.test(line)) return "gold"
+  if (/击破|打断成功|恢复|救醒|讨伐成功|净化|扛住了/.test(line)) return "good"
+  if (/承受|DOWN|击倒|打醒|抵抗|失败|陷入|全灭|生命归零|拆毁/.test(line)) return "bad"
+  return undefined
+}
+
 export function BattleLog({ lines }: { lines: string[] }) {
   const list = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
+  const groups = useMemo(() => groupLogLines(lines), [lines])
+  const [toggled, setToggled] = useState<Record<string, boolean>>({})
+
   useLayoutEffect(() => {
     if (follow.current && list.current) list.current.scrollTop = list.current.scrollHeight
   }, [lines])
-  return <section className="battle-readout-log" aria-label="战报">
-    <h3>战报</h3>
-    <div ref={list} className="battle-log-lines" tabIndex={0} aria-label="战报记录" onScroll={event => {
-      const el = event.currentTarget
-      follow.current = el.scrollHeight - el.clientHeight - el.scrollTop < 3
-    }}>
-      {lines.slice().reverse().map((line, i) => <p key={`${i}-${line}`}>{line}</p>)}
-    </div>
-  </section>
+
+  return (
+    <section className="battle-readout-log" aria-label="战报">
+      <h3>战报</h3>
+      <div
+        ref={list}
+        className="battle-log-lines"
+        tabIndex={0}
+        aria-label="战报记录"
+        onScroll={(event) => {
+          const el = event.currentTarget
+          follow.current = el.scrollHeight - el.clientHeight - el.scrollTop < 3
+        }}
+      >
+        {groups.map((group, idx) => {
+          const defaultOpen = idx >= groups.length - 2
+          const open = toggled[group.key] ?? defaultOpen
+          return (
+            <div className="battle-log-group" key={group.key} data-open={open ? "true" : "false"}>
+              <button
+                type="button"
+                className="battle-log-group__head"
+                aria-expanded={open}
+                onClick={() => setToggled((prev) => ({ ...prev, [group.key]: !open }))}
+              >
+                <LuChevronDown className="battle-log-group__chev" aria-hidden />
+                <span>{group.title}</span>
+                <small>{group.items.length} 条</small>
+              </button>
+              <div className="battle-log-group__body">
+                <div className="battle-log-group__inner">
+                  {group.items.map((line, i) => (
+                    <p key={`${group.key}-${i}`} data-tone={logLineTone(line)}>
+                      {line}
+                    </p>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </section>
+  )
 }
 
 export function ReadoutTip({ anchor, pointer, children, id }: {
@@ -101,24 +334,75 @@ export function TriggerReadout({ trigger, label }: { trigger: keyof typeof TRIGG
 }
 
 
-export function SupportReadout({ unit, side, icon, description = unit.roleText }: { unit: SideSupportUnit; side: "enemy" | "party"; icon: ReactNode; description?: string }) {
+const SUPPORT_KIND_LABEL: Record<SideSupportUnit["kind"], string> = {
+  attack: "攻击支援",
+  defense: "防御支援",
+  armor: "装甲支援",
+  aura: "光环支援",
+  thorns: "荆棘支援",
+  charge: "蓄力支援",
+  shell: "硬壳支援",
+  barrier: "次数屏障",
+  regen: "再生支援",
+  ward: "减伤结界",
+  suppression: "压制干扰",
+}
+
+function defaultSupportRoleText(unit: SideSupportUnit): string {
+  switch (unit.kind) {
+    case "barrier": {
+      const stacks = unit.stacks ?? 0
+      return `抵消 ${stacks} 次直接命中（不挡持续伤害）`
+    }
+    case "regen":
+      return `敌方回合末回复 ${Math.round((unit.healPct ?? 0.05) * 100)}% 最大生命`
+    case "ward": {
+      const kindLabel = unit.wardKind === "magic" ? "法术" : "物理"
+      return `受到的${kindLabel}直接伤害 −${Math.round((unit.pct ?? 0.5) * 100)}%`
+    }
+    case "suppression": {
+      const parts: string[] = []
+      if (unit.apPenalty) parts.push(`AP 回复 −${Math.min(1, unit.apPenalty)}`)
+      if (unit.healPenalty) parts.push(`我方治疗 −${Math.round(unit.healPenalty * 100)}%`)
+      if (unit.supportProcPenalty) parts.push(`支援触发 −${Math.round(unit.supportProcPenalty * 100)}%`)
+      return parts.join(" · ") || "施加战场压制效果"
+    }
+    case "aura": {
+      const statLabel = unit.stat === "def" ? "防御" : unit.stat === "int" ? "智力" : "攻击"
+      return `${statLabel} +${Math.round((unit.amount ?? unit.pct ?? 0) * 100)}%`
+    }
+    case "defense":
+      return `防御 ${unit.defenseTier ?? 1} 档减伤`
+    default:
+      return unit.roleText
+  }
+}
+
+export function SupportReadout({ unit, side, icon, description }: { unit: SideSupportUnit; side: "enemy" | "party"; icon: ReactNode; description?: string }) {
   const id = useId()
   const [hover, setHover] = useState<{ anchor: HTMLElement; pointer: { x: number; y: number } } | null>(null)
   const [focus, setFocus] = useState<HTMLElement | null>(null)
   const anchor = hover?.anchor ?? focus
-  const charge = unit.stacks != null ? `蓄力 ${unit.stacks}/${unit.maxStacks ?? 3}` : null
+  const stacksText =
+    unit.kind === "barrier" && unit.stacks != null
+      ? `屏障 ${unit.stacks}${unit.maxStacks ? `/${unit.maxStacks}` : ""} 层`
+      : unit.kind === "charge" && unit.stacks != null
+        ? `蓄力 ${unit.stacks}/${unit.maxStacks ?? 3}`
+        : null
   const life = unit.permanent ? "永久" : unit.turns !== undefined ? `剩余 ${unit.turns} 回合` : null
   const tier = unit.tier ?? 1
   const strength = unit.kind === "shell" ? "不可拆除" : `强度 ${tier}`
+  const kindLabel = SUPPORT_KIND_LABEL[unit.kind]
+  const resolvedDesc = description || unit.roleText || defaultSupportRoleText(unit)
   return <div className="battle-support" data-side={side} data-active={unit.triggered || undefined} tabIndex={0}
     aria-describedby={anchor ? id : undefined}
     onMouseEnter={event => setHover({ anchor: event.currentTarget, pointer: { x: event.clientX, y: event.clientY } })}
     onMouseLeave={() => setHover(null)}
     onFocus={event => setFocus(event.currentTarget)} onBlur={() => setFocus(null)}>
     <span className="battle-support-icon" aria-hidden>{icon}</span>
-    <div className="battle-support-copy"><b>{unit.name} <em>{strength}</em></b><small>{[life, charge ?? unit.roleText].filter(Boolean).join(" · ")}</small></div>
+    <div className="battle-support-copy"><b>{unit.name} <em>{strength}</em></b><small>{[life, stacksText ?? resolvedDesc].filter(Boolean).join(" · ")}</small></div>
     {anchor && <ReadoutTip id={id} anchor={anchor} pointer={hover?.pointer}>
-      <b>{unit.name} · {ELEMENT_LABEL[unit.element]}{charge && ` · ${charge}`}{life && ` · ${life}`}</b><span>{description}</span>
+      <b>{unit.name} · {kindLabel} · {ELEMENT_LABEL[unit.element]}{stacksText && ` · ${stacksText}`}{life && ` · ${life}`}</b><span>{resolvedDesc}</span>
       <small>{unit.kind === "shell" ? "无法拆除" : `支援强度 ${tier} · 需要强度 ${tier} 或以上的拆除技能`}</small>
     </ReadoutTip>}
   </div>

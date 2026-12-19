@@ -174,6 +174,7 @@ export function CardFoilPanel({
                 type="button"
                 className="arc-btn card-inspect__lv-main-btn card-inspect__foil-cta"
                 disabled={disabled}
+                data-telemetry={card.foil ? "card.foil_reroll" : "card.foil"}
                 onClick={() => onEnhance(card.foil ? "reroll" : "foil")}
               >
                 {working ? "处理中…" : card.foil ? `重抽特效 · ${FOIL_REROLL_COST} 精华` : `镀闪 · ${FOIL_COST} 精华`}

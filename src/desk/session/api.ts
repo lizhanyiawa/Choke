@@ -540,6 +540,7 @@ export interface AccountMe {
   hasEmail?: boolean
   /** 只决定要不要显示后台入口；真正的权限在服务端 */
   isAdmin?: boolean
+  isSuperAdmin?: boolean
   avatarUrl: string | null
   profileUrl: string | null
   onboarded: boolean
@@ -1481,12 +1482,20 @@ export type ShopSection = "supply" | "gamble" | "pity"
 
 export interface ShopCost {
   coins?: number
+  essence?: number
   items?: ItemStack[]
 }
 
+export interface ShopRewardPayload {
+  items?: ItemStack[]
+  packs?: { pool: string; count: number }[]
+  expPool?: number
+  essence?: number
+}
+
 export type ShopReward =
-  | { kind: "fixed"; items?: ItemStack[]; packs?: { pool: string; count: number }[] }
-  | { kind: "gamble"; pool: { weight: number; items: ItemStack[] }[] }
+  | ({ kind: "fixed" } & ShopRewardPayload)
+  | { kind: "gamble"; pool: ({ weight: number } & ShopRewardPayload)[] }
 
 export interface ShopItemView {
   id: string
@@ -1514,9 +1523,16 @@ export interface ShopBuyResult {
   used: number
   remaining: number
   coins: number
+  essence?: number
+  expPool?: number
   items: ItemWallet
   /** 这次实际拿到的东西；盲盒开出什么看这里 */
-  granted: { items: ItemStack[]; packs: { pool: string; count: number }[] }
+  granted: {
+    items: ItemStack[]
+    packs: { pool: string; count: number }[]
+    expPool?: number
+    essence?: number
+  }
 }
 
 export function buyShopItem(userId: string, itemId: string, count = 1): Promise<ShopBuyResult> {

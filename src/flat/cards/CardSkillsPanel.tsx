@@ -142,6 +142,7 @@ function GhostButton({
   disabled,
   blocked,
   primary,
+  telemetry,
 }: {
   children: ReactNode
   onClick: () => void
@@ -150,11 +151,14 @@ function GhostButton({
   /** 条件不满足（材料不足等）：保持可聚焦，让悬浮说明能出现 */
   blocked?: boolean
   primary?: boolean
+  /** 匿名统计的点击标识（data-telemetry） */
+  telemetry?: string
 }) {
   const off = disabled || blocked
   return (
     <button
       type="button"
+      data-telemetry={telemetry}
       className={`card-sk__btn inline-flex min-h-8 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-xs font-medium transition-colors ${
         primary ? "is-primary border-white/25 bg-white/[0.08] text-white" : "border-white/15 bg-white/[0.04] text-white/85"
       } ${off ? "cursor-not-allowed opacity-40" : "hover:bg-white/[0.1]"}`}
@@ -366,6 +370,7 @@ export function CardSkillsPanel({
                       primary
                       disabled={anyBusy}
                       blocked={blocked}
+                      telemetry="card.skill_reroll"
                       onClick={() => onReroll(shownSlot, cand.id)}
                     >
                       选定

@@ -14,25 +14,14 @@ export function TutorialPortrait({
   src?: string
   alt?: string
 }) {
-  if (src) {
-    return (
-      <img
-        className="tut-portrait__img"
-        src={src}
-        alt={alt}
-        draggable={false}
-      />
-    )
-  }
+  if (!src) return null
 
   return (
-    <div className="tut-portrait__placeholder" role="img" aria-label="立绘占位">
-      {/* 人像剪影：头 + 肩，手写路径 */}
-      <svg viewBox="0 0 48 48" aria-hidden>
-        <circle cx="24" cy="17" r="8" />
-        <path d="M9 42c1.6-8.4 7.6-13 15-13s13.4 4.6 15 13" />
-      </svg>
-      <b>立绘占位</b>
-    </div>
+    <img
+      className="tut-portrait__img"
+      src={src}
+      alt={alt}
+      draggable={false}
+    />
   )
 }

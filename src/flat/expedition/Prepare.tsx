@@ -3,6 +3,8 @@ import { createPortal } from "react-dom"
 import { FiChevronLeft, FiChevronRight, FiLock } from "react-icons/fi"
 import { LuArrowDownWideNarrow, LuArrowUpNarrowWide, LuChevronDown, LuSlidersHorizontal, LuX } from "react-icons/lu"
 
+import { evaluateTeamCheckup } from "@/battle/teamCheckup"
+import { HoverTip } from "@/components/HoverTip"
 import { JOB_ORDER } from "@/card/data"
 import { GameCardFace } from "@/card/GameCardFace"
 import type { CardFaceData } from "@/card/types"
@@ -1436,7 +1438,13 @@ export function Prepare({
             <button type="button" className="bk-btn" onClick={() => setConfirming(false)} disabled={busy}>
               {t("prep.confirm.cancel")}
             </button>
-            <button type="button" className="bk-btn bk-btn--main" onClick={start} disabled={busy}>
+            <button
+              type="button"
+              className="bk-btn bk-btn--main"
+              data-telemetry="expedition.start"
+              onClick={start}
+              disabled={busy}
+            >
               {busy ? t("prep.confirm.busy") : t("prep.confirm.ok")}
             </button>
           </div>
@@ -1603,6 +1611,15 @@ const TeamStats = memo(function TeamStats({
     [benchRows, starterRows],
   )
 
+  const checkup = useMemo(
+    () =>
+      evaluateTeamCheckup(
+        starterRows.map((r) => r.face),
+        benchRows.map((r) => r.face),
+      ),
+    [benchRows, starterRows],
+  )
+
   const teamStats = useMemo(() => {
     const jobCounts = new Map<Job, number>()
     const coveredElements = new Set<Element>()
@@ -1724,6 +1741,39 @@ const TeamStats = memo(function TeamStats({
                 <i aria-hidden />
                 <span>{t(ELEMENT_KEY[el])}</span>
               </span>
+            )
+          })}
+        </div>
+      </div>
+
+      <div className="xp-prep__stat-block">
+        <h3>战术职能</h3>
+        <div className="xp-prep__role-grid">
+          {checkup.roles.map((role) => {
+            const statusText =
+              role.presence === "field"
+                ? `前排：${role.fieldNames.join("、")}${role.benchNames.length > 0 ? `\n替补：${role.benchNames.join("、")}` : ""}`
+                : role.presence === "bench"
+                  ? `仅在替补：${role.benchNames.join("、")}（需换上场生效）`
+                  : role.missingHint
+            const tag = role.presence === "field" ? "前排" : role.presence === "bench" ? "替补" : "缺失"
+            return (
+              <HoverTip
+                key={role.id}
+                tip={
+                  <>
+                    <strong>{role.label}</strong>
+                    <span>{role.hint}</span>
+                    <span>{statusText}</span>
+                  </>
+                }
+              >
+                <span className="xp-prep__role-badge" data-presence={role.presence}>
+                  <i aria-hidden />
+                  <span>{role.label}</span>
+                  <em>{tag}</em>
+                </span>
+              </HoverTip>
             )
           })}
         </div>

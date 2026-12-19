@@ -8,10 +8,10 @@
    ========================================================= */
 
 .op--multi {
-  /* 卡包尺寸：1280×720 到 1440×900 一排放下五包不溢出；窄屏按宽度再缩 */
-  --pw: clamp(56px, min(12.5vw, 26vh, calc((100vw - 64px) / 5.8)), 184px);
+  /* 卡包尺寸收敛，留出呼吸空间 */
+  --pw: clamp(56px, min(11.5vw, 23vh, calc((100vw - 64px) / 6)), 156px);
   --ph: calc(var(--pw) * 1.4);
-  --gap: clamp(10px, 1.6vw, 26px);
+  --gap: clamp(10px, 1.4vw, 22px);
   /* 撕线高度，和 pack.css 的 --tear 一致 */
   --seal: 17%;
   /* 自动刀光扫过的高度：扇阵上内边距 + 撕线 + 两侧包下沉的平均量 */
@@ -20,16 +20,13 @@
   --neon-hi: #ffe6f1;
 }
 
-/* 暗幕压得比单包更深并轻微模糊：底下开包页的文字不再透出来，只突出扇阵和封口柔光。
-   模糊只写在静止的暗幕自己身上，上面的动画不会触发重算 */
+/* 暗幕压深，去掉全屏 backdrop-filter 以消除静止停留时的 GPU 持续合成开销 */
 .op--multi .op__backdrop {
   background: radial-gradient(
     ellipse 62% 56% at 50% 44%,
-    rgb(28 19 24 / 0.88),
-    rgb(8 5 7 / 0.97)
+    rgb(28 19 24 / 0.92),
+    rgb(8 5 7 / 0.98)
   );
-  -webkit-backdrop-filter: blur(6px) saturate(0.8);
-  backdrop-filter: blur(6px) saturate(0.8);
 }
 
 /* ---------- 第 1、2 幕：舞台 ---------- */
@@ -163,12 +160,12 @@
     opacity: 1;
   }
 }
-/* 棱彩：同一团柔光，颜色缓缓流过 */
+/* 棱彩：静态彩带柔光配合 GPU 友好的 opacity 轻呼吸，避免 background-position 逐帧重绘 */
 .mo-pack[data-tier="prism"] .mo-pack__glow {
-  background: linear-gradient(90deg, #ff9ecb, #ffd98a, #9af0c8, #8fd2ff, #c9a8ff, #ff9ecb) 0 0 / 200% 100%;
+  background: linear-gradient(90deg, #ff9ecb, #ffd98a, #9af0c8, #8fd2ff, #c9a8ff);
   -webkit-mask: radial-gradient(ellipse 50% 50% at 50% 50%, #000, rgb(0 0 0 / 0.35) 45%, transparent 72%);
   mask: radial-gradient(ellipse 50% 50% at 50% 50%, #000, rgb(0 0 0 / 0.35) 45%, transparent 72%);
-  animation: mo-prism 2.4s linear infinite;
+  animation: mo-pulse 1.6s ease-in-out infinite alternate;
 }
 .mo-pack[data-tier="prism"] .mo-pack__slit {
   background: linear-gradient(90deg, #ff9ecb, #ffd98a, #9af0c8, #8fd2ff, #c9a8ff);
@@ -471,7 +468,7 @@
   list-style: none;
 }
 .mo-ace {
-  --aw: clamp(132px, min(14.5vw, 26vh), 232px);
+  --aw: clamp(118px, min(13vw, 23vh), 184px);
   display: grid;
   flex: 0 0 var(--aw);
   justify-items: center;
@@ -517,27 +514,22 @@
     radial-gradient(ellipse 40% 40% at 65% 55%, rgb(143 210 255 / 0.38), transparent 70%),
     radial-gradient(ellipse 50% 50% at 50% 50%, rgb(255 255 255 / 0.22), transparent 70%);
 }
-/* E 以上：沿卡框缓缓流过一段柔光 */
-@property --mo-a {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
+/* E 以上：静态高亮边框，避免 @property conic-gradient 无限重绘导致 GPU/CPU 持续满载 */
 .mo-ace[data-flow] .mo-ace__frame::before {
   content: "";
   position: absolute;
-  inset: -3px;
+  inset: -2px;
   z-index: 1;
-  padding: 3px;
-  border-radius: 11px;
-  background: conic-gradient(
-    from var(--mo-a),
-    transparent 0 52%,
-    color-mix(in srgb, var(--c) 55%, transparent) 70%,
-    color-mix(in srgb, var(--c) 40%, #fff) 80%,
-    color-mix(in srgb, var(--c) 55%, transparent) 90%,
-    transparent
-  );
+  border-radius: 10px;
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--c) 82%, #fff),
+    0 0 12px -2px color-mix(in srgb, var(--c) 45%, transparent);
+  pointer-events: none;
+}
+.mo-ace[data-tier="prism"] .mo-ace__frame::before {
+  padding: 2px;
+  background: linear-gradient(135deg, #ff9ecb, #ffd98a, #9af0c8, #8fd2ff, #c9a8ff);
+  box-shadow: none;
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -545,17 +537,7 @@
   mask:
     linear-gradient(#000 0 0) content-box exclude,
     linear-gradient(#000 0 0);
-  pointer-events: none;
-  animation: mo-orbit 3s linear infinite;
-}
-.mo-ace[data-tier="prism"] .mo-ace__frame::before {
-  background: conic-gradient(from var(--mo-a), #ff9ecb, #ffd98a, #9af0c8, #8fd2ff, #c9a8ff, #ff9ecb);
-  opacity: 0.85;
-}
-@keyframes mo-orbit {
-  to {
-    --mo-a: 360deg;
-  }
+  opacity: 0.9;
 }
 
 /* 出场：总账淡入 → 王牌依次翻开 → 战利品区和按钮随后淡入 */
@@ -685,7 +667,7 @@
 .mo-thumb {
   position: relative;
   flex: 0 0 auto;
-  width: clamp(110px, 11vw, 172px);
+  width: clamp(96px, 9.5vw, 144px);
   border-radius: 8px;
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--c), transparent 45%),

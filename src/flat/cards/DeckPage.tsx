@@ -26,7 +26,10 @@ import {
 
 import { JobGlyph } from "@/card/CardFace"
 import { GameCardFace } from "@/card/GameCardFace"
-import { battlePower } from "@/card/data"
+import { evaluateTeamCheckup } from "@/battle/teamCheckup"
+import { ELEMENT_COLOR, ELEMENT_LABEL, battlePower } from "@/card/data"
+import { HoverTip } from "@/components/HoverTip"
+import { ELEMENT_CYCLE } from "@choke/shared/battle/config"
 import { DECK_SIZE } from "@choke/shared/config"
 import { RARITY_COLOR } from "@/desk/lib/rarity"
 import { CardDetail } from "@/desk/panels/cards/CardDetail"
@@ -128,16 +131,15 @@ export function DeckPage() {
   }, [userId, loadAttempt])
 
   // 主卡组固定 DECK_SIZE（14）格，和桌面、服务端同一口径；缺的槽按空位补齐
-  const { slots, occupied, power } = useMemo(() => {
+  const { slots, occupied, power, checkup } = useMemo(() => {
     const slots = Array.from({ length: DECK_SIZE }, (_, index) => ({
       card: deck?.slots[index]?.card ?? null,
     }))
-    const occupied = slots.filter(({ card }) => card != null).length
-    const power = slots.reduce(
-      (sum, { card }) => sum + (card ? battlePower(toFace(card)) : 0),
-      0
-    )
-    return { slots, occupied, power }
+    const filledFaces = slots.flatMap(({ card }) => (card ? [toFace(card)] : []))
+    const occupied = filledFaces.length
+    const power = filledFaces.reduce((sum, face) => sum + battlePower(face), 0)
+    const checkup = evaluateTeamCheckup(filledFaces)
+    return { slots, occupied, power, checkup }
   }, [deck])
   const savedDate = deck?.updatedAt ? new Date(deck.updatedAt) : null
   const savedTime =
@@ -283,6 +285,87 @@ export function DeckPage() {
           )}
         </div>
       </div>
+      {deck && (
+        <div className="deck-checkup" aria-label="预设卡组体检">
+          <div className="deck-checkup__group">
+            <HoverTip
+              tip={
+                <>
+                  <strong>8 属性覆盖（{checkup.coveredElements.size} / {ELEMENT_CYCLE.length}）</strong>
+                  <span>
+                    已覆盖：
+                    {checkup.coveredElements.size > 0
+                      ? ELEMENT_CYCLE.filter((el) => checkup.coveredElements.has(el))
+                          .map((el) => `${ELEMENT_LABEL[el]}(${checkup.elementCounts.get(el) ?? 0})`)
+                          .join("、")
+                      : "无"}
+                  </span>
+                  {checkup.coveredElements.size < ELEMENT_CYCLE.length && (
+                    <span>
+                      缺失：
+                      {ELEMENT_CYCLE.filter((el) => !checkup.coveredElements.has(el))
+                        .map((el) => ELEMENT_LABEL[el])
+                        .join("、")}
+                    </span>
+                  )}
+                </>
+              }
+            >
+              <span className="deck-checkup__label">
+                属性覆盖 <b className="arc-num">{checkup.coveredElements.size}/{ELEMENT_CYCLE.length}</b>
+              </span>
+            </HoverTip>
+            <div className="deck-checkup__els">
+              {ELEMENT_CYCLE.map((el) => {
+                const count = checkup.elementCounts.get(el) ?? 0
+                return (
+                  <HoverTip
+                    key={el}
+                    tip={`${ELEMENT_LABEL[el]}属性：${count > 0 ? `共有 ${count} 个主动技能` : "暂未覆盖"}`}
+                  >
+                    <span
+                      className="deck-checkup__el"
+                      data-has={count > 0 ? "true" : undefined}
+                      style={{ "--el": ELEMENT_COLOR[el] } as CSSProperties}
+                    >
+                      <i aria-hidden />
+                      <span>{ELEMENT_LABEL[el]}</span>
+                    </span>
+                  </HoverTip>
+                )
+              })}
+            </div>
+          </div>
+
+          <span className="deck-checkup__sep" aria-hidden />
+
+          <div className="deck-checkup__group">
+            <span className="deck-checkup__label">战术职能</span>
+            <div className="deck-checkup__roles">
+              {checkup.roles.map((role) => {
+                const has = role.presence !== "missing"
+                return (
+                  <HoverTip
+                    key={role.id}
+                    tip={
+                      <>
+                        <strong>{role.label}</strong>
+                        <span>{role.hint}</span>
+                        <span>{has ? `具备：${role.fieldNames.join("、")}` : role.missingHint}</span>
+                      </>
+                    }
+                  >
+                    <span className="deck-checkup__role" data-has={has ? "true" : undefined}>
+                      <i aria-hidden />
+                      <span>{role.label}</span>
+                    </span>
+                  </HoverTip>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      )}
       {!deck ? (
         loadError !== null ? (
           <div className="arc-empty lib-error" role="alert">

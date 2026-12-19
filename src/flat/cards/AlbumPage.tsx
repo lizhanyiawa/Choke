@@ -67,6 +67,7 @@ import {
 import { fetchCurrentExpedition } from "@/expedition/api"
 import { useFlat } from "@/flat/context"
 import { Link } from "@/flat/Link"
+import { MARKET_ENABLED } from "@choke/shared/feature-flags"
 import { ListCardDialog } from "@/flat/market/ListCardDialog"
 import { refreshQuests } from "@/flat/quests/store"
 import { FLAT_ROUTES, OWN_LISTINGS_PATH, navigate, useRouteSearch } from "@/flat/router"
@@ -78,6 +79,7 @@ import { useT, type MessageKey } from "@/i18n/messages"
 import { shardName, type Translate } from "@/i18n/labels"
 import { rarityName } from "@/i18n/rarity"
 import { skillName } from "@/i18n/skills"
+import { trackClick } from "@/telemetry"
 import { emitTutorialEvent } from "@/tutorial/events"
 import { featureLockHint } from "@/tutorial/unlocks"
 import {
@@ -687,11 +689,13 @@ export function AlbumPage() {
     user.coins,
   ])
 
-  const patchFilter = (next: Partial<CardFilter>) =>
+  const patchFilter = (next: Partial<CardFilter>) => {
+    trackClick("album.filter", { filter: Object.keys(next)[0] })
     setView((prev) => ({
       ...prev,
       filter: { ...prev.filter, ...next },
     }))
+  }
 
   const filterTags = useCardFilterTags(view.filter, patchFilter)
   if (search.trim()) {
@@ -1583,6 +1587,8 @@ export function AlbumPage() {
             type="button"
             className="lib-chip"
             aria-pressed={onlyUpgradable}
+            data-telemetry="album.filter"
+            data-telemetry-meta="filter=upgradable"
             onClick={() => setOnlyUpgradable((v) => !v)}
           >
             <LuTrendingUp aria-hidden />
@@ -1592,6 +1598,8 @@ export function AlbumPage() {
             type="button"
             className="lib-chip"
             aria-pressed={onlyDuplicates}
+            data-telemetry="album.filter"
+            data-telemetry-meta="filter=duplicates"
             onClick={() => setOnlyDuplicates((v) => !v)}
           >
             <LuCopy aria-hidden />
@@ -1601,6 +1609,8 @@ export function AlbumPage() {
             type="button"
             className="lib-chip"
             aria-pressed={groupDuplicates}
+            data-telemetry="album.filter"
+            data-telemetry-meta="filter=group"
             onClick={() => setGroupDuplicates((v) => !v)}
           >
             <LuLayers aria-hidden />
@@ -2334,24 +2344,26 @@ export function AlbumPage() {
                           </div>
                         )}
                         <div className="album-inspector__dispose-btns">
-                          <button
-                            type="button"
-                            className="arc-btn arc-btn--sm"
-                            disabled={
-                              busy || disposeBusy !== null || cantList
-                            }
-                            title={
-                              focusedHero
-                                ? "本体卡不可上架市场"
-                                : inspectorCard.listed
-                                  ? "该卡已在市场在售"
-                                  : protectReason || "打开市场挂牌与行情分析"
-                            }
-                            onClick={() => setListModal(inspectorCard)}
-                          >
-                            <LuTag aria-hidden />
-                            {inspectorCard.listed ? "已在售" : "上架市场"}
-                          </button>
+                          {MARKET_ENABLED && (
+                            <button
+                              type="button"
+                              className="arc-btn arc-btn--sm"
+                              disabled={
+                                busy || disposeBusy !== null || cantList
+                              }
+                              title={
+                                focusedHero
+                                  ? "本体卡不可上架市场"
+                                  : inspectorCard.listed
+                                    ? "该卡已在市场在售"
+                                    : protectReason || "打开市场挂牌与行情分析"
+                              }
+                              onClick={() => setListModal(inspectorCard)}
+                            >
+                              <LuTag aria-hidden />
+                              {inspectorCard.listed ? "已在售" : "上架市场"}
+                            </button>
+                          )}
                           <button
                             type="button"
                             className="arc-btn arc-btn--sm"

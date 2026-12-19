@@ -12,25 +12,23 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgb(5 7 12 / 0.78);
-  backdrop-filter: blur(10px);
+  background: rgb(5 7 12 / 0.82);
 }
 .op-inspect-card {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
-  align-items: center;
-  gap: 28px;
+  grid-template-columns: minmax(210px, 260px) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
   width: min(760px, 100%);
-  max-height: 90dvh;
+  max-height: min(88dvh, 680px);
   overflow-y: auto;
-  padding: 28px;
-  border-radius: 20px;
-  background: rgb(16 19 31 / 0.94);
+  overscroll-behavior: contain;
+  padding: 24px;
+  border-radius: 12px;
+  background: rgb(16 19 31 / 0.96);
   border: 1px solid rgb(255 255 255 / 0.12);
-  box-shadow:
-    0 28px 70px rgb(0 0 0 / 0.65),
-    0 0 40px color-mix(in srgb, var(--inspect-rarity, #ff66aa), transparent 78%);
+  box-shadow: 0 24px 56px rgb(0 0 0 / 0.6);
   color: #f1f5f9;
 }
 .op-inspect-close {
@@ -130,7 +128,7 @@
   border-radius: 999px;
   background: rgb(255 255 255 / 0.08);
   color: #cbd5e1;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 .op-inspect-tag.is-foil {
@@ -157,10 +155,9 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px 16px;
   margin: 0;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: rgb(255 255 255 / 0.04);
-  border: 1px solid rgb(255 255 255 / 0.07);
+  padding: 12px 0;
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+  border-bottom: 1px solid rgb(255 255 255 / 0.1);
 }
 .op-inspect-stats dt {
   color: #94a3b8;
@@ -180,7 +177,7 @@
 }
 .op-inspect-skills li {
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 8px;
   background: rgb(255 255 255 / 0.04);
   border-left: 3px solid var(--el-color, #ff66aa);
 }
@@ -189,7 +186,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 13px;
+  font-size: 14px;
 }
 .op-inspect-skill__head span {
   color: var(--el-color, #ff66aa);
@@ -199,7 +196,7 @@
 .op-inspect-skills p {
   margin: 4px 0 0;
   color: #cbd5e1;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.5;
 }
 .op-inspect-tip {
@@ -227,10 +224,9 @@
 .op-inspect-backdrop--desk {
   background: radial-gradient(
     ellipse 70% 62% at 50% 46%,
-    rgb(20 11 17 / 0.42),
-    rgb(10 5 9 / 0.66) 100%
+    rgb(20 11 17 / 0.56),
+    rgb(10 5 9 / 0.78) 100%
   );
-  backdrop-filter: blur(6px) saturate(0.88);
 }
 :root.light .op-inspect-backdrop--desk {
   background: radial-gradient(

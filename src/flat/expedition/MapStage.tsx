@@ -235,6 +235,9 @@ export function MapStage({
     const preview = previews[hoverEntry.placed.id]
     const delta = preview?.threat ?? hoverEntry.placed.node.threat ?? 0
     const parts = [kindLabel(kind, t)]
+    if ("soloMirror" in hoverEntry.placed.node && hoverEntry.placed.node.soloMirror) {
+      parts.push("1v1 独奏决斗（仅本体出战）")
+    }
     if (hoverEntry.visibility === "next" && delta !== 0)
       parts.push(t("map.threatTag", { d: delta > 0 ? `+${delta}` : delta }))
     if (hoverEntry.visibility === "horizon") parts.push(t("map.horizonTip"))

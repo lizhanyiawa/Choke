@@ -10,7 +10,7 @@
 .card-detail.is-hud {
   --cd-radius: 18px;
   --cd-shadow: rgb(4 1 4 / 0.7);
-  padding: 32px;
+  padding: 24px;
   /* 压暗 + 模糊：背后的卡册和桌面只剩轮廓，不再显得杂乱 */
   background: var(--hud-dimmer);
   -webkit-backdrop-filter: blur(8px);
@@ -22,10 +22,10 @@
 
 .card-detail.is-hud .card-detail__panel {
   align-items: center;
-  gap: 40px;
-  /* 卡 360 + 间距 40 + 面板 600：面板窄一点、高一点，一屏放下所有内容 */
-  width: min(1000px, 100%);
-  max-height: calc(100vh - 64px);
+  gap: 28px;
+  /* 卡面随视口自适应 + 面板，常见桌面视口下完整可见不撑满全屏 */
+  width: min(940px, 100%);
+  max-height: min(680px, calc(100dvh - 48px));
   padding: 0;
   overflow: visible;
   border-radius: 0;
@@ -37,14 +37,14 @@
 
 /* 卡面：桌上拿起来的那张卡，略微歪一点，投影落在桌上 */
 .card-detail.is-hud .card-detail__face {
-  width: 360px;
-  flex: 0 0 360px;
+  width: clamp(220px, min(24vw, 38vh), 300px);
+  flex: 0 0 auto;
   align-self: center;
   rotate: -1.5deg;
-  filter: drop-shadow(0 30px 36px rgb(0 0 0 / 0.6));
+  filter: drop-shadow(0 24px 28px rgb(0 0 0 / 0.55));
 }
 :root.light .card-detail.is-hud .card-detail__face {
-  filter: drop-shadow(0 26px 30px rgb(70 35 50 / 0.32));
+  filter: drop-shadow(0 22px 26px rgb(70 35 50 / 0.28));
 }
 
 /* ---------- 面板：圆角实底，左上角透一点稀有度色 ---------- */
@@ -52,14 +52,25 @@
   position: relative;
   z-index: 0;
   align-self: stretch;
-  gap: 16px;
-  /* 跟着内容长，最多到屏幕高度；最小高度盖住大多数页签，切页签时面板不跳。
-     放不下时只有下面的内容区滚动 */
-  height: auto;
-  min-height: min(720px, calc(100vh - 64px));
-  max-height: calc(100vh - 64px);
-  padding: 26px 28px 22px;
+  gap: 12px;
+  /* 锁在视口可用高度内，内部 .card-detail__scroll 独立顺畅滚动 */
+  height: min(680px, calc(100dvh - 48px));
+  min-height: 0;
+  max-height: min(680px, calc(100dvh - 48px));
+  padding: 20px 22px 16px;
   overflow: visible;
+  box-sizing: border-box;
+}
+
+/* 新手教程展开在底部时：为详情底部留出安全避让空间，不遮挡经验池与按钮 */
+body:has(.tut-layer--over-detail .tut-dialog:not(.tut-dialog--top):not(:has(.tut-pill))) .card-detail.is-hud {
+  padding-bottom: 196px;
+}
+body:has(.tut-layer--over-detail .tut-dialog:not(.tut-dialog--top):not(:has(.tut-pill))) .card-detail.is-hud .card-detail__panel,
+body:has(.tut-layer--over-detail .tut-dialog:not(.tut-dialog--top):not(:has(.tut-pill))) .card-detail.is-hud .card-detail__info {
+  height: min(480px, calc(100dvh - 220px));
+  min-height: 0;
+  max-height: calc(100dvh - 220px);
 }
 .card-detail.is-hud .card-detail__info::before {
   content: "";
@@ -120,7 +131,7 @@
 }
 .card-detail.is-hud .card-detail__name {
   margin: 0;
-  font: 800 36px/1.08 var(--hud-display);
+  font: 800 26px/1.15 var(--hud-display);
   letter-spacing: 0.005em;
   text-wrap: balance;
 }
@@ -158,13 +169,51 @@
   box-shadow: inset 0 0 0 1px rgb(217 72 138 / 0.55);
 }
 
-/* ---------- 数据条：一条圆角暗带，格子之间细线分隔 ---------- */
+/* ---------- 可滚动主体：头部和关闭键固定，下面整个区域都能用滚轮顺滑浏览 ---------- */
+.card-detail.is-hud .card-detail__scroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  margin: 0 -10px 0 0;
+  padding: 2px 10px 16px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hud-raise-3) transparent;
+}
+.card-detail.is-hud .card-detail__trait {
+  display: grid;
+  gap: 4px;
+  padding: 8px 0;
+  border-top: 1px solid var(--hud-line);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.card-detail.is-hud .card-detail__trait p {
+  margin: 0;
+  color: var(--hud-dim);
+  font-size: 14px;
+}
+/* 去除多余外框套娃：属性条在面板内平铺，只用细横线分隔 */
+.card-detail.is-hud .card-stats-bars {
+  padding: 10px 0;
+  border: 0;
+  border-top: 1px solid var(--hud-line);
+  border-bottom: 1px solid var(--hud-line);
+  border-radius: 0;
+  background: none;
+  gap: 8px;
+}
+/* ---------- 数据条：细线平铺分隔，不再套一层外框 ---------- */
 .card-detail.is-hud .card-detail__stats {
   gap: 0;
-  padding: 12px 4px;
-  border-bottom: 0;
-  border-radius: 14px;
-  background: var(--hud-band);
+  padding: 10px 0;
+  border-top: 1px solid var(--hud-line);
+  border-bottom: 1px solid var(--hud-line);
+  border-radius: 0;
+  background: none;
 }
 .card-detail.is-hud .card-detail__stat {
   position: relative;
@@ -248,31 +297,26 @@
   color: inherit;
 }
 
-/* ---------- 内容区：自己滚 ---------- */
+/* ---------- 内容区：跟随外层 .card-detail__scroll 整段滚动，避免内嵌双滚动条 ---------- */
 .card-detail.is-hud .card-detail__body {
-  flex: 1;
-  min-height: 0;
-  gap: 20px;
-  margin: 0 -14px 0 0;
-  padding: 2px 14px 16px 0;
-  overflow-y: auto;
-  /* 底边淡出：还有内容没露出来时看得出下面能滚 */
-  -webkit-mask-image: linear-gradient(
-    180deg,
-    #000 calc(100% - 16px),
-    transparent
-  );
-  mask-image: linear-gradient(180deg, #000 calc(100% - 16px), transparent);
+  flex: none;
+  min-height: auto;
+  gap: 16px;
+  margin: 0;
+  padding: 0 0 8px;
+  overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 .card-detail.is-hud .card-detail__group {
-  gap: 12px;
+  gap: 10px;
 }
 .card-detail.is-hud .card-detail__message,
 .card-detail.is-hud .card-detail__load-error {
-  font-size: 13px;
+  font-size: 14px;
 }
 
-/* 区块小标题：圆角小图标块 + 标题 + 细线 */
+/* 区块小标题：L1 16px */
 .card-detail.is-hud .card-detail__sec {
   gap: 10px;
   color: var(--hud-dim);
@@ -280,8 +324,8 @@
 }
 .card-detail.is-hud .card-detail__sec h3 {
   color: var(--hud-ink);
-  font: 700 14px/1 var(--hud-body);
-  letter-spacing: 0.06em;
+  font: 700 16px/1.2 var(--hud-body);
+  letter-spacing: 0.04em;
 }
 .card-detail.is-hud .card-detail__sec::after {
   background: var(--hud-line);
@@ -460,16 +504,17 @@
   gap: 10px;
 }
 .card-detail.is-hud .card-detail__skill b {
-  font: 700 16px/1.2 var(--hud-body);
+  font: 700 16px/1.25 var(--hud-body);
 }
 .card-detail.is-hud .card-detail__skill-desc {
   padding-left: 42px;
   color: var(--hud-dim);
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1.5;
 }
 .card-detail.is-hud .card-detail__skill em {
   color: var(--hud-dim);
-  font-size: 13px;
+  font-size: 14px;
 }
 .card-detail.is-hud .card-detail__cost,
 .card-detail.is-hud .card-detail__reroll-pity {
@@ -680,19 +725,27 @@
 /* 窄屏：卡面叠到面板上面，整层滚动 */
 @media (max-width: 900px) {
   .card-detail.is-hud {
-    padding: 20px;
+    padding: 16px;
   }
   .card-detail.is-hud .card-detail__panel {
     flex-direction: column;
-    gap: 24px;
-    overflow: auto;
+    gap: 16px;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .card-detail.is-hud .card-detail__face {
-    width: min(260px, 100%);
+    width: min(220px, 68vw);
     flex: none;
   }
   .card-detail.is-hud .card-detail__info {
     height: auto;
+    max-height: none;
+  }
+  .card-detail.is-hud .card-detail__scroll {
+    overflow: visible;
+    margin: 0;
+    padding: 0;
   }
   .card-detail.is-hud .card-detail__body {
     overflow: visible;

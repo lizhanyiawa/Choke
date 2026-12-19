@@ -14,6 +14,7 @@ import {
   GiThornyVine,
   GiTrumpetFlag,
 } from "react-icons/gi"
+import { LuBan, LuHeartPulse, LuShieldCheck } from "react-icons/lu"
 
 import { JobGlyph } from "@/card/CardFace"
 import { ELEMENT_COLOR, ELEMENT_LABEL } from "@/card/data"
@@ -70,6 +71,14 @@ export function SupportKindIcon({ unit }: { unit: SideSupportUnit }) {
       return <GiStoneBlock />
     case "aura":
       return <GiTrumpetFlag />
+    case "barrier":
+      return <LuShieldCheck />
+    case "regen":
+      return <LuHeartPulse />
+    case "ward":
+      return <GiStarSwirl />
+    case "suppression":
+      return <LuBan />
     case "attack":
     default:
       return unit.job ? <JobGlyph job={unit.job} /> : <GiCrossedSwords />

@@ -313,6 +313,7 @@ export function CardConstellationPanel({
                   type="button"
                   className="arc-btn card-inspect__lv-main-btn arc-btn--primary"
                   disabled={busy !== null || !selected}
+                  data-telemetry="card.resonance"
                   onClick={() => selected && onAscend(selected.card.userCardId)}
                 >
                   吞噬并升至 ★{con + 1}

@@ -6,7 +6,7 @@ import { LuTrash2 } from "react-icons/lu"
 
 import { playSfx } from "@/audio/sfx"
 import { CardStatsBars } from "./CardStatsBars"
-import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
+import { MARKET_ENABLED, MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import { ModChipPanel } from "./ModChipPanel"
 import { GameCardFace } from "@/card/GameCardFace"
 import { ELEMENT_COLOR, ELEMENT_LABEL, JOB_LABEL, formatNo } from "@/card/data"
@@ -416,7 +416,7 @@ export function CardDetail(props: CardDetailProps) {
             <ModChipPanel userId={userId} userCardId={current.userCardId} onChanged={onChanged} />
           )}
 
-          {!readOnly && tab === "manage" && !hero && (
+          {MARKET_ENABLED && !readOnly && tab === "manage" && !hero && (
             <div className="card-detail__market">
               <div className="bk-label">市场 · 金币 {coins ?? "—"}</div>
               {marketUnlocked ? (
@@ -569,7 +569,7 @@ export function CardDetail(props: CardDetailProps) {
             </div>
           )}
 
-          {!readOnly && tab === "manage" && !hero && (
+          {MARKET_ENABLED && !readOnly && tab === "manage" && !hero && (
             <div className="card-detail__dispose">
               <div className="bk-label">处置</div>
               <div className="card-detail__actions">
