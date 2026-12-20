@@ -17,12 +17,12 @@ import {
 import { ElementGlyph } from "@/card/CardFace"
 import { GameCardFace } from "@/card/GameCardFace"
 import { BattleLog, SkillHint, StatusPill, SupportReadout, TriggerReadout } from "../BattleReadouts"
-import { HelpMark, Tip } from "../BattleTip"
+import { Tip } from "../BattleTip"
 import { JOB_LABEL, battlePower } from "@/card/data"
 import { pointerCommand, useSkillRows } from "../useSkillRows"
 import { usePlaybackSpeed } from "../usePlaybackSpeed"
 import { useAutoEndTurn } from "../useAutoEndTurn"
-import { DESK_BATTLE_EXIT, tutorialBattleHint, type BattleExit, type BattleHostHooks } from "../host"
+import { DESK_BATTLE_EXIT, tutorialBattleHint, withSkillGlow, type BattleExit, type BattleHostHooks, type TutorialFocus } from "../host"
 import { impact, reducedImpactMotion, sustainHurtTint } from "../impact"
 import type { CardFaceData, Element } from "@/card/types"
 
@@ -40,7 +40,7 @@ import { describeStar, starProgress } from "@choke/shared/battle/stars"
 import { BentGauge } from "./BentGauge"
 import { playHit, playLose, playPlayerHurt, playSfx, playTurn, playWin } from "../sfx"
 import { TestEnemyPicker } from "./TestEnemyPicker"
-import { IntentIcon, SupportKindIcon, elementColor, elementLabel } from "../stageShared"
+import { IntentIcon, SupportKindIcon, TutorialTip, elementColor, elementLabel } from "../stageShared"
 import { BattleBackdrop } from "../BattleBackdrop"
 import { BattleVfxLayer, type VfxHandle } from "../BattleVfxLayer"
 import type { BattleState, EnemyIntent } from "@choke/shared/battle/types"
@@ -912,7 +912,9 @@ export function BattleStage({
   const apMax = battle.apMax
   const comboPct = Math.round((comboMultiplier(battle.combo) - 1) * 100)
   const stars = evaluateStars(battle)
-  const tutorialHint = tutorial ? tutorialBattleHint(battle) : null
+  // 教学短句和战况播报分开：短句单独一条，战斗日志照常显示；演出播放中不提示、不描边
+  const tutorialHint = tutorial && !turnAnimating ? tutorialBattleHint(battle) : null
+  const glow = (focus: TutorialFocus) => (tutorialHint?.focus.includes(focus) ? "true" : undefined)
   const ticker = actionError ? `⚠️ ${actionError}` : (battle.log[0] ?? "战斗开始")
 
   const skillHint = swapOpen ? null : skillRows.hint
@@ -1042,6 +1044,9 @@ export function BattleStage({
               <span>{cutinBanner.subtitle}</span>
             </div>
           )}
+
+          {/* 教学短句：电脑上贴在舞台顶部中央 */}
+          {tutorial && <TutorialTip text={tutorialHint?.text ?? null} place="top" />}
         </section>
 
         {/* ================= 2. 中轴区：阶梯折线双血条 + 弱点/意图台阶 + COMBO 台阶 + 底部内嵌 AP ================= */}
@@ -1224,6 +1229,8 @@ export function BattleStage({
         </section>
 
         {/* ================= 3. 下半区：7 卡指令台（左右翼 + 卡面中央 BOOST/行动完毕 + 主动被动同款技能条） ================= */}
+        {/* 教学短句：手机竖屏放在手牌上方（电脑上隐藏） */}
+        {tutorial && <TutorialTip text={tutorialHint?.text ?? null} place="deck" />}
         <section className="choke-deck">
           <aside className="choke-wing choke-wing--left">
             <Tip text="从替补席更换场上人员" className="battle-tip--grow battle-tip--col">
@@ -1231,6 +1238,7 @@ export function BattleStage({
                 {...pointerCommand}
                 type="button"
                 className="choke-btn-panel"
+                data-tutor-glow={swapOpen ? undefined : glow("swap")}
                 disabled={!playerTurn || battle.bench.length === 0}
                 onClick={() => {
                   playSfx(swapOpen ? "close" : "open")
@@ -1305,13 +1313,14 @@ export function BattleStage({
                   data-guarding={guardChipSlot === index ? "true" : undefined}
                   data-bursting={laserTargets.includes(index) ? "true" : undefined}
                   data-swap-target={swapOpen && swapOutIdx === index ? "true" : undefined}
+                  data-tutor-glow={card.down ? glow("down-slot") : undefined}
                   onClick={swapOpen ? () => { playSfx("tick"); setSwapOutIdx(index) } : undefined}
                 >
 
                   {guardChipSlot === index && <span className="choke-guard-chip">嘲讽援护!</span>}
 
                   <div className="choke-card-frame">
-                    <GameCardFace card={row.face} skillActions={swapOpen ? undefined : row.actions} eager />
+                    <GameCardFace card={row.face} skillActions={swapOpen ? undefined : withSkillGlow(battle, index, row.actions, glow("weak-skill") === "true")} eager />
 
                     {/* 覆盖在未行动卡片中央的炫光艺术大字 BOOST / 必殺 / 連撃 */}
                     {card.trigger && !card.acted && !card.down && (
@@ -1372,6 +1381,7 @@ export function BattleStage({
                 {...pointerCommand}
                 type="button"
                 className="choke-btn-defend"
+                data-tutor-glow={canRaiseDefense ? glow("defend") : undefined}
                 disabled={!canRaiseDefense}
                 onMouseEnter={() => canRaiseDefense && setPreviewAp(1)}
                 onMouseLeave={() => setPreviewAp(0)}
@@ -1396,6 +1406,7 @@ export function BattleStage({
               {...pointerCommand}
               type="button"
               className="choke-btn-end"
+              data-tutor-glow={glow("end-turn")}
               data-auto-end={autoEnd.pending ? "true" : undefined}
               onClick={() => {
                 if (turnAnimating) return
@@ -1498,11 +1509,6 @@ export function BattleStage({
             </span>
             <i className="choke-ticker-more" aria-hidden>{logOpen ? "收起 ▾" : "战报 ▴"}</i>
           </button>
-          {tutorialHint && (
-            <HelpMark attention>
-              <span>{tutorialHint}</span>
-            </HelpMark>
-          )}
         </footer>
 
         <SkillHint hint={skillHint} />

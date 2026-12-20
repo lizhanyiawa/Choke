@@ -350,6 +350,8 @@ interface AlbumTileProps {
   stackCount: number
   listingLabel: string
   dealIndex?: number
+  /** 新手引导要点亮的那一张（当前列出的第一张） */
+  tutorialAnchor?: boolean
   onTileClick: (
     row: ApiUserCard,
     isFocused: boolean,
@@ -380,6 +382,7 @@ const AlbumTile = memo(function AlbumTile({
   stackCount,
   listingLabel,
   dealIndex,
+  tutorialAnchor,
   onTileClick,
   onTileContextMenu,
 }: AlbumTileProps) {
@@ -394,6 +397,7 @@ const AlbumTile = memo(function AlbumTile({
           : undefined
       }
       data-user-card-id={row.userCardId}
+      data-tutorial-id={tutorialAnchor ? "album-first-card" : undefined}
       aria-label={`${row.name} · ${rarityName(row.rarity, locale)} · Lv.${row.level}${operation && destroyReason ? ` · ${destroyReason}` : ""}${listingLabel ? ` · ${listingLabel}` : ""}`}
       aria-pressed={operation ? checked : isFocused}
       data-locked={Boolean(operation && destroyReason) || undefined}
@@ -912,6 +916,15 @@ export function AlbumPage() {
   }, [activeFocused, hasInspector, cachedFocused])
   const inspectorCard = activeFocused ?? cachedFocused
   const inspectorUuid = activeFocused?.uuid ?? null
+  // 扁平新手引导「看一张卡的详情」：检视抽屉展开自己的卡就算看过（每张卡只报一次，
+  // 和 CardInspectPage 一致）。卡册列的都是自己的卡；批量模式下抽屉显示的是批量面板，不算
+  const announcedInspect = useRef<string | null>(null)
+  useEffect(() => {
+    if (operation || !inspectorUuid) return
+    if (announcedInspect.current === inspectorUuid) return
+    announcedInspect.current = inspectorUuid
+    emitTutorialEvent("card-detail-opened")
+  }, [operation, inspectorUuid])
   const [fetchedInspectorDetail, setFetchedInspectorDetail] =
     useState<PublicCardDetail | null>(null)
   useEffect(() => {
@@ -1837,6 +1850,7 @@ export function AlbumPage() {
                         dealIndex={
                           dealPhase === "dealing" && idx < 28 ? idx : undefined
                         }
+                        tutorialAnchor={idx === 0}
                         onTileClick={handleTileClick}
                         onTileContextMenu={handleTileContextMenu}
                       />

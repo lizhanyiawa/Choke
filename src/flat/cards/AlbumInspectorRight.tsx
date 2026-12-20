@@ -276,7 +276,10 @@ export function AlbumInspectorRight({
             </span>
           </div>
 
-          <div className="album-inspector__exp-block">
+          <div
+            className="album-inspector__exp-block"
+            data-tutorial-id="card-exp-pool"
+          >
             <div className="album-inspector__exp-row bk-num">
               <span>
                 {isMaxLevel
