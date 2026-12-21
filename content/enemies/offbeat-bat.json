@@ -1,7 +1,7 @@
 {
   "name": "抢拍夜蝠",
-  "title": "总比节奏快半拍的小妖",
-  "tier": "normal",
+  "title": "总比节奏快半拍的小妖 · 精英",
+  "tier": "elite",
   "element": "thunder",
   "weaknesses": [
     "earth",
@@ -10,12 +10,12 @@
   "hiddenWeaknesses": [
     "physical"
   ],
-  "shieldMax": 3,
+  "shieldMax": 2,
   "stats": {
-    "hp": 74000,
-    "atk": 5400,
-    "int": 4800,
-    "def": 5600
+    "hp": 40000,
+    "atk": 2300,
+    "int": 2100,
+    "def": 4000
   },
   "ai": {
     "moves": {

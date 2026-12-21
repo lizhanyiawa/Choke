@@ -4,16 +4,16 @@
   "stars": [
     {
       "type": "turnsAtMost",
-      "value": 5
+      "value": 6
     },
     {
       "type": "noDown"
     },
     {
       "type": "apSpentAtMost",
-      "value": 12
+      "value": 13
     }
   ],
-  "summary": "序章关底 Boss（10,500 HP），灵体怕物理与光，偶数回合记得抬防挡折返重压。",
+  "summary": "序章关底 · 标准档（90,000 HP）：护盾 3 格，怕光与物理；偶数回合折返重压，记得抬防。",
   "listed": true
 }

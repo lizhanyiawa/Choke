@@ -181,7 +181,7 @@
   padding: 10px 12px;
   border-radius: 8px;
   background: rgb(255 255 255 / 0.04);
-  border-left: 3px solid var(--el-color, #ff66aa);
+  border: 1px solid color-mix(in srgb, var(--el-color, #ff66aa) 28%, rgb(255 255 255 / 0.08));
 }
 .op-inspect-skill__head {
   display: flex;

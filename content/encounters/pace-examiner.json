@@ -1,0 +1,11 @@
+{
+  "enemy": "pace-examiner",
+  "supports": [],
+  "stars": [
+    { "type": "turnsAtMost", "value": 5 },
+    { "type": "noDown" },
+    { "type": "apSpentAtMost", "value": 11 }
+  ],
+  "summary": "44,000 HP 的拍点考官，护盾 3 格；偶数回合露出火属性窗口弱点，每 3 回合一次带 DOWN 的重判。",
+  "listed": true
+}

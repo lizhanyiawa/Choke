@@ -12,9 +12,10 @@ import {
   GiSleepy,
   GiThornyVine,
 } from "react-icons/gi"
-import { LuChevronDown } from "react-icons/lu"
+import { LuChevronDown, LuTriangleAlert } from "react-icons/lu"
 import type { SideSupportUnit, StatusEffect } from "@choke/shared/battle/types"
 import { ELEMENT_LABEL } from "@/card/data"
+import { estimateDotDamage, formatShortDamage, type DotPreviewTarget, type EnemyThreatEstimate } from "./forecast"
 import type { SkillPreview } from "./useSkillRows"
 import "./battle-readouts.css"
 
@@ -123,10 +124,12 @@ export function StatusPill({
   status,
   bad = false,
   compact = false,
+  dotTarget,
 }: {
   status: StatusEffect
   bad?: boolean
   compact?: boolean
+  dotTarget?: DotPreviewTarget
 }) {
   const id = useId()
   const [hover, setHover] = useState<{ anchor: HTMLElement; pointer: { x: number; y: number } } | null>(null)
@@ -135,6 +138,7 @@ export function StatusPill({
   const icon = statusIcon(status.id)
   const detail = describeStatus(status)
   const stacksText = status.stacks && status.stacks > 1 ? `×${status.stacks}` : ""
+  const dot = dotTarget ? estimateDotDamage(status, dotTarget) : null
 
   return (
     <span
@@ -149,6 +153,7 @@ export function StatusPill({
       {icon}
       {!compact && status.name}
       {stacksText}
+      {dot && !compact && <em className="choke-dot-hint">-{formatShortDamage(dot.amount)}</em>}
       <i>{status.turns}</i>
       {anchor && (
         <ReadoutTip id={id} anchor={anchor} pointer={hover?.pointer}>
@@ -157,6 +162,12 @@ export function StatusPill({
             {stacksText}
           </b>
           <span>{detail}</span>
+          {dot && (
+            <div className="battle-readout-effect battle-readout-effect--dot">
+              <b>回合末预计伤害：~{dot.amount.toLocaleString("en-US")}</b>
+              <small>{dot.orderHint}</small>
+            </div>
+          )}
         </ReadoutTip>
       )}
     </span>
@@ -298,7 +309,7 @@ export function ReadoutTip({ anchor, pointer, children, id }: {
 }
 
 export function SkillHint({ hint }: { hint: SkillPreview | null }) {
-  if (!hint) return null
+  if (!hint || hint.inline) return null
   return <ReadoutTip key={hint.text} anchor={hint.anchor} pointer={hint.pointer}>
     <b>{hint.heading}</b>{hint.reason && <strong>{hint.reason}</strong>}
     <span>{hint.description}</span>
@@ -309,7 +320,7 @@ export function SkillHint({ hint }: { hint: SkillPreview | null }) {
   </ReadoutTip>
 }
 
-const TRIGGER_READOUTS = {
+export const TRIGGER_READOUTS = {
   boost: { title: "BOOST", description: "这张卡本回合首次使用的主动技能伤害 ×1.5。" },
   critical_art: { title: "必杀 3.0×", description: "这张卡本回合首次使用的主动技能伤害 ×3.0。" },
   double_cast: { title: "连击 ×2", description: "这张卡本回合首次使用的主动技能发动两次。" },
@@ -406,4 +417,49 @@ export function SupportReadout({ unit, side, icon, description }: { unit: SideSu
       <small>{unit.kind === "shell" ? "无法拆除" : `支援强度 ${tier} · 需要强度 ${tier} 或以上的拆除技能`}</small>
     </ReadoutTip>}
   </div>
+}
+
+export function LethalRiskBadge({ threat }: { threat: EnemyThreatEstimate }) {
+  const id = useId()
+  const [hover, setHover] = useState<{ anchor: HTMLElement; pointer: { x: number; y: number } } | null>(null)
+  const [focus, setFocus] = useState<HTMLElement | null>(null)
+  const anchor = hover?.anchor ?? focus
+  if (threat.level === "none") return null
+
+  const label = threat.level === "lethal" ? "致命风险" : "高危预警"
+  const pct = Math.min(999, Math.round(threat.ratio * 100))
+  const defParts: string[] = []
+  if (threat.manualTier > 0) defParts.push(`手动防御 ${threat.manualTier} 档`)
+  if (threat.armorTier > 0) defParts.push(`侧面装甲 ${threat.armorTier} 档`)
+  if (threat.reductionPct > 0) defParts.push(`合计减伤约 ${threat.reductionPct}%`)
+  const defText = defParts.length > 0 ? defParts.join(" · ") : "当前无防御减伤"
+
+  return (
+    <span
+      className="choke-lethal-badge"
+      data-level={threat.level}
+      tabIndex={0}
+      role="status"
+      aria-describedby={anchor ? id : undefined}
+      onMouseEnter={(event) => setHover({ anchor: event.currentTarget, pointer: { x: event.clientX, y: event.clientY } })}
+      onMouseLeave={() => setHover(null)}
+      onFocus={(event) => setFocus(event.currentTarget)}
+      onBlur={() => setFocus(null)}
+    >
+      <LuTriangleAlert aria-hidden />
+      <b>{label}</b>
+      {anchor && (
+        <ReadoutTip id={id} anchor={anchor} pointer={hover?.pointer}>
+          <b>{threat.level === "lethal" ? "致命风险：下回合可能团灭" : `高危预警：预计受击约占当前生命 ${pct}%`}</b>
+          <span>
+            预计总伤害：~{threat.low.toLocaleString("en-US")} – {threat.high.toLocaleString("en-US")}（当前 HP：{threat.partyHp.toLocaleString("en-US")}）
+          </span>
+          <small>{defText}</small>
+          <div className="battle-readout-effect battle-readout-effect--dot">
+            <b>建议：</b>抬高防御档位、使用治疗/嘲讽，或先打断高威胁意图。
+          </div>
+        </ReadoutTip>
+      )}
+    </span>
+  )
 }

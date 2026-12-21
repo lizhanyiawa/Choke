@@ -1,0 +1,21 @@
+{
+  "enemy": "ch1-rock-warden",
+  "supports": [
+    "enemy-sup-drum-shell"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 9
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 30
+    }
+  ],
+  "summary": "精英 · 272,000 HP：中盘最后一档，硬壳更厚，重击更狠；建议留好减伤再进决战前夜。",
+  "listed": true
+}

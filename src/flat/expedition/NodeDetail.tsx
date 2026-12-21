@@ -8,6 +8,7 @@ import { useT } from "@/i18n/messages"
 
 import { type NodeKind } from "@/expedition/layout"
 import { ELEMENT_COLOR, formatMult } from "@/expedition/metrics"
+import { LaneBadge } from "@/expedition/LaneBadge"
 import { KindBadge } from "./NodeIcon"
 
 function ElementDot({ element }: { element: string }) {
@@ -170,6 +171,7 @@ export function NextDetail({
       <div className="xp-detail__body">
         {locked && <p className="xp-note">{t("detail.blockedNote")}</p>}
         {preview?.hint && <p className="xp-prose">{preview.hint}</p>}
+        <LaneBadge lane={preview?.lane} reward={preview?.rewardPreview} />
         {delta !== 0 && (
           <div className="xp-forecast" data-up={nextTier > diff.tier || undefined}>
             <span className={`xp-chip ${delta > 0 ? "xp-chip--warn" : "xp-chip--good"}`}>

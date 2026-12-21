@@ -706,6 +706,9 @@
   filter: blur(8px);
 }
 
+/* 撕包 / 结算弹层打开时隐藏背景里的预览包，避免双包重影 */
+.fl-packs[data-opening] .gacha-lift { visibility: hidden; }
+
 .fl-gacha .gacha-lift__hint { display: none; }
 /* 标题只给读屏和焦点回退用；头部不再占一行，顶部空间让给主体 */
 .fl-packs > .fl-page__head { display: contents; }

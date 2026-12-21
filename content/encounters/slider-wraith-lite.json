@@ -1,0 +1,11 @@
+{
+  "enemy": "slider-wraith-lite",
+  "supports": [],
+  "stars": [
+    { "type": "turnsAtMost", "value": 5 },
+    { "type": "noDown" },
+    { "type": "apSpentAtMost", "value": 12 }
+  ],
+  "summary": "序章关底 · 轻松档（66,000 HP）：护盾 2 格，怕光与物理；每 3 回合一次折返重压。",
+  "listed": true
+}

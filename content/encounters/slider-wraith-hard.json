@@ -1,0 +1,11 @@
+{
+  "enemy": "slider-wraith-hard",
+  "supports": [],
+  "stars": [
+    { "type": "turnsAtMost", "value": 7 },
+    { "type": "noDown" },
+    { "type": "apSpentAtMost", "value": 16 }
+  ],
+  "summary": "序章关底 · 强化档（100,000 HP）：护盾 4 格，偶数回合折返重压并露出雷属性窗口；高风险高奖励。",
+  "listed": true
+}

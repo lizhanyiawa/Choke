@@ -4,6 +4,7 @@ import { clampThreat, tierOf, type DifficultyStatus } from "@choke/shared/expedi
 import type { ExpeditionBattleView, ExpeditionNodePreview } from "@choke/shared/expedition/view"
 
 import { KIND_LABEL, type NodeKind } from "@/expedition/layout"
+import { LaneBadge } from "@/expedition/LaneBadge"
 import { ELEMENT_COLOR, ELEMENT_LABEL, formatMult } from "@/expedition/metrics"
 import { KindBadge } from "@/flat/expedition/NodeIcon"
 import { enemyTierLabel } from "./util"
@@ -160,6 +161,7 @@ export function NextDetail({
       <div className="xp-detail__body">
         {locked && <p className="xp-note">这条路要在之前的剧情或事件里做出特定选择才会打开。</p>}
         {preview?.hint && <p className="xp-prose">{preview.hint}</p>}
+        <LaneBadge lane={preview?.lane} reward={preview?.rewardPreview} />
         {delta !== 0 && (
           <div className="xp-forecast" data-up={nextTier > diff.tier || undefined}>
             <span className={`xp-chip ${delta > 0 ? "xp-chip--warn" : "xp-chip--good"}`}>

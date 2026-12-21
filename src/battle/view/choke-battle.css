@@ -802,154 +802,282 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 0.22cqw;
+  gap: 0.36cqw;
   padding-bottom: 2.35cqw;
   padding-right: 0.6cqw;
   pointer-events: auto;
 }
 
+/* 暖/红警告横带：两端渐隐，上下不锁死允许图标与外凸角标溢出 */
 .choke-intents {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 0.32cqw;
+  justify-content: flex-end;
+  gap: 0.5cqw;
+  min-width: 11.5cqw;
+  padding: 0.24cqw 0.7cqw 0.24cqw 1.6cqw;
+}
+.choke-intents::before {
+  content: "";
+  position: absolute;
+  inset: 0.34cqw -0.5cqw;
+  z-index: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(220 38 38 / 0.26) 28%,
+    rgb(185 28 28 / 0.42) 72%,
+    transparent 100%
+  );
+  border-top: 1px solid rgb(248 113 113 / 0.24);
+  border-bottom: 1px solid rgb(248 113 113 / 0.24);
+  pointer-events: none;
+}
+
+@keyframes choke-intent-pulse {
+  0%, 100% {
+    box-shadow:
+      inset 0 0 0 0.1cqw #ff4d4f,
+      inset 0 0 0.45cqw rgb(255 77 79 / 0.28),
+      0 0 0.45cqw rgb(255 59 59 / 0.55),
+      0 0.18cqw 0.5cqw rgb(0 0 0 / 0.75);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 0.11cqw #ff7875,
+      inset 0 0 0.6cqw rgb(255 77 79 / 0.42),
+      0 0 0.95cqw rgb(255 59 59 / 0.9),
+      0 0.18cqw 0.5cqw rgb(0 0 0 / 0.75);
+  }
 }
 
 .choke-intent-box {
   position: relative;
-  width: 2.38cqw;
-  height: 2.38cqw;
+  z-index: 1;
+  width: 2.5cqw;
+  height: 2.5cqw;
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 0.34cqw;
-  background: var(--bk-raised);
-  color: var(--bk-ink);
+  border-radius: 0.28cqw;
+  background: #0d0b14;
+  color: #fde68a;
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.12),
-    inset 0 0 0 0.09cqw color-mix(in srgb, var(--el, var(--bk-osu)) 75%, #fff),
-    0 0.16cqw 0 var(--bk-edge),
-    0 0.25cqw 0.6cqw rgb(0 0 0 / 0.65);
+    inset 0 0 0 0.09cqw rgb(245 197 66 / 0.72),
+    0 0.18cqw 0.5cqw rgb(0 0 0 / 0.78);
   cursor: default;
-  transition: transform 0.14s ease;
+  transition: transform 0.14s ease, filter 0.14s ease;
 }
 .choke-intent-box:hover {
-  transform: translateY(-0.18cqw) scale(1.05);
+  transform: translateY(-0.18cqw) scale(1.06);
+  z-index: 3;
 }
-.choke-intent-box[data-hard-to-interrupt="true"] {
+
+/* 多段连击 / 蓄力：下方 2 层扑克牌式错位细金底边 */
+.choke-intent-box[data-stacked="true"]::before,
+.choke-intent-box[data-stacked="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 0.28cqw;
+  border: 1px solid rgb(245 197 66 / 0.62);
+  background: #14101c;
+  pointer-events: none;
+}
+.choke-intent-box[data-stacked="true"]::before {
+  z-index: -1;
+  transform: translate(0.16cqw, 0.16cqw);
+}
+.choke-intent-box[data-stacked="true"]::after {
+  z-index: -2;
+  transform: translate(0.32cqw, 0.32cqw);
+  border-color: rgb(245 197 66 / 0.35);
+}
+
+/* 低威胁 / 辅助 buff：干净金/青绿细边框，无强发光 */
+.choke-intent-box[data-threat="low"] {
   box-shadow:
-    inset 0 0 0 0.12cqw var(--bt-red-hi),
-    0 0.16cqw 0 var(--bk-edge);
+    inset 0 0 0 0.085cqw rgb(94 234 212 / 0.62),
+    0 0.16cqw 0.45cqw rgb(0 0 0 / 0.72);
 }
+.choke-intent-box[data-threat="low"] .choke-intent-box__icon svg {
+  color: #f8fafc;
+}
+
+/* 中威胁：琥珀橙边框 + 轻微暖色光晕 */
+.choke-intent-box[data-threat="mid"] {
+  box-shadow:
+    inset 0 0 0 0.1cqw #f59e0b,
+    0 0 0.5cqw rgb(245 158 11 / 0.38),
+    0 0.18cqw 0.5cqw rgb(0 0 0 / 0.75);
+}
+.choke-intent-box[data-threat="mid"] .choke-intent-box__icon svg {
+  color: #fcd34d;
+  filter: drop-shadow(0 0 0.18cqw rgb(245 158 11 / 0.55));
+}
+
+/* 高威胁 / 强力杀招：亮红边框 + 红色呼吸感外发光 */
+.choke-intent-box[data-threat="high"] {
+  animation: choke-intent-pulse 1.6s ease-in-out infinite;
+}
+.choke-intent-box[data-threat="high"] .choke-intent-box__icon svg {
+  color: #ffefc2;
+  filter: drop-shadow(0 0 0.22cqw rgb(255 77 79 / 0.85));
+}
+
 .choke-intent-box[data-interrupted="true"],
 .choke-intent-box[data-cc="true"] {
-  filter: grayscale(0.95) brightness(0.5);
+  filter: grayscale(0.95) brightness(0.45);
+  animation: none;
 }
+
 .choke-intent-box__icon svg {
-  width: 1.32cqw;
-  height: 1.32cqw;
-  color: color-mix(in srgb, var(--el, color-mix(in srgb, var(--brand-pink) 55%, #fff)) 65%, #fff);
+  width: 1.4cqw;
+  height: 1.4cqw;
+  color: #fcd34d;
 }
+
+/* 左上角顺序角标（暗色底衬，锐利清晰） */
 .choke-intent-box__order {
   position: absolute;
-  left: 0.14cqw;
-  top: 0.06cqw;
-  font-style: normal;
-  font-size: 0.54cqw;
-  font-weight: 900;
-  color: var(--bk-dim);
-}
-.choke-intent-box__tier {
-  position: absolute;
-  right: 0.08cqw;
-  bottom: 0.06cqw;
+  left: -0.18cqw;
+  top: -0.18cqw;
+  z-index: 2;
+  min-width: 0.82cqw;
+  height: 0.82cqw;
+  padding: 0 0.14cqw;
+  display: grid;
+  place-items: center;
+  border-radius: 0.16cqw;
+  background: #0a0810;
+  border: 1px solid rgb(255 255 255 / 0.34);
   font-style: normal;
   font-size: 0.52cqw;
   font-weight: 900;
-  padding: 0 0.16cqw;
-  border-radius: 0.14cqw;
-  background: var(--bk-well);
-  color: var(--bk-osu-text);
+  line-height: 1;
+  color: #f8fafc;
 }
-.choke-intent-box__lock {
+
+/* 中威胁右下角精致小角标（琥珀底黑字） */
+.choke-intent-box__tier {
   position: absolute;
-  right: -0.25cqw;
-  top: -0.25cqw;
-  width: 0.85cqw;
-  height: 0.85cqw;
-  border-radius: 50%;
-  background: var(--bt-red);
-  border: 0.08cqw solid #fff;
-  color: #fff;
-  font-size: 0.58cqw;
+  right: -0.14cqw;
+  bottom: -0.14cqw;
+  z-index: 2;
+  font-style: normal;
+  font-size: 0.5cqw;
   font-weight: 900;
+  line-height: 1.15;
+  padding: 0.04cqw 0.2cqw;
+  border-radius: 0.12cqw;
+  background: #f59e0b;
+  color: #161005;
+  box-shadow: 0 0 0.25cqw rgb(245 158 11 / 0.55);
+}
+
+/* 高威胁 / 难打断：右上角突破边框外凸的红底白字菱形 `!` */
+.choke-intent-box__bang {
+  position: absolute;
+  right: -0.34cqw;
+  top: -0.34cqw;
+  z-index: 4;
+  width: 0.9cqw;
+  height: 0.9cqw;
   display: grid;
   place-items: center;
+  background: linear-gradient(135deg, #ff4d4f, #dc2626);
+  border: 0.09cqw solid #ffffff;
+  border-radius: 0.12cqw;
+  transform: rotate(45deg);
+  box-shadow: 0 0 0.45cqw rgb(255 59 59 / 0.85);
 }
+.choke-intent-box__bang b {
+  transform: rotate(-45deg);
+  font-size: 0.6cqw;
+  font-weight: 900;
+  line-height: 1;
+  color: #fff;
+}
+
 .choke-intent-box__break {
   position: absolute;
   inset: 0;
+  z-index: 5;
   display: grid;
   place-items: center;
-  font-size: 1.7cqw;
+  font-size: 1.75cqw;
   font-weight: 900;
-  color: var(--bt-red);
-  text-shadow: 0 0 0.25cqw #000;
+  color: #ff4d4f;
+  text-shadow: 0 0 0.3cqw #000;
 }
 
+/* 冷/蓝弱点信息横带：取消灰黑圆角胶囊，改用亮蓝/青蓝渐变横带 */
 .choke-weakness-ribbon {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 0.35cqw;
-  padding: 0.16cqw 0.55cqw;
-  border-radius: 0.3cqw;
-  background: rgb(43 33 38 / 0.92);
+  gap: 0.45cqw;
+  padding: 0.22cqw 0.75cqw 0.22cqw 1.35cqw;
   border: 0;
-  box-shadow:
-    inset 0 0 0 1px var(--bk-line),
-    0 0.15cqw 0.4cqw rgb(0 0 0 / 0.65);
+  border-radius: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(14 165 233 / 0.26) 24%,
+    rgb(56 189 248 / 0.38) 76%,
+    rgb(14 165 233 / 0.12) 100%
+  );
+  border-top: 1px solid rgb(125 211 252 / 0.32);
+  border-bottom: 1px solid rgb(125 211 252 / 0.32);
   font-size: 0.68cqw;
-  font-weight: 800;
-  color: var(--bk-dim);
+  font-weight: 900;
+  color: #e0f7ff;
+  text-shadow: 0 0 0.35cqw rgb(56 189 248 / 0.7), 0 1px 2px rgb(0 0 0 / 0.85);
 }
 .choke-weakness-icons {
   display: flex;
-  gap: 0.28cqw;
+  align-items: center;
+  gap: 0.3cqw;
 }
 .choke-weak-el {
   display: inline-flex;
   align-items: center;
-  gap: 0.14cqw;
-  padding: 0.05cqw 0.3cqw 0.05cqw 0.18cqw;
-  border-radius: 0.2cqw;
-  background: color-mix(in srgb, var(--el) 42%, #0e131d);
-  border: 0.07cqw solid color-mix(in srgb, var(--el) 80%, #fff);
-  color: #fff;
+  gap: 0.18cqw;
+  padding: 0.08cqw 0.36cqw 0.08cqw 0.22cqw;
+  border-radius: 0.18cqw;
+  background: color-mix(in srgb, var(--el) 72%, #1a0b0e);
+  border: 0.08cqw solid color-mix(in srgb, var(--el) 70%, #fff);
+  color: #ffffff;
+  box-shadow: 0 0 0.4cqw color-mix(in srgb, var(--el) 52%, transparent);
 }
 .choke-weak-el svg {
-  width: 0.85cqw;
-  height: 0.85cqw;
+  width: 0.86cqw;
+  height: 0.86cqw;
+  filter: drop-shadow(0 0 0.14cqw rgb(0 0 0 / 0.7));
 }
 .choke-weak-el em {
   font-style: normal;
-  font-size: 0.62cqw;
+  font-size: 0.64cqw;
   font-weight: 900;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.75);
 }
-/* 已发现的隐藏弱点：加一圈亮边，和公开弱点区分开 */
+/* 已发现的隐藏弱点：加一圈亮边 */
 .choke-weak-el[data-variant="found"] {
-  box-shadow: 0 0 0.4cqw color-mix(in srgb, var(--el) 80%, #fff);
+  box-shadow: 0 0 0.5cqw color-mix(in srgb, var(--el) 85%, #fff);
 }
 /* 窗口弱点（破绽）：只在对应回合出现，闪动提醒 */
 .choke-weak-el[data-variant="window"] {
-  box-shadow: 0 0 0.5cqw var(--el);
+  box-shadow: 0 0 0.6cqw var(--el);
   animation: choke-weak-window 0.9s steps(10) infinite alternate;
 }
-/* 还没发现的隐藏弱点 */
+/* 还没发现的隐藏弱点：简洁低存在感 */
 .choke-weak-el[data-variant="unknown"] {
-  padding: 0.05cqw 0.4cqw;
-  background: rgb(14 19 29 / 0.8);
-  border: 0.07cqw dashed #8a9099;
-  color: #b8c4d6;
+  padding: 0.06cqw 0.36cqw;
+  background: rgb(10 18 30 / 0.5);
+  border: 0.07cqw dashed rgb(186 230 253 / 0.42);
+  color: rgb(224 242 254 / 0.72);
+  box-shadow: none;
 }
 @keyframes choke-weak-window {
   from {
@@ -1302,20 +1430,27 @@
 }
 
 .choke-wing-toggles {
-  display: flex;
-  gap: 0.38cqw;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.36cqw;
   height: 3.9cqw;
 }
 .choke-btn-mini {
-  flex: 1 1 0;
+  min-width: 0;
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.24cqw;
-  line-height: 1;
+  gap: 0.22cqw;
+  padding: 0 0.32cqw;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   border: 0;
   background: var(--bk-raised);
-  font-size: 0.66cqw;
+  font-size: 0.68cqw;
   font-weight: 800;
   color: var(--bk-ink);
   box-shadow:
@@ -1738,18 +1873,96 @@
 .choke-bench-card { position: relative; width: 100%; border-radius: 4.5% / 3%; transition: transform 0.15s ease; }
 .choke-bench-meta { font-size: 0.72cqw; color: var(--bk-dim); }
 
-/* ---------- 5. 底栏与 LOG ---------- */
+/* ---------- 5. 底栏与贴底战报抽屉 ---------- */
+.choke-log-drawer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2.35cqw;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  max-height: min(300px, 42%);
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(14px);
+  visibility: hidden;
+  transition:
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 220ms;
+}
+.choke-log-drawer[data-open="true"] {
+  pointer-events: auto;
+  opacity: 1;
+  transform: translateY(0);
+  visibility: visible;
+  transition:
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s;
+}
+.choke-log-drawer > .battle-readout-log {
+  width: 100%;
+  max-height: 100%;
+  border-radius: 0.6cqw 0.6cqw 0 0;
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 0;
+}
+
 .choke-footer {
+  position: relative;
+  z-index: 26;
   flex: 0 0 2.35cqw;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 1cqw;
-  border-top: 1px solid var(--bk-line);
+  border-top: 1px solid rgb(167 139 250 / 0.24);
   background: var(--bk-well);
   font-size: 0.82cqw;
 }
-.choke-ticker { color: var(--bk-dim); }
+.choke-ticker-bar {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1cqw;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.choke-ticker {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--bk-dim);
+}
+.choke-ticker-more {
+  flex: none;
+  font-style: normal;
+  font-size: 0.72cqw;
+  font-weight: 800;
+  color: #d8b4fe;
+  padding: 0.14cqw 0.55cqw;
+  border-radius: 999px;
+  background: rgb(167 139 250 / 0.14);
+  border: 1px solid rgb(167 139 250 / 0.3);
+  transition: background 150ms ease, border-color 150ms ease;
+}
+.choke-ticker-bar:hover .choke-ticker-more {
+  background: rgb(167 139 250 / 0.26);
+  border-color: rgb(196 181 253 / 0.55);
+}
 /* ---------- 6. 命中反馈：伤害数字与局部特效，不做整屏白闪 ---------- */
 
 .choke-popup {

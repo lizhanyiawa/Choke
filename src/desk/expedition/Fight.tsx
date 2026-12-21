@@ -56,7 +56,12 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
     resultNote: won ? (
       <WinNote view={view} recorded={serverStatus === "won" && synced} syncError={syncError} />
     ) : (
-      <>{syncError ?? (serverStatus === "lost" ? "战败了。同种子重来不会惩罚，队伍血量回到进入本场前。" : "正在记录战果……")}</>
+      <>
+        {syncError ??
+          (serverStatus === "lost"
+            ? "战败了。提前结算可带走已获奖励，但会错过关底首通卡包与通关经验；你也可以免费就地重试本战不丢进度（队伍血量回到进入本场前）。"
+            : "正在记录战果……")}
+      </>
     ),
     resultActions: won ? (
       <>
@@ -66,9 +71,32 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
     ) : (
       <>
         {syncError && <button type="button" onClick={() => void pump()} data-sfx="none">重试上传</button>}
-        <button type="button" disabled={working || serverStatus !== "lost" || !synced} onClick={() => void guard(async () => onView(await retryBattle(userId)))} data-sfx="none">同种子重试</button>
-        <button type="button" disabled={working || serverStatus !== "lost" || !synced} onClick={onSettle} data-sfx="none">到此结算</button>
-        <button type="button" disabled={working} onClick={onAbandon} data-sfx="none">放弃出征</button>
+        <button
+          type="button"
+          className="xp-fight-btn--primary"
+          disabled={working || serverStatus !== "lost" || !synced}
+          onClick={() => void guard(async () => onView(await retryBattle(userId)))}
+          data-sfx="none"
+        >
+          免费重试本战（不丢进度）
+        </button>
+        <button
+          type="button"
+          disabled={working || serverStatus !== "lost" || !synced}
+          onClick={onSettle}
+          data-sfx="none"
+        >
+          到此结算（保留已获奖励，结束本次远征）
+        </button>
+        <button
+          type="button"
+          className="xp-fight-btn--danger"
+          disabled={working}
+          onClick={onAbandon}
+          data-sfx="none"
+        >
+          放弃远征（清空全部奖励）
+        </button>
       </>
     ),
   }

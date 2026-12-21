@@ -28,10 +28,10 @@
     "spirit"
   ],
   "stats": {
-    "hp": 145000,
-    "atk": 7600,
-    "int": 7800,
-    "def": 8500
+    "hp": 90000,
+    "atk": 3200,
+    "int": 3200,
+    "def": 5400
   },
   "ai": {
     "moves": {
@@ -64,9 +64,6 @@
     },
     "script": [
       {
-        "always": "whip"
-      },
-      {
         "when": {
           "turnMod": [
             2,
@@ -76,7 +73,44 @@
         "use": "snapback"
       },
       {
-        "otherwise": "wail"
+        "when": {
+          "all": [
+            {
+              "turnMod": [
+                2,
+                1
+              ]
+            },
+            {
+              "turnMod": [
+                3,
+                0
+              ]
+            }
+          ]
+        },
+        "use": "wail"
+      },
+      {
+        "when": {
+          "all": [
+            {
+              "turnMod": [
+                2,
+                1
+              ]
+            },
+            {
+              "not": {
+                "turnMod": [
+                  3,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "use": "whip"
       }
     ]
   }

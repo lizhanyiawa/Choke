@@ -1,0 +1,21 @@
+{
+  "fixed": {
+    "coins": 250,
+    "cardExp": 500,
+    "expPool": 2400,
+    "items": [{ "itemId": "shard-UC", "count": 1 }]
+  },
+  "random": {
+    "rolls": 1,
+    "entries": [
+      { "weight": 2, "reward": { "items": [{ "itemId": "shard-UC", "count": 1 }] } },
+      { "weight": 2, "reward": { "coins": 80 } },
+      { "weight": 1 }
+    ]
+  },
+  "starBonus": {
+    "1": { "expPool": 700, "cardExp": 140 },
+    "2": { "expPool": 460, "cardExp": 92 },
+    "3": { "expPool": 1200, "cardExp": 240 }
+  }
+}

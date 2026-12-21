@@ -9,7 +9,6 @@ import {
   FiShield,
   FiTarget,
   FiUsers,
-  FiZap,
 } from "react-icons/fi"
 
 import { playSfx } from "@/audio/sfx"
@@ -360,10 +359,6 @@ export function ChapterAccordion({
                             <FiAward className="xp-acc__cap-ico is-amber" />
                             <span className="xp-acc__cap-k">通关</span>
                             <b className="bk-num">{map.clears}次</b>
-                          </div>
-                          <div className="xp-acc__cap is-free">
-                            <FiZap className="xp-acc__cap-ico is-emerald" />
-                            <span>无体力消耗</span>
                           </div>
                         </div>
 

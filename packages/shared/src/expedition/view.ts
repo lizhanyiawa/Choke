@@ -76,6 +76,10 @@ export interface ExpeditionNodePreview {
   story?: ExpeditionStoryView
   /** 只提示奖励何时确定，不包含掉落结果 */
   rewardHint?: string
+  /** 分叉车道的难度星级和风险标签（地图写了才有） */
+  lane?: NonNullable<MapNode["lane"]>
+  /** 固定掉落的数量预览（不含随机和星级加成），战斗/首领/宝箱格才有 */
+  rewardPreview?: { coins?: number; cardExp?: number; expPool?: number; shards?: number }
 }
 
 /** 通关目标在结算时的达成情况 */

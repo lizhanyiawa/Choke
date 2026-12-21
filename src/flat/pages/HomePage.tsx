@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
-  GiBookCover,
   GiCardPlay,
   GiChest,
   GiCompactDisc,
@@ -10,7 +9,7 @@ import {
   GiTrophyCup,
 } from "react-icons/gi"
 
-import { LuCheck, LuPencil } from "react-icons/lu"
+import { LuBackpack, LuCheck, LuLayers, LuMessageCircle, LuPencil } from "react-icons/lu"
 
 import { battlePower } from "@/card/data"
 import { GameCardFace } from "@/card/GameCardFace"
@@ -481,11 +480,11 @@ export function HomePage() {
 
           {/* 3. 次级入口：圆形徽章 + 标题（与远征同款玻璃圆角方块，无描述文字） */}
           <div className="arc-tile-grid">
-            <Link className="arc-square-tile arc-glass-console" style={{ ["--tile-accent" as string]: "var(--arc-osu)" }} to={FLAT_ROUTES.deck}>
+            <Link className="arc-square-tile arc-glass-console" style={{ ["--tile-accent" as string]: "var(--arc-osu)" }} to={FLAT_ROUTES.album}>
               <span className="arc-square-tile__circle" aria-hidden>
-                <GiCardPlay />
+                <LuLayers />
               </span>
-              <span className="arc-square-tile__title">{t("common.deck")}</span>
+              <span className="arc-square-tile__title">{t("nav.album")}</span>
             </Link>
 
             {supply?.canClaim ? (
@@ -536,11 +535,11 @@ export function HomePage() {
               </Link>
             )}
 
-            <Link className="arc-square-tile arc-glass-console" style={{ ["--tile-accent" as string]: "var(--arc-cyan)" }} to={FLAT_ROUTES.codex}>
+            <Link className="arc-square-tile arc-glass-console" style={{ ["--tile-accent" as string]: "var(--arc-cyan)" }} to={FLAT_ROUTES.backpack}>
               <span className="arc-square-tile__circle" aria-hidden>
-                <GiBookCover />
+                <LuBackpack />
               </span>
-              <span className="arc-square-tile__title">{t("common.codex")}</span>
+              <span className="arc-square-tile__title">{t("nav.backpack")}</span>
             </Link>
 
             <Link className="arc-square-tile arc-glass-console" style={{ ["--tile-accent" as string]: "var(--arc-gold)" }} to={FLAT_ROUTES.shop}>
@@ -550,12 +549,19 @@ export function HomePage() {
               <span className="arc-square-tile__title">{t("common.shop")}</span>
             </Link>
 
-            {MARKET_ENABLED && (
+            {MARKET_ENABLED ? (
               <Link className="arc-square-tile arc-glass-console" style={{ ["--tile-accent" as string]: "var(--arc-good)" }} to={FLAT_ROUTES.market}>
                 <span className="arc-square-tile__circle" aria-hidden>
                   <GiSwapBag />
                 </span>
                 <span className="arc-square-tile__title">{t("common.market")}</span>
+              </Link>
+            ) : (
+              <Link className="arc-square-tile arc-glass-console" style={{ ["--tile-accent" as string]: "var(--arc-good)" }} to={FLAT_ROUTES.chat}>
+                <span className="arc-square-tile__circle" aria-hidden>
+                  <LuMessageCircle />
+                </span>
+                <span className="arc-square-tile__title">{t("nav.chat")}</span>
               </Link>
             )}
           </div>

@@ -1,0 +1,11 @@
+{
+  "enemy": "metronome-spark-intro",
+  "supports": [],
+  "stars": [
+    { "type": "turnsAtMost", "value": 5 },
+    { "type": "noDown" },
+    { "type": "apSpentAtMost", "value": 11 }
+  ],
+  "summary": "50,000 HP 的火花节拍器序章版，护盾 2 格怕冰；每回合双拍火星，偶数回合补电弧，第 3 回合上灼烧。",
+  "listed": true
+}

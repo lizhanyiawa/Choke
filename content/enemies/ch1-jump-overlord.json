@@ -1,0 +1,56 @@
+{
+  "name": "全屏大跳领主 · 先遣",
+  "title": "第 1 章精英 · 大跳先遣",
+  "tier": "elite",
+  "element": "thunder",
+  "weaknesses": [
+    "earth"
+  ],
+  "hiddenWeaknesses": [
+    "ice"
+  ],
+  "weaknessWindows": [],
+  "traits": [],
+  "stats": {
+    "hp": 235000,
+    "atk": 14000,
+    "int": 11500,
+    "def": 19000
+  },
+  "ai": {
+    "moves": {
+      "strike": {
+        "kind": "attack",
+        "label": "节奏冲击",
+        "element": "thunder",
+        "power": 0.6,
+        "hits": 3,
+        "desc": "稳定节奏打击"
+      },
+      "heavy": {
+        "kind": "heavy_phys",
+        "label": "重拍终结",
+        "element": "thunder",
+        "power": 1.45,
+        "hits": 1,
+        "causesDown": true,
+        "cooldown": 2,
+        "desc": "高威胁重拍打击"
+      }
+    },
+    "script": [
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "heavy"
+      },
+      {
+        "otherwise": "strike"
+      }
+    ]
+  }
+}

@@ -17,7 +17,11 @@ export function Tip({ text, children, className }: { text: ReactNode; children: 
       aria-describedby={anchor ? id : undefined}
       onMouseEnter={event => setHover({ anchor: event.currentTarget, pointer: { x: event.clientX, y: event.clientY } })}
       onMouseLeave={() => setHover(null)}
-      onFocus={event => setFocus(event.currentTarget)}
+      onFocus={event => {
+        if (event.target instanceof HTMLElement && event.target.matches(":focus-visible")) {
+          setFocus(event.currentTarget)
+        }
+      }}
       onBlur={() => setFocus(null)}
     >
       {children}

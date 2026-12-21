@@ -1,0 +1,21 @@
+{
+  "enemy": "ch1-drum-major",
+  "supports": [
+    "enemy-sup-drum-shell"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 9
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 28
+    }
+  ],
+  "summary": "机制考官 · 250,000 HP：碎岩鼓手的终审版，带硬壳支援，单段伤害太低会被弹开，要抬高爆发。",
+  "listed": true
+}

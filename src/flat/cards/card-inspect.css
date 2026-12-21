@@ -105,11 +105,13 @@
 .card-inspect__job-tag {
   color: color-mix(in srgb, var(--job-color) 55%, #ffffff);
 }
-.card-inspect__rarity-tag.is-prismatic {
-  background: linear-gradient(90deg, #ff9ecb, #ffd98a, #9af0c8, #8fd2ff, #c9a8ff);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent !important;
+@media (forced-colors: none) {
+  .card-inspect__rarity-tag.is-prismatic {
+    background: linear-gradient(90deg, #ff9ecb, #ffd98a, #9af0c8, #8fd2ff, #c9a8ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
 }
 .card-inspect__flash-tag {
   color: #fde68a;

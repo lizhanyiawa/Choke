@@ -37,6 +37,7 @@
     "./plantation": "./src/plantation.ts",
     "./plantation-content": "./src/plantation-content.ts",
     "./expedition/content": "./src/expedition/content.ts",
+    "./expedition/blueprint": "./src/expedition/blueprint.ts",
     "./expedition/difficulty": "./src/expedition/difficulty.ts",
     "./expedition/generator": "./src/expedition/generator.ts",
     "./expedition/loot": "./src/expedition/loot.ts",

@@ -1,0 +1,75 @@
+{
+  "name": "碎岩鼓长",
+  "title": "机制考官 · 终审鼓点",
+  "tier": "elite",
+  "element": "earth",
+  "weaknesses": [
+    "wood"
+  ],
+  "hiddenWeaknesses": [
+    "ice"
+  ],
+  "stats": {
+    "hp": 250000,
+    "atk": 15000,
+    "int": 11000,
+    "def": 21000
+  },
+  "ai": {
+    "moves": {
+      "beat": {
+        "kind": "attack",
+        "label": "沉鼓重击",
+        "element": "earth",
+        "power": 0.9,
+        "hits": 1,
+        "desc": "土属性物理重击（半血后变为双连鼓）",
+        "variants": [
+          {
+            "when": {
+              "hpBelow": 0.5
+            },
+            "label": "狂暴双连鼓",
+            "power": 0.55,
+            "hits": 2
+          }
+        ]
+      },
+      "rubble": {
+        "kind": "attack",
+        "label": "碎石连打",
+        "element": "earth",
+        "power": 0.45,
+        "hits": 2,
+        "desc": "2 段土属性连打"
+      },
+      "quake": {
+        "kind": "heavy_phys",
+        "label": "震地鼓点",
+        "element": "earth",
+        "power": 1.5,
+        "hits": 1,
+        "causesDown": true,
+        "desc": "高额物理攻击（附带 DOWN 击倒威胁）",
+        "cooldown": 2
+      }
+    },
+    "script": [
+      {
+        "always": "beat"
+      },
+      {
+        "always": "rubble"
+      },
+      {
+        "when": {
+          "turnMod": [
+            3,
+            0
+          ]
+        },
+        "use": "quake"
+      }
+    ]
+  }
+}

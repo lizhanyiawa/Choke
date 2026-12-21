@@ -3,6 +3,8 @@ import { FiCrosshair, FiX } from "react-icons/fi"
 import type { ExpeditionNodePreview } from "@choke/shared/expedition/view"
 
 import { KIND_LABEL, TILE_DEPTH, TILE_H, TILE_W, type FogWindow, kindOf, type MapLayout } from "@/expedition/layout"
+import { laneStars } from "@/expedition/LaneBadge"
+import { useT } from "@/i18n/messages"
 import { NodeEffects, NodeIcon } from "@/flat/expedition/NodeIcon"
 import { titleOf } from "./util"
 
@@ -73,6 +75,7 @@ export function MapStage({
   popoverKey?: string
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "-")
+  const t = useT()
   const stageRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 960, h: 600 })
   const [animate, setAnimate] = useState(false)
@@ -234,6 +237,9 @@ export function MapStage({
       parts.push("1v1 独奏决斗（仅本体出战）")
     }
     if (hoverEntry.visibility === "next" && delta !== 0) parts.push(`威胁 ${delta > 0 ? `+${delta}` : delta}`)
+    if (hoverEntry.visibility === "next" && preview?.lane) {
+      parts.push(t("lane.badge", { stars: preview.lane.stars, risk: t(`lane.risk.${preview.lane.risk}`) }))
+    }
     if (hoverEntry.visibility === "horizon") parts.push("前方两步 · 详情未知")
     else if (hoverEntry.visibility === "past") parts.push("已通过")
     else if (hoverEntry.locked) parts.push("需要先前的剧情选择")
@@ -504,6 +510,18 @@ export function MapStage({
                         <rect x="-36" y="-13" width="72" height="26" rx="13" />
                         <text x="0" y="5" textAnchor="middle">
                           威胁 {threatDelta > 0 ? `+${threatDelta}` : threatDelta}
+                        </text>
+                      </g>
+                    )}
+                    {visibility === "next" && preview?.lane && (
+                      <g
+                        className="xp-lane-tag"
+                        data-risk={preview.lane.risk}
+                        transform={`translate(${-HW * 0.66} ${-HH * 0.86})`}
+                      >
+                        <rect x={-(20 + preview.lane.stars * 15) / 2} y="-13" width={20 + preview.lane.stars * 15} height="26" rx="13" />
+                        <text x="0" y="5" textAnchor="middle">
+                          {laneStars(preview.lane)}
                         </text>
                       </g>
                     )}

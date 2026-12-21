@@ -1,0 +1,22 @@
+{
+  "enemy": "vanguard-scout-ii",
+  "supports": [
+    "enemy-sup-vg-armor"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 8
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 26
+    }
+  ],
+  "summary": "精英 · 225,000 HP：断音先锋的加强版，带重装甲支援，破甲后要集中输出。",
+  "background": "ch1-vanguard",
+  "listed": true
+}

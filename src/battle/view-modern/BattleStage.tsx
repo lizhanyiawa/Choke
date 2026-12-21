@@ -15,12 +15,15 @@ import {
 
 import { ElementGlyph } from "@/card/CardFace"
 import { GameCardFace } from "@/card/GameCardFace"
-import { BattleLog, ReadoutTip, SkillHint, StatusPill, SupportReadout, TriggerReadout } from "../BattleReadouts"
+import { BattleLog, LethalRiskBadge, ReadoutTip, SkillHint, StatusPill, SupportReadout, TriggerReadout } from "../BattleReadouts"
+import { estimateEnemyThreat } from "../forecast"
 import { Tip } from "../BattleTip"
 import { JOB_LABEL, battlePower } from "@/card/data"
 import { pointerCommand, useSkillRows } from "../useSkillRows"
 import { usePlaybackSpeed } from "../usePlaybackSpeed"
 import { useAutoEndTurn } from "../useAutoEndTurn"
+import { useCardSkillView } from "../useCardSkillView"
+import { BattleCardSkills, triggerLabel } from "../BattleCardSkills"
 import { DESK_BATTLE_EXIT, tutorialBattleHint, withSkillGlow, type BattleExit, type BattleHostHooks, type TutorialFocus } from "../host"
 import { impact, reducedImpactMotion, sustainHurtTint } from "../impact"
 import type { CardFaceData, Element } from "@/card/types"
@@ -153,6 +156,7 @@ export function BattleStage({
   const { label, hint, cycle, stepGap } = usePlaybackSpeed()
   const [turnAnimating, setTurnAnimating] = useState(false)
   const autoEnd = useAutoEndTurn({ battle, allowed: !tutorial && !turnAnimating, onEndTurn })
+  const skillView = useCardSkillView(battle, swapOpen)
   /** 胜负已定后，等最后一击演完才亮结算层 */
   const [resultShown, setResultShown] = useState(battle?.phase === "won" || battle?.phase === "lost")
 
@@ -195,6 +199,7 @@ export function BattleStage({
   const comboRef = useRef<HTMLDivElement | null>(null)
   const vfxRef = useRef<VfxHandle | null>(null)
   const cardRefs = useRef<(HTMLDivElement | null)[]>([])
+  const battleIdentity = useRef("")
   const lastSeq = useRef(battle?.actionSeq ?? 0)
   const fxTimers = useRef(new Set<number>())
   const playbackTimers = useRef(new Set<number>())
@@ -335,6 +340,7 @@ export function BattleStage({
     if (!battle) {
       clearPlayback()
       vfxRef.current?.clear()
+      battleIdentity.current = ""
       lastSeq.current = 0
       hpTruth.current = {}
       laterPlayback(() => {
@@ -345,11 +351,30 @@ export function BattleStage({
       return
     }
     const truth = { enemy: battle.enemy.hp, party: teamHpOf(battle).hp }
-    if (hpTruth.current.enemy === undefined) {
+    const nextIdentity = `${battle.enemy.id}:${battle.enemy.hpMax}`
+    const resetBattle =
+      battleIdentity.current !== nextIdentity ||
+      battle.actionSeq < lastSeq.current ||
+      hpTruth.current.enemy === undefined
+    if (resetBattle) {
+      clearPlayback()
+      battleIdentity.current = nextIdentity
+      lastSeq.current = battle.actionSeq
       hpTruth.current = truth
+      liveHp.current = { ...truth }
       setHpView(truth)
+      setTurnView(null)
+      setTurnAnimating(false)
+      return
     }
-    if (battle.actionSeq === lastSeq.current) return
+    if (battle.actionSeq === lastSeq.current) {
+      if (truth.enemy !== hpTruth.current.enemy || truth.party !== hpTruth.current.party) {
+        hpTruth.current = truth
+        liveHp.current = { ...truth }
+        setHpView(truth)
+      }
+      return
+    }
     clearPlayback()
     lastSeq.current = battle.actionSeq
     liveHp.current = {
@@ -611,7 +636,9 @@ export function BattleStage({
 
     // 事件全部播完后回落到引擎真实值，保证长时间挂机也不会和状态脱节
     laterPlayback(() => {
-      setHpView(hpTruth.current)
+      liveHp.current = { ...truth }
+      hpTruth.current = truth
+      setHpView(truth)
       setTurnView(null)
       setTurnAnimating(false)
     }, battle.events.length * stepGap + 520)
@@ -824,6 +851,8 @@ export function BattleStage({
   // 演出投影：血条与数字跟随「已播放到的事件」推进，而不是直接读引擎的终值
   const shownEnemyHp = hpView.enemy ?? battle.enemy.hp
   const shownPartyHp = hpView.party ?? team.hp
+  const hasMarathon = battle.cards.some((c) => !c.down && c.trait === "marathon_runner")
+  const enemyThreat = estimateEnemyThreat(battle, shownPartyHp)
   const bossPct = Math.max(0, Math.min(100, (shownEnemyHp / Math.max(1, battle.enemy.hpMax)) * 100))
   const partyPct = Math.max(0, Math.min(100, (shownPartyHp / Math.max(1, team.max)) * 100))
   const tankPresent = hasTankAlive(battle.cards)
@@ -848,7 +877,7 @@ export function BattleStage({
       ? "敌方行动中…"
       : (battle.log[0] ?? "战斗开始")
 
-  const skillHint = swapOpen ? null : skillRows.hint
+  const skillHint = swapOpen || (skillRows.hint?.inline && skillView.openUid === null) ? null : skillRows.hint
   const shownApCost = skillHint?.ap ?? previewAp
 
   return (
@@ -909,6 +938,15 @@ export function BattleStage({
                 <span>{label}</span>
               </button>
             </Tip>
+            <button
+              type="button"
+              className="choke-tool-btn"
+              aria-label={skillView.hint}
+              onClick={() => { skillRows.clearHint(); skillView.toggle() }}
+              data-sfx="toggle"
+            >
+              <span>{skillView.label}</span>
+            </button>
             {autoEnd.allowed && (
               <Tip text="没有能做的操作时，3 秒后自动结束回合；倒计时里点任何地方可取消">
                 <button
@@ -991,7 +1029,12 @@ export function BattleStage({
               {battle.enemy.statuses.length > 0 && (
                 <div className="choke-mini-statuses">
                   {battle.enemy.statuses.map((status) => (
-                    <StatusPill key={status.id} status={status} bad={status.isDebuff !== false} />
+                    <StatusPill
+                      key={status.id}
+                      status={status}
+                      bad={status.isDebuff !== false}
+                      dotTarget={{ hp: shownEnemyHp, hpMax: battle.enemy.hpMax, side: "enemy" }}
+                    />
                   ))}
                 </div>
               )}
@@ -1022,12 +1065,19 @@ export function BattleStage({
 
           {/* 右列：敌方下一步。招式名、属性、段数、威胁直接写出来，不用悬停才看得到 */}
           <div className="choke-side-col choke-side-col--right">
-            <h3 className="choke-col-head">敌方下一步</h3>
+            <h3 className="choke-col-head">
+              敌方下一步
+              <LethalRiskBadge threat={enemyThreat} />
+            </h3>
             <div className="choke-intents">
-              {battle.enemy.intents.map((intent, idx) => (
+              {battle.enemy.intents.map((intent, idx) => {
+                const tier = enemyDamageTier(intent)
+                const threat = tier === "高" || tier === "特大" ? "high" : tier === "中" ? "mid" : "low"
+                return (
                 <div
                   key={intent.id}
                   className="choke-intent"
+                  data-threat={threat}
                   data-interrupted={intent.interrupted ? "true" : undefined}
                   data-hard-to-interrupt={intent.hardToInterrupt ? "true" : undefined}
                   data-cc={battle.enemy.hardControl ? "true" : undefined}
@@ -1049,13 +1099,13 @@ export function BattleStage({
                       {intent.hardToInterrupt && <em data-tone="lock">难打断</em>}
                     </small>
                   </div>
-                  <em className="choke-intent__tier">
-                    {intent.interrupted ? "已打断" : enemyDamageTier(intent)}
+                  <em className="choke-intent__tier" data-threat={threat}>
+                    {intent.interrupted ? "已打断" : tier}
                   </em>
                   {intentHover?.id === intent.id && (
                     <ReadoutTip anchor={intentHover.anchor} pointer={intentHover.pointer}>
                       <b>{intent.label}{intent.interrupted && "（已打断取消）"}</b>
-                      <small>{elementLabel(intent.element)}属性 · 伤害档位：{enemyDamageTier(intent)}
+                      <small>{elementLabel(intent.element)}属性 · 伤害档位：{tier}
                         {intent.causesDown ? " · ⚠️ 附带 DOWN" : ""}
                         {intent.hardToInterrupt ? " · 🔒 难以打断（打断、硬控成功率 ×0.4）" : " · 可被刺客打断"}
                       </small>
@@ -1063,7 +1113,8 @@ export function BattleStage({
                     </ReadoutTip>
                   )}
                 </div>
-              ))}
+                )
+              })}
             </div>
           </div>
         </section>
@@ -1144,7 +1195,12 @@ export function BattleStage({
 
           <div className="choke-hud__state">
             {battle.teamStatuses.map((status) => (
-              <StatusPill key={status.id} status={status} bad={Boolean(status.isDebuff)} />
+              <StatusPill
+                key={status.id}
+                status={status}
+                bad={Boolean(status.isDebuff)}
+                dotTarget={{ hp: shownPartyHp, hpMax: team.max, side: "party", marathon: hasMarathon }}
+              />
             ))}
             {battle.playerSupports.map((unit) => (
               <SupportReadout key={unit.id} unit={unit} side="party" icon={<SupportKindIcon unit={unit} />} />
@@ -1167,6 +1223,9 @@ export function BattleStage({
           <div className="choke-party-grid">
             {battle.cards.map((card, index) => {
               const row = skillRows.cards[index]
+              const expanded = skillView.openUid === card.uid
+              const pickable = playerTurn && !swapOpen && !card.acted && !card.down
+              const showPanel = skillView.view === "panel" && pickable
 
               return (
                 <div
@@ -1182,18 +1241,40 @@ export function BattleStage({
                   data-bursting={laserTargets.includes(index) ? "true" : undefined}
                   data-swap-target={swapOpen && swapOutIdx === index ? "true" : undefined}
                   data-tutor-glow={card.down ? glow("down-slot") : undefined}
-                  onClick={swapOpen ? () => { playSfx("tick"); setSwapOutIdx(index) } : undefined}
+                  data-skill-view={skillView.view}
+                  data-bcs-open={expanded ? "true" : undefined}
+                  data-bcs-pickable={showPanel && !expanded ? "true" : undefined}
+                  onClick={
+                    swapOpen
+                      ? () => { playSfx("tick"); setSwapOutIdx(index) }
+                      : showPanel && !expanded
+                        ? () => { playSfx("open"); skillView.open(card.uid) }
+                        : undefined
+                  }
                 >
 
                   {guardChipSlot === index && <span className="choke-guard-chip">嘲讽援护!</span>}
 
                   <div className="choke-card-frame">
-                    <GameCardFace card={row.face} skillActions={swapOpen ? undefined : withSkillGlow(battle, index, row.actions, glow("weak-skill") === "true")} eager />
+                    <GameCardFace card={row.face} skillActions={swapOpen ? undefined : withSkillGlow(battle, index, row.faceRows, glow("weak-skill") === "true")} eager />
 
-                    {/* 还没行动的卡触发了增益时，盖在卡面上部的标签 */}
-                    {card.trigger && !card.acted && !card.down && (
-                      <TriggerReadout trigger={card.trigger} label={card.trigger === "critical_art" ? "必杀 3.0×" : card.trigger === "double_cast" ? "连击 ×2" : "BOOST"} />
+                    {/* 还没行动的卡触发了增益时，盖在卡面上部的标签；上下分栏时它画在中部立绘上 */}
+                    {skillView.view === "panel" && card.trigger && !card.acted && !card.down && (
+                      <TriggerReadout trigger={card.trigger} label={triggerLabel(card.trigger)} />
                     )}
+
+                    {/* 技能层：卡面展开的竖向面板 / 上下分栏；不能操作时只展示，不接收点击 */}
+                    <BattleCardSkills
+                      card={card}
+                      details={row.details}
+                      actions={row.actions}
+                      panelActions={row.panelActions}
+                      view={skillView.view}
+                      expanded={expanded}
+                      locked={!pickable}
+                      onOpen={() => { playSfx("open"); skillView.open(card.uid) }}
+                      onClose={skillView.close}
+                    />
 
                     {/* 单卡异常/增益状态角标 */}
                     {!card.down && card.statuses.length > 0 && (

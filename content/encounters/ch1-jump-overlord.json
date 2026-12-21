@@ -1,0 +1,21 @@
+{
+  "enemy": "ch1-jump-overlord",
+  "supports": [
+    "enemy-sup-barrier-2"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 9
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 26
+    }
+  ],
+  "summary": "精英 · 235,000 HP：带屏障支援，每 3 回合一次带 DOWN 的重拍；小高潮 2 里最轻的一档，奖励比断音先锋更丰厚。",
+  "listed": true
+}

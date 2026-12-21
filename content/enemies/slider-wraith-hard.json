@@ -1,0 +1,58 @@
+{
+  "name": "折返滑条怨灵 · 强化",
+  "title": "序章关底 · 强化档",
+  "tier": "normal",
+  "element": "dark",
+  "weaknesses": ["light", "physical"],
+  "hiddenWeaknesses": ["fire"],
+  "weaknessWindows": [
+    {
+      "when": { "turnMod": [2, 0] },
+      "elements": ["thunder"]
+    }
+  ],
+  "shieldMax": 4,
+  "traits": ["spirit"],
+  "stats": { "hp": 100000, "atk": 3500, "int": 3500, "def": 5700 },
+  "ai": {
+    "moves": {
+      "whip": {
+        "kind": "attack",
+        "label": "滑条尾鞭",
+        "element": "physical",
+        "power": 0.8,
+        "hits": 1,
+        "desc": "基础物理抽击"
+      },
+      "wail": {
+        "kind": "magic",
+        "label": "断连哀鸣",
+        "element": "dark",
+        "power": 0.9,
+        "hits": 1,
+        "desc": "暗属性法术攻击"
+      },
+      "snapback": {
+        "kind": "heavy_phys",
+        "label": "折返重压",
+        "element": "physical",
+        "power": 1.3,
+        "hits": 1,
+        "causesDown": true,
+        "desc": "偶数回合的折返重击（附带 DOWN 威胁，记得抬高防御档位）",
+        "cooldown": 2
+      }
+    },
+    "script": [
+      { "when": { "turnMod": [2, 0] }, "use": "snapback" },
+      {
+        "when": { "all": [{ "turnMod": [2, 1] }, { "turnMod": [3, 0] }] },
+        "use": "wail"
+      },
+      {
+        "when": { "all": [{ "turnMod": [2, 1] }, { "not": { "turnMod": [3, 0] } }] },
+        "use": "whip"
+      }
+    ]
+  }
+}

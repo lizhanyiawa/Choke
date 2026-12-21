@@ -510,9 +510,11 @@
 }
 
 .cfb2__bp b {
-  font-size: 11.5cqw;
+  font-size: 9.6cqw;
   font-weight: 900;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- 名字 ---------- */

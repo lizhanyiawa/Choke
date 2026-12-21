@@ -83,6 +83,28 @@ export const BENCH = inputs(
   ],
   200,
 )
+/**
+ * 序章 / 第一章标尺：纯 Lv.1 常规队（UC 卡、0 命座、低阶技能），4 上场 + 4 替补。
+ * 对应新手发卡直接拼出来的队。只给 sim-blueprint 用，不进 battle-golden。
+ */
+export const LV1_DECK = inputs(
+  [
+    face("l1-tank", "tank", "UC", 1, 0, ["warden_bash_low", "warden_hold_low", "warden_spike_low"]),
+    face("l1-war", "warrior", "UC", 1, 0, ["ranger_zero_low", "ranger_volley_low", "ranger_swift_low"]),
+    face("l1-mage", "mage", "UC", 1, 0, ["warlock_frost_low", "warlock_flame", "warlock_spark"]),
+    face("l1-sup", "support", "UC", 1, 0, ["healer_heal_low", "healer_cleanse_low", "healer_plus_low"]),
+  ],
+  700,
+)
+export const LV1_BENCH = inputs(
+  [
+    face("l1-b-war", "warrior", "C", 1, 0, ["berserker_zero_low", "berserker_cleave_low", "ranger_swift_low"]),
+    face("l1-b-mage", "mage", "C", 1, 0, ["warlock_frost_low", "warlock_lowhp_low", "binder_focus_low"]),
+    face("l1-b-tank", "tank", "C", 1, 0, ["bulwark_taunt_low", "bulwark_quake_low", "warden_spike_low"]),
+    face("l1-b-sup", "support", "C", 1, 0, ["healer_heal_low", "healer_cleanse_low", "bard_anthem_low"]),
+  ],
+  800,
+)
 
 export interface RosterCardSpec {
   id?: string

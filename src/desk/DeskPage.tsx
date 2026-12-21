@@ -2113,7 +2113,7 @@ export function DeskPage() {
               )}
               {progress.tutorialDone && (
                 <a className="desk-button desk-button--link" href={FLAT_ROUTES.home}>
-                  普通模式
+                  扁平模式
                 </a>
               )}
             </>

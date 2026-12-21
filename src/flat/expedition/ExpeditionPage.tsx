@@ -53,6 +53,7 @@ export function ExpeditionPage() {
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [abandonTarget, setAbandonTarget] = useState<string | null>(null)
+  const [settleTarget, setSettleTarget] = useState<string | null>(null)
   const [ambient, setAmbient] = useState<{ primary: string; secondary: string; phase: "idle" | "exiting" } | null>(null)
   const [bgHost] = useState<Element | null>(() =>
     typeof document !== "undefined" ? document.querySelector(".flat-app--arcade") : null,
@@ -239,9 +240,17 @@ export function ExpeditionPage() {
 
   const settle = () => {
     const mapName = screen.name === "run" ? mapDisplayName(screen.view.mapId, screen.view.map.name) : current ? mapDisplayName(current.mapId, current.map.name) : t("exp.lobby.title")
+    setActionError(null)
+    setSettleTarget(mapName)
+  }
+
+  const confirmSettle = () => {
+    const mapName = settleTarget ?? t("exp.lobby.title")
     const pool = screen.name === "run" ? screen.view.pool : current?.pool ?? []
     void runAction(async () => {
-      await finish(await settleExpedition(user.id), mapName, pool)
+      const result = await settleExpedition(user.id)
+      setSettleTarget(null)
+      await finish(result, mapName, pool)
     })
   }
 
@@ -282,6 +291,22 @@ export function ExpeditionPage() {
         </button>
         <button type="button" className="bk-btn bk-btn--ghost xp-danger" disabled={busy} onClick={confirmAbandon}>
           {busy ? t("page.abandoning") : t("page.confirmAbandon")}
+        </button>
+      </div>
+    </FlatDialog>
+  )
+
+  const settleDialog = settleTarget !== null && (
+    <FlatDialog title="确认到此结算？" onClose={() => { if (!busy) setSettleTarget(null) }}>
+      <p>提前结算会立刻结束「{settleTarget}」本次远征，可带走已获奖励，但会错过关底首通卡包与通关经验。</p>
+      <p className="bk-note">如果你刚在战斗中落败，也可以返回战斗画面选择「免费重试本战（不丢进度）」。</p>
+      {actionError && <p className="bk-error" role="alert">{actionError}</p>}
+      <div className="xp-dialog-actions">
+        <button type="button" className="bk-btn" disabled={busy} onClick={() => setSettleTarget(null)}>
+          {t("page.thinkAgain")}
+        </button>
+        <button type="button" className="bk-btn bk-btn--main" disabled={busy} onClick={confirmSettle}>
+          {busy ? "结算中…" : "确认结算"}
         </button>
       </div>
     </FlatDialog>
@@ -342,7 +367,8 @@ export function ExpeditionPage() {
         onAbandon={() => requestAbandon(mapDisplayName(screen.view.mapId, screen.view.map.name))}
       />
       {abandonDialog}
-      {actionError && abandonTarget === null && (
+      {settleDialog}
+      {actionError && abandonTarget === null && settleTarget === null && (
         <FlatDialog title={t("page.opFailed")} onClose={() => setActionError(null)}>
           <p className="bk-error" role="alert">{actionError}</p>
           <div className="xp-dialog-actions">
@@ -409,5 +435,6 @@ export function ExpeditionPage() {
       onAmbientChange={handleLobbyAmbient}
     />
     {abandonDialog}
+    {settleDialog}
   </>
 }

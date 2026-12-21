@@ -424,6 +424,92 @@
 .xd-prep__note b {
   color: var(--hud-ink);
 }
+/* 队伍体检：细线提示，不加外框，只用左侧细线区分状态 */
+.xd-check {
+  --xd-check: var(--hud-gold);
+  margin: 0;
+}
+.xd-check__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.xd-check__line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0 3px 9px;
+  border-left: 2px solid var(--xd-check);
+}
+.xd-check__tip {
+  min-width: 0;
+}
+.xd-check__msg,
+.xd-check__ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.xd-check__msg {
+  color: var(--hud-ink);
+}
+.xd-check__msg > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--xd-check);
+}
+.xd-check__ok {
+  padding-left: 11px;
+  border-left: 2px solid var(--hud-good);
+  color: var(--hud-good);
+}
+.xd-check__ok > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.xd-check__fix {
+  flex: none;
+  padding: 1px 8px;
+  border: 1px solid color-mix(in srgb, var(--xd-check) 50%, var(--hud-line));
+  border-radius: 6px;
+  background: transparent;
+  color: var(--hud-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.xd-check__fix:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--xd-check) 16%, transparent);
+}
+.xd-check__fix:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.xd-check__fix:focus-visible,
+.xd-check__msg:focus-visible,
+.xd-check__nofix:focus-visible {
+  outline: 2px solid var(--hud-pink-text);
+  outline-offset: 2px;
+}
+.xd-check__nofix {
+  flex: none;
+  color: var(--hud-dim);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: help;
+}
 .xd-prep__foot {
   flex: none;
   display: grid;

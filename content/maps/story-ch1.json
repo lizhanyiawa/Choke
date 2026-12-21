@@ -3,10 +3,10 @@
   "order": 1,
   "after": "story-prologue",
   "name": "第 1 章 · Jump 农场与 1-2 跳跳乐",
-  "summary": "告别 2★ 萌新期！穿过农图冲刺与基本功试炼，在关底击败巨像节拍器。含简单/普通/困难三条常驻路线与 Boss 前双分支。",
+  "summary": "告别 2★ 萌新期！五幕金字塔路线：快战热手 → 精英对决 → 营地整备 → 中盘硬仗 → 决战前夜，最后在 5 个终点里选一档巨像节拍器。越往右血量与奖励越高，单趟约 12 个节点、5 场战斗。",
   "deckSize": 8,
   "maxSlots": 4,
-  "start": "c1",
+  "start": "a1-1",
   "rewards": "story-ch1-clear",
   "difficulty": {
     "thresholds": [
@@ -66,7 +66,7 @@
     }
   ],
   "nodes": {
-    "c1": {
+    "a1-1": {
       "type": "story",
       "story": "ch1-intro",
       "title": "Jump 农场入口",
@@ -76,500 +76,554 @@
         0
       ],
       "next": [
-        "c2"
+        "a1-2"
       ]
     },
-    "c2": {
+    "a1-2": {
       "type": "battle",
       "encounter": "jump-1-2-hopper",
       "rewards": "story-ch1-battle",
       "title": "热身 1-2 跳跳怪",
-      "hint": "先热手，熟悉 4 人主力 + 4 人替补节奏",
+      "hint": "快战热手：先破盾再收尾，熟悉 4 人主力 + 4 人替补",
       "pos": [
         1,
         0
       ],
       "next": [
-        "c3"
+        "a1-3"
       ]
     },
-    "c3": {
-      "type": "branch",
-      "prompt": "选择路线：上路简单护手线，中路普通推进线，下路 Epic 80 困难试炼线。",
+    "a1-3": {
+      "type": "story",
+      "story": "ch1-lesson-route",
+      "title": "农场主的分岔口",
+      "hint": "接下来路线会分叉，血量和威胁都要看",
       "pos": [
         2,
         0
       ],
       "next": [
-        "c4e",
-        "c4n",
-        "c4h"
+        "a1-4"
       ]
     },
-    "c4e": {
+    "a1-4": {
       "type": "event",
       "event": "ch1-farm-owner",
       "title": "农场主的西瓜",
-      "hint": "简单线：减威胁稳步热身",
-      "pos": [
-        3,
-        -2
-      ],
-      "next": [
-        "c5e"
-      ]
-    },
-    "c5e": {
-      "type": "battle",
-      "encounter": "sliderend-mite",
-      "rewards": "story-ch1-battle",
-      "title": "滑条尾判小虫",
-      "pos": [
-        4,
-        -2
-      ],
-      "next": [
-        "c6e"
-      ]
-    },
-    "c6e": {
-      "type": "battle",
-      "encounter": "metronome-spark",
-      "rewards": "story-ch1-battle",
-      "title": "热身田埂 · 火花节拍器",
-      "pos": [
-        5,
-        -2
-      ],
-      "next": [
-        "c7e"
-      ]
-    },
-    "c7e": {
-      "type": "battle",
-      "encounter": "chill-wisps",
-      "rewards": "story-ch1-battle",
-      "title": "手冷初试 · 谱面鬼火",
-      "pos": [
-        6,
-        -2
-      ],
-      "next": [
-        "c8e"
-      ]
-    },
-    "c8e": {
-      "type": "battle",
-      "encounter": "empty-beat-puppet",
-      "rewards": "story-ch1-battle",
-      "title": "空拍稻草傀儡",
-      "pos": [
-        7,
-        -2
-      ],
-      "next": [
-        "c9e"
-      ]
-    },
-    "c9e": {
-      "type": "battle",
-      "encounter": "jump-1-2-hopper",
-      "rewards": "story-ch1-battle",
-      "title": "农场小跳巡逻",
-      "pos": [
-        8,
-        -2
-      ],
-      "next": [
-        "c10e"
-      ]
-    },
-    "c10e": {
-      "type": "battle",
-      "encounter": "wind-chime",
-      "rewards": "story-ch1-battle",
-      "title": "偏拍风铃噪点",
-      "pos": [
-        9,
-        -2
-      ],
-      "next": [
-        "c11e"
-      ]
-    },
-    "c11e": {
-      "type": "battle",
-      "encounter": "ghost",
-      "rewards": "story-ch1-battle",
-      "title": "田埂游荡幽灵",
-      "pos": [
-        10,
-        -2
-      ],
-      "next": [
-        "c12e"
-      ]
-    },
-    "c12e": {
-      "type": "battle",
-      "encounter": "metronome-spark",
-      "rewards": "story-ch1-battle",
-      "title": "节拍收尾热身",
-      "pos": [
-        11,
-        -2
-      ],
-      "next": [
-        "c13e"
-      ]
-    },
-    "c13e": {
-      "type": "battle",
-      "encounter": "chill-wisps",
-      "rewards": "story-ch1-battle",
-      "title": "农图尽头鬼火",
-      "pos": [
-        12,
-        -2
-      ],
-      "next": [
-        "c14e"
-      ]
-    },
-    "c14e": {
-      "type": "treasure",
-      "rewards": "story-ch1-chest",
-      "title": "农场稳健补给箱",
-      "pos": [
-        13,
-        -2
-      ],
-      "next": [
-        "c15n"
-      ]
-    },
-    "c4n": {
-      "type": "battle",
-      "encounter": "sliderend-mite",
-      "rewards": "story-ch1-battle",
-      "title": "漏滑条末小虫",
+      "hint": "第一次取舍：降威胁拿经验，还是拿金币抬威胁",
       "pos": [
         3,
         0
       ],
       "next": [
-        "c5n"
+        "a2l1-1",
+        "a2l2-1"
       ]
     },
-    "c5n": {
-      "type": "event",
-      "event": "osu-sweaty-hands",
-      "title": "手汗打滑",
-      "pos": [
-        4,
-        0
-      ],
-      "next": [
-        "c6n"
-      ]
-    },
-    "c6n": {
-      "type": "battle",
-      "encounter": "metronome-spark",
-      "rewards": "story-ch1-battle",
-      "title": "火花节拍器",
-      "pos": [
-        5,
-        0
-      ],
-      "next": [
-        "c7n"
-      ]
-    },
-    "c7n": {
-      "type": "battle",
-      "encounter": "ghost",
-      "rewards": "story-ch1-battle",
-      "title": "谱面幽灵",
-      "pos": [
-        6,
-        0
-      ],
-      "next": [
-        "c8n"
-      ]
-    },
-    "c8n": {
-      "type": "story",
-      "story": "ch1-lesson-break",
-      "title": "阿圈战术板 · 破盾复习",
-      "pos": [
-        7,
-        0
-      ],
-      "next": [
-        "c9n"
-      ]
-    },
-    "c9n": {
-      "type": "battle",
-      "encounter": "wind-chime",
-      "rewards": "story-ch1-battle",
-      "title": "走调风铃",
-      "pos": [
-        8,
-        0
-      ],
-      "next": [
-        "c10n"
-      ]
-    },
-    "c10n": {
+    "a2l1-1": {
       "type": "battle",
       "encounter": "ch1-vanguard",
       "rewards": "story-ch1-elite",
-      "title": "精英 · 断音先锋先遣",
+      "title": "稳健线 · 断音先锋",
+      "hint": "稳健：191,000 HP，单个重装甲；后接补给箱",
+      "lane": {
+        "stars": 2,
+        "risk": "standard"
+      },
+      "pos": [
+        4,
+        -0.7
+      ],
+      "next": [
+        "a2l1-2"
+      ]
+    },
+    "a2l1-2": {
+      "type": "treasure",
+      "rewards": "story-ch1-chest",
+      "title": "稳健补给箱",
+      "hint": "稳健线的补给，量不大但不吃亏",
+      "pos": [
+        5,
+        -0.7
+      ],
+      "next": [
+        "a3l1-1",
+        "a3l2-1"
+      ]
+    },
+    "a2l2-1": {
+      "type": "battle",
+      "encounter": "vanguard-scout-ii",
+      "rewards": "story-ch1-elite-2",
+      "title": "激进线 · 断音精锐",
+      "hint": "激进：225,000 HP，攻击更高；威胁 +1，奖励更厚",
+      "lane": {
+        "stars": 3,
+        "risk": "hard"
+      },
       "threat": 1,
       "pos": [
-        9,
+        4,
+        0.7
+      ],
+      "next": [
+        "a2l2-2"
+      ]
+    },
+    "a2l2-2": {
+      "type": "treasure",
+      "rewards": "story-ch1-chest-2",
+      "title": "激进补给箱",
+      "hint": "激进线的补给，碎片和金币更多",
+      "pos": [
+        5,
+        0.7
+      ],
+      "next": [
+        "a3l2-1",
+        "a3l3-1"
+      ]
+    },
+    "a3l1-1": {
+      "type": "branch",
+      "prompt": "老K：队伍受了点伤。去擦手回血，还是赌一把语音心态拿奖励？回血的话这一格不再拿额外奖励。",
+      "title": "营地分岔",
+      "hint": "二选一：回血稳进，或不回血拿奖励",
+      "lane": {
+        "stars": 1,
+        "risk": "easy"
+      },
+      "pos": [
+        6,
+        -1.4
+      ],
+      "next": [
+        "a3l1-2",
+        "a3l1-3"
+      ]
+    },
+    "a3l1-2": {
+      "type": "rest",
+      "title": "农舍歇脚 · 擦手汗",
+      "hint": "稳健：队伍血量回满，不拿额外奖励",
+      "pos": [
+        7,
+        -1.75
+      ],
+      "next": [
+        "a4l1-1",
+        "a4l2-1"
+      ]
+    },
+    "a3l1-3": {
+      "type": "event",
+      "event": "osu-toxic-cheer",
+      "title": "语音里群友突然毒奶",
+      "hint": "冒险：不回血，可能扣血换金币",
+      "pos": [
+        7,
+        -1.05
+      ],
+      "next": [
+        "a4l1-1",
+        "a4l2-1"
+      ]
+    },
+    "a3l2-1": {
+      "type": "event",
+      "event": "osu-sv-gimmick",
+      "title": "突然的 0.5× 绿线变速",
+      "hint": "特色谱面：读不读得住，决定拿经验还是稳收",
+      "lane": {
+        "stars": 2,
+        "risk": "standard"
+      },
+      "pos": [
+        6,
         0
       ],
       "next": [
-        "c11n"
+        "a3l2-2"
       ]
     },
-    "c11n": {
+    "a3l2-2": {
+      "type": "story",
+      "story": "ch1-mid",
+      "title": "农场主的情报",
+      "hint": "听听田埂尽头那台巨像的脾气",
+      "pos": [
+        7,
+        0
+      ],
+      "next": [
+        "a4l2-1",
+        "a4l3-1"
+      ]
+    },
+    "a3l3-1": {
+      "type": "treasure",
+      "rewards": "story-ch1-chest-3",
+      "title": "田埂宝箱",
+      "hint": "宝箱在进入格子时就已掷好，结算时一起发",
+      "lane": {
+        "stars": 3,
+        "risk": "hard"
+      },
+      "pos": [
+        6,
+        1.4
+      ],
+      "next": [
+        "a3l3-2"
+      ]
+    },
+    "a3l3-2": {
       "type": "event",
       "event": "osu-727-wysi",
       "title": "727 · WYSI",
+      "hint": "抉择：抬威胁拿金币，或稳稳走过去降威胁",
+      "pos": [
+        7,
+        1.4
+      ],
+      "next": [
+        "a4l3-1",
+        "a4l4-1"
+      ]
+    },
+    "a4l1-1": {
+      "type": "battle",
+      "encounter": "ch1-jump-overlord",
+      "rewards": "story-ch1-mid-1",
+      "title": "大跳先遣",
+      "hint": "精英：235,000 HP，屏障 + 光环支援",
+      "lane": {
+        "stars": 1,
+        "risk": "easy"
+      },
+      "pos": [
+        8,
+        -2.1
+      ],
+      "next": [
+        "a4l1-2",
+        "a4l1-3"
+      ]
+    },
+    "a4l1-2": {
+      "type": "rest",
+      "title": "决战前夜 · 回血整备",
+      "hint": "稳健：队伍血量回满，不拿额外奖励",
+      "pos": [
+        9,
+        -2.4
+      ],
+      "next": [
+        "a5l1-1",
+        "a5l2-1"
+      ]
+    },
+    "a4l1-3": {
+      "type": "event",
+      "event": "ch1-eve-push",
+      "title": "决战前夜 · 最后三个圈",
+      "hint": "冒险：不回血，加压拿增幅与奖励",
+      "pos": [
+        9,
+        -1.8
+      ],
+      "next": [
+        "a5l1-1",
+        "a5l2-1"
+      ]
+    },
+    "a4l2-1": {
+      "type": "battle",
+      "encounter": "ch1-drum-major",
+      "rewards": "story-ch1-mid-2",
+      "title": "机制考官 · 碎岩鼓长",
+      "hint": "机制考：250,000 HP，抬高单段爆发才打得穿硬壳",
+      "lane": {
+        "stars": 2,
+        "risk": "standard"
+      },
+      "pos": [
+        8,
+        -0.7
+      ],
+      "next": [
+        "a4l2-2",
+        "a4l2-3"
+      ]
+    },
+    "a4l2-2": {
+      "type": "rest",
+      "title": "决战前夜 · 回血整备",
+      "hint": "稳健：队伍血量回满，不拿额外奖励",
+      "pos": [
+        9,
+        -1
+      ],
+      "next": [
+        "a5l2-1",
+        "a5l3-1"
+      ]
+    },
+    "a4l2-3": {
+      "type": "event",
+      "event": "ch1-eve-push",
+      "title": "决战前夜 · 最后三个圈",
+      "hint": "冒险：不回血，加压拿增幅与奖励",
+      "pos": [
+        9,
+        -0.4
+      ],
+      "next": [
+        "a5l2-1",
+        "a5l3-1"
+      ]
+    },
+    "a4l3-1": {
+      "type": "battle",
+      "encounter": "ch1-wind-conductor",
+      "rewards": "story-ch1-mid-3",
+      "title": "走调风铃 · 指挥",
+      "hint": "精英：262,000 HP，多段连击更密；威胁 +1",
+      "lane": {
+        "stars": 3,
+        "risk": "hard"
+      },
+      "threat": 1,
+      "pos": [
+        8,
+        0.7
+      ],
+      "next": [
+        "a4l3-2",
+        "a4l3-3"
+      ]
+    },
+    "a4l3-2": {
+      "type": "rest",
+      "title": "决战前夜 · 回血整备",
+      "hint": "稳健：队伍血量回满，不拿额外奖励",
+      "pos": [
+        9,
+        0.4
+      ],
+      "next": [
+        "a5l3-1",
+        "a5l4-1"
+      ]
+    },
+    "a4l3-3": {
+      "type": "event",
+      "event": "ch1-eve-push",
+      "title": "决战前夜 · 最后三个圈",
+      "hint": "冒险：不回血，加压拿增幅与奖励",
+      "pos": [
+        9,
+        1
+      ],
+      "next": [
+        "a5l3-1",
+        "a5l4-1"
+      ]
+    },
+    "a4l4-1": {
+      "type": "battle",
+      "encounter": "ch1-rock-warden",
+      "rewards": "story-ch1-mid-4",
+      "title": "碎岩鼓手 · 守关",
+      "hint": "精英：272,000 HP，重击最狠；威胁 +2",
+      "lane": {
+        "stars": 4,
+        "risk": "extreme"
+      },
+      "threat": 2,
+      "pos": [
+        8,
+        2.1
+      ],
+      "next": [
+        "a4l4-2",
+        "a4l4-3"
+      ]
+    },
+    "a4l4-2": {
+      "type": "rest",
+      "title": "决战前夜 · 回血整备",
+      "hint": "稳健：队伍血量回满，不拿额外奖励",
+      "pos": [
+        9,
+        1.8
+      ],
+      "next": [
+        "a5l4-1",
+        "a5l5-1"
+      ]
+    },
+    "a4l4-3": {
+      "type": "event",
+      "event": "ch1-eve-push",
+      "title": "决战前夜 · 最后三个圈",
+      "hint": "冒险：不回血，加压拿增幅与奖励",
+      "pos": [
+        9,
+        2.4
+      ],
+      "next": [
+        "a5l4-1",
+        "a5l5-1"
+      ]
+    },
+    "a5l1-1": {
+      "type": "story",
+      "story": "ch1-boss-pre",
+      "title": "巨像现身",
+      "hint": "Boss 前先看一遍机制，再决定留不留 AP",
+      "lane": {
+        "stars": 1,
+        "risk": "easy"
+      },
+      "pos": [
+        10,
+        -2.8
+      ],
+      "next": [
+        "a5l1-2"
+      ]
+    },
+    "a5l1-2": {
+      "type": "boss",
+      "encounter": "colossus-metronome",
+      "rewards": "story-ch1-boss",
+      "title": "关底 · 巨像节拍器",
+      "hint": "标准关底：280,000 HP，三拍循环；轻松通关线",
+      "pos": [
+        11,
+        -2.8
+      ],
+      "next": []
+    },
+    "a5l2-1": {
+      "type": "story",
+      "story": "ch1-boss-pre",
+      "title": "巨像现身",
+      "hint": "Boss 前先看一遍机制，再决定留不留 AP",
+      "lane": {
+        "stars": 2,
+        "risk": "standard"
+      },
+      "threat": 1,
+      "pos": [
+        10,
+        -1.4
+      ],
+      "next": [
+        "a5l2-2"
+      ]
+    },
+    "a5l2-2": {
+      "type": "boss",
+      "encounter": "colossus-metronome-ii",
+      "rewards": "story-ch1-boss-2",
+      "title": "关底 · 巨像节拍器 · 二重奏",
+      "hint": "420,000 HP，双拍加速；奖励更厚",
+      "pos": [
+        11,
+        -1.4
+      ],
+      "next": []
+    },
+    "a5l3-1": {
+      "type": "story",
+      "story": "ch1-boss-pre",
+      "title": "巨像现身",
+      "hint": "Boss 前先看一遍机制，再决定留不留 AP",
+      "lane": {
+        "stars": 3,
+        "risk": "hard"
+      },
+      "threat": 1,
       "pos": [
         10,
         0
       ],
       "next": [
-        "c12n"
+        "a5l3-2"
       ]
     },
-    "c12n": {
-      "type": "event",
-      "event": "osu-last-three-circles",
-      "title": "最后三圈的手抖诅咒",
+    "a5l3-2": {
+      "type": "boss",
+      "encounter": "colossus-metronome-iii",
+      "rewards": "story-ch1-boss-3",
+      "title": "关底 · 巨像节拍器 · 三重奏",
+      "hint": "620,000 HP，硬壳加厚；威胁 +1",
       "pos": [
         11,
-        0
-      ],
-      "next": [
-        "c13n"
-      ]
-    },
-    "c13n": {
-      "type": "branch",
-      "prompt": "Boss 前分岔：左路稳健调谱减威胁，右路硬吃碎岩鼓手抢额外宝箱。",
-      "pos": [
-        12,
-        0
-      ],
-      "next": [
-        "c14nl",
-        "c14nr"
-      ]
-    },
-    "c14nl": {
-      "type": "event",
-      "event": "osu-toxic-cheer",
-      "title": "左路 · 语音毒奶调心态",
-      "pos": [
-        13,
-        -0.8
-      ],
-      "next": [
-        "c15n"
-      ]
-    },
-    "c14nr": {
-      "type": "battle",
-      "encounter": "rock-drummer",
-      "rewards": "story-ch1-battle",
-      "title": "右路 · 碎岩鼓手强攻",
-      "threat": 1,
-      "pos": [
-        13,
-        0.8
-      ],
-      "next": [
-        "c14nr-box"
-      ]
-    },
-    "c14nr-box": {
-      "type": "treasure",
-      "rewards": "story-ch1-chest",
-      "title": "右路 · 鼓手藏宝箱",
-      "pos": [
-        14,
-        0.8
-      ],
-      "next": [
-        "c15n"
-      ]
-    },
-    "c15n": {
-      "type": "story",
-      "story": "ch1-boss-pre",
-      "title": "巨像现身",
-      "pos": [
-        15,
-        0
-      ],
-      "next": [
-        "c16n"
-      ]
-    },
-    "c16n": {
-      "type": "boss",
-      "encounter": "colossus-metronome",
-      "rewards": "story-ch1-boss",
-      "title": "关底 Boss · 巨像节拍器",
-      "pos": [
-        16,
         0
       ],
       "next": []
     },
-    "c4h": {
-      "type": "battle",
-      "encounter": "ghost",
-      "rewards": "story-ch1-battle",
-      "title": "困难 · 幽灵前哨",
+    "a5l4-1": {
+      "type": "story",
+      "story": "ch1-boss-pre",
+      "title": "巨像现身",
+      "hint": "Boss 前先看一遍机制，再决定留不留 AP",
+      "lane": {
+        "stars": 4,
+        "risk": "extreme"
+      },
+      "threat": 2,
       "pos": [
-        3,
-        2.5
+        10,
+        1.4
       ],
       "next": [
-        "c5h"
+        "a5l4-2"
       ]
     },
-    "c5h": {
-      "type": "battle",
-      "encounter": "wind-chime",
-      "rewards": "story-ch1-battle",
-      "title": "困难 · 高频风铃",
-      "pos": [
-        4,
-        2.5
-      ],
-      "next": [
-        "c6h"
-      ]
-    },
-    "c6h": {
-      "type": "battle",
-      "encounter": "rock-drummer",
-      "rewards": "story-ch1-battle",
-      "title": "困难 · 重拍碎岩",
-      "pos": [
-        5,
-        2.5
-      ],
-      "next": [
-        "c7h"
-      ]
-    },
-    "c7h": {
-      "type": "battle",
-      "encounter": "ch1-vanguard",
-      "rewards": "story-ch1-elite",
-      "title": "困难 · 断音先锋拦截",
-      "pos": [
-        6,
-        2.5
-      ],
-      "next": [
-        "c8h"
-      ]
-    },
-    "c8h": {
-      "type": "event",
-      "event": "ch1-pool-ban",
-      "title": "图池 BP 博弈",
-      "pos": [
-        7,
-        2.5
-      ],
-      "next": [
-        "c9h"
-      ]
-    },
-    "c9h": {
-      "type": "battle",
-      "encounter": "rock-drummer",
-      "rewards": "story-ch1-battle",
-      "title": "困难 · 双倍重拍鼓点",
-      "pos": [
-        8,
-        2.5
-      ],
-      "next": [
-        "c10h"
-      ]
-    },
-    "c10h": {
-      "type": "battle",
-      "encounter": "ch1-vanguard",
-      "rewards": "story-ch1-elite",
-      "title": "困难 · 精锐卫队前锋",
-      "pos": [
-        9,
-        2.5
-      ],
-      "next": [
-        "c11h"
-      ]
-    },
-    "c11h": {
-      "type": "battle",
-      "encounter": "ch1-jump-overlord-hard",
-      "rewards": "story-ch1-hard-chest",
-      "title": "困难精英 · 全屏大跳领主",
+    "a5l4-2": {
+      "type": "boss",
+      "encounter": "colossus-metronome-iv",
+      "rewards": "story-ch1-boss-4",
+      "title": "关底 · 巨像节拍器 · 四重奏",
+      "hint": "900,000 HP，高防压轴；威胁 +2，必带 L 碎片",
       "pos": [
         11,
-        2.5
+        1.4
       ],
-      "next": [
-        "c12h"
-      ]
+      "next": []
     },
-    "c12h": {
-      "type": "treasure",
-      "rewards": "story-ch1-hard-chest",
-      "title": "困难补给 · 极限农图宝箱",
-      "pos": [
-        13,
-        2.5
-      ],
-      "next": [
-        "c13h"
-      ]
-    },
-    "c13h": {
+    "a5l5-1": {
       "type": "story",
       "story": "ch1-hard-pre",
       "title": "超频节拍器启动",
+      "hint": "Boss 前先看一遍机制，再决定留不留 AP",
+      "lane": {
+        "stars": 5,
+        "risk": "extreme"
+      },
+      "threat": 2,
       "pos": [
-        15,
-        2.5
+        10,
+        2.8
       ],
       "next": [
-        "c14h"
+        "a5l5-2"
       ]
     },
-    "c14h": {
+    "a5l5-2": {
       "type": "boss",
       "encounter": "colossus-metronome-hard",
       "rewards": "story-ch1-hard-boss",
-      "title": "困难关底 · 巨像节拍器 极限",
+      "title": "困难关底 · 巨像节拍器 · 极限",
+      "hint": "1,280,000 HP，超频节拍；奖励最丰厚",
       "pos": [
-        16,
-        2.5
+        11,
+        2.8
       ],
       "next": []
     }

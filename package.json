@@ -33,6 +33,8 @@
     "test:expedition": "pnpm --filter @choke/api exec tsx scripts/test-expedition.ts",
     "test:lineup": "pnpm --filter @choke/api exec tsx scripts/test-lineup.ts",
     "test:auto-lineup": "pnpm --filter @choke/api exec tsx scripts/test-auto-lineup.ts",
+    "test:map-blueprint": "pnpm --filter @choke/api exec tsx scripts/test-map-blueprint.ts",
+    "sim:map-blueprint": "pnpm --filter @choke/api exec tsx scripts/sim-map-blueprint.ts",
     "test:unlocks": "pnpm --filter @choke/api exec tsx scripts/test-unlocks.ts",
     "test:feature-locks": "pnpm --filter @choke/api exec tsx scripts/test-feature-locks.ts",
     "test:account-binding": "pnpm --filter @choke/api exec tsx scripts/test-account-binding.ts",

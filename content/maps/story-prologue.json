@@ -2,7 +2,7 @@
   "kind": "main",
   "order": 0,
   "name": "序章 · 鼠标萌新与神秘 MP 房",
-  "summary": "刚装好 osu! 就被拉进 1 号 MP 房暴打？组起你的 8 人初始投影小队（4 人上场、4 人替补），在阿圈的战术板前学会 AP、技能、弱点和防御，再回头把那只 5★ 折返滑条怨灵打穿。",
+  "summary": "刚装好 osu! 就被拉进 1 号 MP 房暴打？组起你的 8 人初始投影小队（4 人上场、4 人替补），在阿圈的战术板前学会 AP、技能、弱点和防御，再挑一条路线打穿折返滑条怨灵：1★ 轻松档稳稳通关，2★ 标准档正面对决，3★ 强化档高风险高奖励。",
   "deckSize": 8,
   "maxSlots": 4,
   "start": "p1",
@@ -34,141 +34,199 @@
       "next": ["p4"]
     },
     "p4": {
-      "type": "event",
-      "event": "osu-sweaty-hands",
-      "title": "手汗打滑",
-      "hint": "事件会给出取舍；效果直接写在选项下面",
-      "pos": [3, 0],
-      "next": ["p5"]
-    },
-    "p5": {
       "type": "battle",
       "encounter": "slider-slime",
       "rewards": "prologue-battle-1",
       "title": "折返滑条软泥",
-      "hint": "它怕火和光；用对口属性削它的护盾",
-      "pos": [4, 0],
-      "next": ["p6"]
+      "hint": "它怕火和光；先破盾，再用 Combo 收尾",
+      "pos": [3, 0],
+      "next": ["p5"]
     },
-    "p6": {
+    "p5": {
       "type": "story",
       "story": "prologue-lesson-break",
       "title": "阿圈的战术板 · 弱点与破盾",
       "hint": "记住：先看弱点，再决定谁出手",
+      "pos": [4, 0],
+      "next": ["p6"]
+    },
+    "p6": {
+      "type": "event",
+      "event": "prologue-delivery",
+      "title": "小鱼的外卖到了",
+      "hint": "小事件也有取舍；效果直接写在选项下面",
       "pos": [5, 0],
       "next": ["p7"]
     },
     "p7": {
       "type": "battle",
-      "encounter": "practice-dummy-knight",
-      "rewards": "prologue-battle-1",
-      "title": "练习假人 · 1 号位",
-      "hint": "这回合试试先点防御，看看减伤和 AP 的取舍",
+      "encounter": "offbeat-bat",
+      "rewards": "prologue-battle-2",
+      "title": "精英 · 抢拍夜蝠",
+      "hint": "精英战：先看敌方意图，再决定打还是防",
       "pos": [6, 0],
       "next": ["p8"]
     },
     "p8": {
-      "type": "rest",
-      "title": "网吧休息区 · 擦手汗",
-      "hint": "休息点会把队伍血量回满；血量是跨战斗保留的",
-      "pos": [7, 0],
-      "next": ["p8s"]
-    },
-    "p8s": {
-      "type": "event",
-      "event": "prologue-keyboard",
-      "title": "键盘轴开始连击",
-      "hint": "小事件也有取舍；效果看选项下面的标签",
-      "pos": [8, 0],
-      "next": ["p9"]
-    },
-    "p9": {
-      "type": "event",
-      "event": "osu-toxic-cheer",
-      "title": "语音里群友突然毒奶",
-      "hint": "顶住毒奶可以拿赏金，也可以求稳",
-      "pos": [9, 0],
-      "next": ["p10"]
-    },
-    "p10": {
-      "type": "battle",
-      "encounter": "offbeat-bat",
-      "rewards": "prologue-battle-2",
-      "title": "偏拍夜蝠",
-      "hint": "先看敌方意图，再决定打还是防",
-      "pos": [10, 0],
-      "next": ["p10s"]
-    },
-    "p10s": {
       "type": "story",
       "story": "prologue-lesson-swap",
       "title": "阿圈的战术板 · 替补与换人",
-      "hint": "这一页讲替补；之后老K 会让你选隐藏房间",
-      "pos": [11, 0],
-      "next": ["p11"]
+      "hint": "这一页讲替补；之后老K 会让你选营地",
+      "pos": [7, 0],
+      "next": ["p9"]
     },
-    "p11": {
+    "p9": {
       "type": "branch",
-      "prompt": "老K：敢不敢走隐藏房间？左边多打一场，右边稳一点。",
-      "pos": [12, 0],
-      "next": ["p12a", "p12b"]
+      "prompt": "老K：队伍受了点伤。回血稳一点，还是赌一把加练？选哪边也决定你能走哪几条路。",
+      "title": "营地分岔",
+      "pos": [8, 0],
+      "next": ["p10a", "p10b"]
     },
-    "p12a": {
-      "type": "battle",
-      "encounter": "metronome-spark",
-      "rewards": "prologue-battle-2",
-      "title": "隐藏房间 · 节拍火花",
-      "hint": "危险路线：敌人更硬，但多一份补给",
-      "threat": 1,
-      "pos": [13, -1],
-      "next": ["p13"]
+    "p10a": {
+      "type": "rest",
+      "title": "网吧休息区 · 擦手汗",
+      "hint": "稳健：队伍血量回满；可走 1★ 轻松线或 2★ 标准线",
+      "pos": [9, -0.5],
+      "next": ["pl1", "pm1"]
     },
-    "p12b": {
+    "p10b": {
       "type": "event",
-      "event": "prologue-delivery",
-      "title": "小鱼的外卖到了",
-      "hint": "稳妥路线：不打架，喘口气",
-      "pos": [13, 1],
-      "next": ["p13"]
+      "event": "prologue-warmup",
+      "title": "临战加练",
+      "hint": "冒险：不回血，换经验与碎片；可走 2★ 标准线或 3★ 强化线",
+      "pos": [9, 0.5],
+      "next": ["pm1", "pr1"]
     },
-    "p13": {
+    "pl1": {
+      "type": "battle",
+      "encounter": "tempo-sprite",
+      "rewards": "prologue-battle-1",
+      "title": "1★ 轻松线 · 轻拍小精灵",
+      "hint": "轻战：护盾 2 格怕火，适合刚上手的 Lv.1 队",
+      "lane": { "stars": 1, "risk": "easy", "bonusPct": 0 },
+      "pos": [10, -1],
+      "next": ["pl2"]
+    },
+    "pl2": {
       "type": "treasure",
-      "rewards": "prologue-chest",
+      "rewards": "prologue-supply-1",
       "title": "快递箱 · 新手补给",
       "hint": "宝箱在进入格子时就已掷好，结算时一起发",
-      "pos": [14, 0],
-      "next": ["p14"]
+      "pos": [11, -1],
+      "next": ["pl3"]
     },
-    "p14": {
+    "pl3": {
       "type": "story",
       "story": "prologue-boss-pre",
       "title": "房主回来了",
       "hint": "BOSS 前会讲一遍防御和留 AP",
-      "pos": [15, 0],
-      "next": ["p14e"]
+      "pos": [12, -1],
+      "next": ["pl4"]
     },
-    "p14e": {
-      "type": "rest",
-      "title": "决战前 · 擦手汗、换鼠标垫",
-      "hint": "进 BOSS 前把队伍血量回满；这是最后一次休息",
-      "pos": [16, 0],
-      "next": ["p15"]
-    },
-    "p15": {
+    "pl4": {
       "type": "boss",
-      "encounter": "slider-wraith",
-      "rewards": "prologue-boss",
-      "title": "5★ 折返滑条怨灵",
-      "hint": "BOSS：血厚，先削盾再爆发；撑不住可以同种子重试",
-      "pos": [17, 0],
-      "next": ["p16"]
+      "encounter": "slider-wraith-lite",
+      "rewards": "prologue-boss-1",
+      "title": "1★ 折返滑条怨灵 · 轻奏",
+      "hint": "轻松档关底：66,000 HP，每 3 回合一次折返重压",
+      "lane": { "stars": 1, "risk": "easy", "bonusPct": 0 },
+      "pos": [13, -1],
+      "next": ["pl5"]
     },
-    "p16": {
+    "pl5": {
       "type": "story",
       "story": "prologue-clear",
       "title": "第一次 Full Combo",
       "hint": "通关结算后，新手引导会自动继续",
-      "pos": [18, 0],
+      "pos": [14, -1],
+      "next": []
+    },
+    "pm1": {
+      "type": "battle",
+      "encounter": "pace-examiner",
+      "rewards": "prologue-battle-2",
+      "title": "2★ 标准线 · 拍点考官",
+      "hint": "机制小考：偶数回合露出火属性弱点，注意第 3 回合重判",
+      "lane": { "stars": 2, "risk": "standard", "bonusPct": 53 },
+      "pos": [10, 0],
+      "next": ["pm2"]
+    },
+    "pm2": {
+      "type": "treasure",
+      "rewards": "prologue-supply-2",
+      "title": "快递箱 · 加量补给",
+      "hint": "宝箱在进入格子时就已掷好，结算时一起发",
+      "pos": [11, 0],
+      "next": ["pm3"]
+    },
+    "pm3": {
+      "type": "story",
+      "story": "prologue-boss-pre",
+      "title": "房主回来了",
+      "hint": "BOSS 前会讲一遍防御和留 AP",
+      "pos": [12, 0],
+      "next": ["pm4"]
+    },
+    "pm4": {
+      "type": "boss",
+      "encounter": "slider-wraith",
+      "rewards": "prologue-boss",
+      "title": "2★ 折返滑条怨灵",
+      "hint": "标准档关底：90,000 HP，先削盾再爆发；撑不住可同种子重试",
+      "lane": { "stars": 2, "risk": "standard", "bonusPct": 53 },
+      "pos": [13, 0],
+      "next": ["pm5"]
+    },
+    "pm5": {
+      "type": "story",
+      "story": "prologue-clear",
+      "title": "第一次 Full Combo",
+      "hint": "通关结算后，新手引导会自动继续",
+      "pos": [14, 0],
+      "next": []
+    },
+    "pr1": {
+      "type": "battle",
+      "encounter": "metronome-spark-intro",
+      "rewards": "prologue-battle-3",
+      "title": "3★ 强化线 · 火花节拍器",
+      "hint": "高风险：双拍火星加灼烧，护盾 2 格怕冰",
+      "lane": { "stars": 3, "risk": "hard", "bonusPct": 137 },
+      "pos": [10, 1],
+      "next": ["pr2"]
+    },
+    "pr2": {
+      "type": "treasure",
+      "rewards": "prologue-supply-3",
+      "title": "快递箱 · 豪华补给",
+      "hint": "宝箱在进入格子时就已掷好，结算时一起发",
+      "pos": [11, 1],
+      "next": ["pr3"]
+    },
+    "pr3": {
+      "type": "story",
+      "story": "prologue-boss-pre",
+      "title": "房主回来了",
+      "hint": "BOSS 前会讲一遍防御和留 AP",
+      "pos": [12, 1],
+      "next": ["pr4"]
+    },
+    "pr4": {
+      "type": "boss",
+      "encounter": "slider-wraith-hard",
+      "rewards": "prologue-boss-3",
+      "title": "3★ 折返滑条怨灵 · 强化",
+      "hint": "强化档关底：100,000 HP，护盾 4 格；奖励最丰厚",
+      "lane": { "stars": 3, "risk": "hard", "bonusPct": 137 },
+      "pos": [13, 1],
+      "next": ["pr5"]
+    },
+    "pr5": {
+      "type": "story",
+      "story": "prologue-clear",
+      "title": "第一次 Full Combo",
+      "hint": "通关结算后，新手引导会自动继续",
+      "pos": [14, 1],
       "next": []
     }
   }

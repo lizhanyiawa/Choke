@@ -1,6 +1,6 @@
 import { memo, startTransition, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { createPortal } from "react-dom"
-import { FiChevronLeft, FiChevronRight, FiLock } from "react-icons/fi"
+import { FiAlertTriangle, FiCheck, FiChevronLeft, FiChevronRight, FiLock } from "react-icons/fi"
 import { LuArrowDownWideNarrow, LuArrowUpNarrowWide, LuChevronDown, LuSlidersHorizontal, LuX } from "react-icons/lu"
 
 import { evaluateTeamCheckup } from "@/battle/teamCheckup"
@@ -32,7 +32,13 @@ import {
   totalPoints,
   type ExpeditionAllocation,
 } from "@choke/shared/expedition-points"
-import { autoLineup, type AutoCard } from "@choke/shared/auto-lineup"
+import {
+  autoLineup,
+  lineupGaps,
+  suggestLineupFix,
+  type AutoCard,
+  type LineupFix,
+} from "@choke/shared/auto-lineup"
 import { ELEMENTS, type Element, type Job, type Rarity } from "@choke/shared/types"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
 import { benchHpBonusOf } from "@choke/shared/battle/team-stats"
@@ -379,6 +385,14 @@ function recommendedAllocation(base: ExpeditionAllocation, points: number): Expe
   return next
 }
 
+const toAutoCard = (r: Row): AutoCard => ({
+  key: r.row.userCardId,
+  job: r.row.job,
+  rarity: r.row.rarity,
+  power: r.power,
+  skillIds: r.skillIds,
+})
+
 /** 出征准备页：自由选卡、自定义拖拽上阵/下场、多维筛选排序、分配点数、实时主力基准 HP 预估与确认开始 */
 export function Prepare({
   cardPool,
@@ -609,6 +623,8 @@ export function Prepare({
   // 搜索、过滤和翻页只读排序结果，拖放不重新处理整本卡册。
   // 只有稀有度上限影响卡池资格，改变 AP 和槽位不必重排。
   const limit = useMemo(() => ({ maxRarity: alloc.maxRarity }), [alloc.maxRarity])
+  /** 体检换人建议的候选：稀有度够、没在售、没在出征的全部卡（不受列表筛选影响） */
+  const poolRows = useMemo(() => (rows ?? []).filter((r) => allowedBy(limit, r) && !unavailable(r)), [rows, limit])
   const sorted = useMemo(
     () => sortPool(rows ?? [], sortKey, sortDir === "desc", (r) => !allowedBy(limit, r) || unavailable(r)),
     [rows, sortKey, sortDir, limit],
@@ -881,12 +897,24 @@ export function Prepare({
     notify(t("prep.notify.full", { n: map.deckSize }), "info")
   }
 
+  /** 体检的一键换人：上场里的那张和建议的卡对调；建议的卡原本在替补就互换位置 */
+  const applyFix = (fix: LineupFix) => {
+    const outSlot = starterSlots.findIndex((id, i) => i < alloc.slots && id === fix.outKey)
+    if (outSlot < 0) return
+    setStarterSlots((cur) => cur.map((v, i) => (i === outSlot ? fix.inKey : v)))
+    if (benchIds.includes(fix.inKey)) {
+      setBenchIds((cur) => cur.map((id) => (id === fix.inKey ? fix.outKey : id)))
+    }
+    notify(t("prep.check.fixed"), "success")
+  }
+
   // 卡册只接收稳定的事件入口，配队变化时读取最新回调，不让整页卡格跟着重绘。
-  const handlers = { changeAlloc, toggle, pickIntoTarget }
+  const handlers = { changeAlloc, toggle, pickIntoTarget, applyFix }
   const handlersRef = useRef(handlers)
   useLayoutEffect(() => {
     handlersRef.current = handlers
   })
+  const onLineupFix = useCallback((fix: LineupFix) => handlersRef.current.applyFix(fix), [])
   const updateAllocation = useCallback(
     (patch: Partial<ExpeditionAllocation>) => handlersRef.current.changeAlloc(patch),
     [],
@@ -907,15 +935,9 @@ export function Prepare({
     if (!rows || busy) return
     const pool: AutoCard[] = shown
       .filter((r) => allowedBy(alloc, r) && !unavailable(r))
-      .map((r) => ({
-        key: r.row.userCardId,
-        job: r.row.job,
-        rarity: r.row.rarity,
-        power: r.power,
-        skillIds: r.skillIds,
-      }))
+      .map(toAutoCard)
     const want = map.deckSize
-    const chosen = autoLineup(pool, want).map((pick) => pick.key)
+    const chosen = autoLineup(pool, want, {}, { fieldSize: alloc.slots }).map((pick) => pick.key)
     if (chosen.length === 0) {
       notify(t("prep.notify.noCards"), "info")
       return
@@ -1562,6 +1584,8 @@ export function Prepare({
               alloc={alloc}
               deckSize={map.deckSize}
               previewMetrics={previewMetrics}
+              poolRows={poolRows}
+              onFix={onLineupFix}
             />
           </div>
 
@@ -1872,6 +1896,8 @@ interface TeamStatsProps {
   alloc: ExpeditionAllocation
   deckSize: number
   previewMetrics: { mainCount: number; baseHp: number; totalPower: number }
+  poolRows: Row[]
+  onFix: (fix: LineupFix) => void
 }
 
 /** 拖放本身就是过渡更新。再让出一帧给卡槽，连续换位时只重算最新的侧栏。 */
@@ -1890,11 +1916,34 @@ const TeamStats = memo(function TeamStats({
   alloc,
   deckSize,
   previewMetrics,
+  poolRows,
+  onFix,
 }: TeamStatsProps) {
   const t = useT()
   const locale = useLocale()
   const apMax = alloc.apUpgrade ? UPGRADED_AP_MAX : BASE_AP_MAX
   const pickedRows = useMemo(() => [...starterRows, ...benchRows], [benchRows, starterRows])
+
+  /** 体检：上场没配满不下结论；换人建议只在有短板时算 */
+  const lineupCheck = useMemo(() => {
+    if (starterRows.length === 0 || starterRows.length < alloc.slots) return []
+    const field = starterRows.map(toAutoCard)
+    const bench = benchRows.map(toAutoCard)
+    const gaps = lineupGaps(field, bench)
+    if (gaps.length === 0) return []
+    const pool = poolRows.map(toAutoCard)
+    const names = new Map<number, string>()
+    for (const r of [...poolRows, ...starterRows, ...benchRows]) names.set(r.row.userCardId, r.face.name)
+    return gaps.map((gap) => {
+      const fix = suggestLineupFix(pool, field, bench, gap.id)
+      return {
+        gap,
+        fix,
+        outName: fix ? (names.get(fix.outKey) ?? "") : "",
+        inName: fix ? (names.get(fix.inKey) ?? "") : "",
+      }
+    })
+  }, [alloc.slots, benchRows, poolRows, starterRows])
 
   const battleTeam = useMemo(
     () => teamBattleStatsOf(starterRows.map((r) => r.face), benchRows.map((r) => r.face)),
@@ -1946,6 +1995,52 @@ const TeamStats = memo(function TeamStats({
           {pickedRows.length} / {deckSize}
         </span>
       </div>
+
+      {starterRows.length >= alloc.slots && starterRows.length > 0 && (
+        <div className="xp-prep__check" aria-label={t("prep.check.title")}>
+          {lineupCheck.length === 0 ? (
+            <p className="xp-prep__check-ok">
+              <FiCheck aria-hidden />
+              <span>{t("prep.check.ok")}</span>
+            </p>
+          ) : (
+            <ul className="xp-prep__check-list">
+              {lineupCheck.map(({ gap, fix, outName, inName }) => (
+                <li key={gap.id} className="xp-prep__check-line">
+                  <HoverTip
+                    className="xp-prep__check-tip"
+                    side="bottom"
+                    tip={
+                      <>
+                        <strong>{t(`prep.check.${gap.id}`, { n: gap.count })}</strong>
+                        <span>{t(`prep.check.${gap.id}.tip`, { n: gap.count })}</span>
+                      </>
+                    }
+                  >
+                    <span className="xp-prep__check-msg" tabIndex={0}>
+                      <FiAlertTriangle aria-hidden />
+                      <span>{t(`prep.check.${gap.id}`, { n: gap.count })}</span>
+                    </span>
+                  </HoverTip>
+                  {fix ? (
+                    <HoverTip side="bottom" align="end" tip={<span>{t("prep.check.fix.tip", { out: outName, in: inName })}</span>}>
+                      <button type="button" className="xp-prep__check-fix" onClick={() => onFix(fix)}>
+                        {t("prep.check.fix")}
+                      </button>
+                    </HoverTip>
+                  ) : (
+                    <HoverTip side="bottom" align="end" tip={<span>{t("prep.check.noFix")}</span>}>
+                      <span className="xp-prep__check-nofix" tabIndex={0}>
+                        {t("prep.check.noFix.short")}
+                      </span>
+                    </HoverTip>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       <div className="xp-prep__kpi-grid">
         <div className="xp-prep__kpi">

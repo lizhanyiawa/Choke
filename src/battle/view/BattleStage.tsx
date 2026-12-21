@@ -16,12 +16,15 @@ import {
 
 import { ElementGlyph } from "@/card/CardFace"
 import { GameCardFace } from "@/card/GameCardFace"
-import { BattleLog, SkillHint, StatusPill, SupportReadout, TriggerReadout } from "../BattleReadouts"
+import { BattleLog, LethalRiskBadge, SkillHint, StatusPill, SupportReadout, TriggerReadout } from "../BattleReadouts"
+import { estimateEnemyThreat } from "../forecast"
 import { Tip } from "../BattleTip"
 import { JOB_LABEL, battlePower } from "@/card/data"
 import { pointerCommand, useSkillRows } from "../useSkillRows"
 import { usePlaybackSpeed } from "../usePlaybackSpeed"
 import { useAutoEndTurn } from "../useAutoEndTurn"
+import { useCardSkillView } from "../useCardSkillView"
+import { BattleCardSkills, triggerLabel } from "../BattleCardSkills"
 import { DESK_BATTLE_EXIT, tutorialBattleHint, withSkillGlow, type BattleExit, type BattleHostHooks, type TutorialFocus } from "../host"
 import { impact, reducedImpactMotion, sustainHurtTint } from "../impact"
 import type { CardFaceData, Element } from "@/card/types"
@@ -185,11 +188,32 @@ export function BattleStage({
   const [hoveredIntent, setHoveredIntent] = useState<EnemyIntent | null>(null)
   const [previewAp, setPreviewAp] = useState(0)
   const [logOpen, setLogOpen] = useState(false)
+  useEffect(() => {
+    if (!logOpen) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return
+      event.preventDefault()
+      event.stopPropagation()
+      setLogOpen(false)
+    }
+    const onDown = (event: PointerEvent) => {
+      const target = event.target
+      if (target instanceof Element && target.closest(".choke-log-drawer, .choke-ticker-bar")) return
+      setLogOpen(false)
+    }
+    window.addEventListener("keydown", onKey, true)
+    window.addEventListener("pointerdown", onDown, true)
+    return () => {
+      window.removeEventListener("keydown", onKey, true)
+      window.removeEventListener("pointerdown", onDown, true)
+    }
+  }, [logOpen])
   const [swapOpen, setSwapOpen] = useState(false)
   const [swapOutIdx, setSwapOutIdx] = useState(0)
   const { label, hint, cycle, stepGap } = usePlaybackSpeed()
   const [turnAnimating, setTurnAnimating] = useState(false)
   const autoEnd = useAutoEndTurn({ battle, allowed: !tutorial && !turnAnimating, onEndTurn })
+  const skillView = useCardSkillView(battle, swapOpen)
   /** 胜负已定后，等最后一击演完才亮结算层 */
   const [resultShown, setResultShown] = useState(battle?.phase === "won" || battle?.phase === "lost")
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -222,6 +246,7 @@ export function BattleStage({
   const comboRef = useRef<HTMLDivElement | null>(null)
   const vfxRef = useRef<VfxHandle | null>(null)
   const cardRefs = useRef<(HTMLDivElement | null)[]>([])
+  const battleIdentity = useRef("")
   const lastSeq = useRef(battle?.actionSeq ?? 0)
   const fxTimers = useRef(new Set<number>())
   const playbackTimers = useRef(new Set<number>())
@@ -356,6 +381,7 @@ export function BattleStage({
     if (!battle) {
       clearPlayback()
       vfxRef.current?.clear()
+      battleIdentity.current = ""
       lastSeq.current = 0
       hpTruth.current = {}
       laterPlayback(() => {
@@ -365,11 +391,29 @@ export function BattleStage({
       return
     }
     const truth = { enemy: battle.enemy.hp, party: teamHpOf(battle).hp }
-    if (hpTruth.current.enemy === undefined) {
+    const nextIdentity = `${battle.enemy.id}:${battle.enemy.hpMax}`
+    const resetBattle =
+      battleIdentity.current !== nextIdentity ||
+      battle.actionSeq < lastSeq.current ||
+      hpTruth.current.enemy === undefined
+    if (resetBattle) {
+      clearPlayback()
+      battleIdentity.current = nextIdentity
+      lastSeq.current = battle.actionSeq
       hpTruth.current = truth
+      liveHp.current = { ...truth }
       setHpView(truth)
+      setTurnAnimating(false)
+      return
     }
-    if (battle.actionSeq === lastSeq.current) return
+    if (battle.actionSeq === lastSeq.current) {
+      if (truth.enemy !== hpTruth.current.enemy || truth.party !== hpTruth.current.party) {
+        hpTruth.current = truth
+        liveHp.current = { ...truth }
+        setHpView(truth)
+      }
+      return
+    }
     clearPlayback()
     lastSeq.current = battle.actionSeq
     liveHp.current = {
@@ -612,7 +656,9 @@ export function BattleStage({
 
     // 事件全部播完后回落到引擎真实值，保证长时间挂机也不会和状态脱节
     laterPlayback(() => {
-      setHpView(hpTruth.current)
+      liveHp.current = { ...truth }
+      hpTruth.current = truth
+      setHpView(truth)
       setTurnAnimating(false)
     }, battle.events.length * stepGap + 520)
   }, [battle, clearPlayback, hurt, laterPlayback, popup, spawnLossPillar, stepGap, sweepBanner])
@@ -900,6 +946,8 @@ export function BattleStage({
   // 演出投影：血条与数字跟随「已播放到的事件」推进，而不是直接读引擎的终值
   const shownEnemyHp = hpView.enemy ?? battle.enemy.hp
   const shownPartyHp = hpView.party ?? team.hp
+  const hasMarathon = battle.cards.some((c) => !c.down && c.trait === "marathon_runner")
+  const enemyThreat = estimateEnemyThreat(battle, shownPartyHp)
   const bossPct = Math.max(0, Math.min(100, (shownEnemyHp / Math.max(1, battle.enemy.hpMax)) * 100))
   const partyPct = Math.max(0, Math.min(100, (shownPartyHp / Math.max(1, team.max)) * 100))
   const tankPresent = hasTankAlive(battle.cards)
@@ -917,7 +965,7 @@ export function BattleStage({
   const glow = (focus: TutorialFocus) => (tutorialHint?.focus.includes(focus) ? "true" : undefined)
   const ticker = actionError ? `⚠️ ${actionError}` : (battle.log[0] ?? "战斗开始")
 
-  const skillHint = swapOpen ? null : skillRows.hint
+  const skillHint = swapOpen || (skillRows.hint?.inline && skillView.openUid === null) ? null : skillRows.hint
   const shownApCost = skillHint?.ap ?? previewAp
   const bossFillWidth = (452 * bossPct) / 100
   const partyFillWidth = (452 * partyPct) / 100
@@ -1009,7 +1057,6 @@ export function BattleStage({
           </div>
 
           <div className="choke-classic-readouts">
-            {logOpen && <BattleLog lines={battle.log} />}
             <div className="choke-battle-supports choke-battle-supports--enemy">
               {battle.enemySupports.map(unit => <SupportReadout key={unit.id} side="enemy" unit={unit} description={encounter.supports.find(s => s.id === unit.id)?.roleText} icon={<SupportKindIcon unit={unit} />} />)}
             </div>
@@ -1063,7 +1110,12 @@ export function BattleStage({
               {battle.enemy.statuses.length > 0 && (
                 <div className="choke-mini-statuses">
                   {battle.enemy.statuses.map((status) => (
-                    <StatusPill key={status.id} status={status} bad={status.isDebuff !== false} />
+                    <StatusPill
+                      key={status.id}
+                      status={status}
+                      bad={status.isDebuff !== false}
+                      dotTarget={{ hp: shownEnemyHp, hpMax: battle.enemy.hpMax, side: "enemy" }}
+                    />
                   ))}
                 </div>
               )}
@@ -1072,13 +1124,19 @@ export function BattleStage({
             {/* 左内高台上方（紧贴折线抬高段）：上层是黄色方框敌方意图，下层是蓝色弱点属性条 */}
             <div className="choke-shelf-left">
               <div className="choke-intents">
+                <LethalRiskBadge threat={enemyThreat} />
                 {battle.enemy.intents.map((intent, idx) => {
                   const tierLabel = enemyDamageTier(intent)
+                  const threat = tierLabel === "高" || tierLabel === "特大" ? "high" : tierLabel === "中" ? "mid" : "low"
+                  const stacked = intent.hits > 1 || Boolean(intent.isChargedUltimate)
                   const disabledByCC = Boolean(battle.enemy.hardControl)
+                  const showBang = threat === "high" || Boolean(intent.hardToInterrupt)
                   return (
                     <div
                       key={intent.id}
                       className="choke-intent-box"
+                      data-threat={threat}
+                      data-stacked={stacked ? "true" : undefined}
                       data-interrupted={intent.interrupted ? "true" : undefined}
                       data-hard-to-interrupt={intent.hardToInterrupt ? "true" : undefined}
                       data-cc={disabledByCC ? "true" : undefined}
@@ -1091,11 +1149,15 @@ export function BattleStage({
                         <IntentIcon kind={intent.kind} />
                       </span>
                       <i className="choke-intent-box__order">{idx + 1}</i>
-                      <em className="choke-intent-box__tier">{tierLabel}</em>
-                      {intent.hardToInterrupt && (
-                        <Tip text="难以打断" className="choke-intent-box__lock">
-                          !
-                        </Tip>
+                      {threat === "mid" && <em className="choke-intent-box__tier">{tierLabel}</em>}
+                      {showBang && (
+                        <span
+                          className="choke-intent-box__bang"
+                          data-hard={intent.hardToInterrupt ? "true" : undefined}
+                          aria-label={intent.hardToInterrupt ? "高危 · 难以打断" : "高威胁攻击"}
+                        >
+                          <b>!</b>
+                        </span>
                       )}
                       {intent.interrupted && <span className="choke-intent-box__break">✕</span>}
                     </div>
@@ -1140,7 +1202,12 @@ export function BattleStage({
               {battle.teamStatuses.length > 0 && (
                 <div className="choke-mini-statuses choke-mini-statuses--party">
                   {battle.teamStatuses.map((status) => (
-                    <StatusPill key={status.id} status={status} bad={Boolean(status.isDebuff)} />
+                    <StatusPill
+                      key={status.id}
+                      status={status}
+                      bad={Boolean(status.isDebuff)}
+                      dotTarget={{ hp: shownPartyHp, hpMax: team.max, side: "party", marathon: hasMarathon }}
+                    />
                   ))}
                 </div>
               )}
@@ -1267,11 +1334,11 @@ export function BattleStage({
               <button
                 type="button"
                 className="choke-btn-mini"
-                aria-pressed={logOpen}
-                onClick={() => setLogOpen((open) => !open)}
-                data-sfx="paper"
+                aria-label={skillView.hint}
+                onClick={() => { skillRows.clearHint(); skillView.toggle() }}
+                data-sfx="toggle"
               >
-                <span>战报</span>
+                <span>{skillView.label}</span>
               </button>
               {autoEnd.allowed && (
                 <Tip
@@ -1299,6 +1366,9 @@ export function BattleStage({
           <div className="choke-party-grid">
             {battle.cards.map((card, index) => {
               const row = skillRows.cards[index]
+              const expanded = skillView.openUid === card.uid
+              const pickable = playerTurn && !swapOpen && !card.acted && !card.down
+              const showPanel = skillView.view === "panel" && pickable
 
               return (
                 <div
@@ -1314,18 +1384,40 @@ export function BattleStage({
                   data-bursting={laserTargets.includes(index) ? "true" : undefined}
                   data-swap-target={swapOpen && swapOutIdx === index ? "true" : undefined}
                   data-tutor-glow={card.down ? glow("down-slot") : undefined}
-                  onClick={swapOpen ? () => { playSfx("tick"); setSwapOutIdx(index) } : undefined}
+                  data-skill-view={skillView.view}
+                  data-bcs-open={expanded ? "true" : undefined}
+                  data-bcs-pickable={showPanel && !expanded ? "true" : undefined}
+                  onClick={
+                    swapOpen
+                      ? () => { playSfx("tick"); setSwapOutIdx(index) }
+                      : showPanel && !expanded
+                        ? () => { playSfx("open"); skillView.open(card.uid) }
+                        : undefined
+                  }
                 >
 
                   {guardChipSlot === index && <span className="choke-guard-chip">嘲讽援护!</span>}
 
                   <div className="choke-card-frame">
-                    <GameCardFace card={row.face} skillActions={swapOpen ? undefined : withSkillGlow(battle, index, row.actions, glow("weak-skill") === "true")} eager />
+                    <GameCardFace card={row.face} skillActions={swapOpen ? undefined : withSkillGlow(battle, index, row.faceRows, glow("weak-skill") === "true")} eager />
 
-                    {/* 覆盖在未行动卡片中央的炫光艺术大字 BOOST / 必殺 / 連撃 */}
-                    {card.trigger && !card.acted && !card.down && (
-                      <TriggerReadout trigger={card.trigger} label={card.trigger === "critical_art" ? "必杀 3.0×" : card.trigger === "double_cast" ? "连击 ×2" : "BOOST"} />
+                    {/* 覆盖在未行动卡片中央的炫光艺术大字 BOOST / 必殺 / 連撃；上下分栏时它画在中部立绘上 */}
+                    {skillView.view === "panel" && card.trigger && !card.acted && !card.down && (
+                      <TriggerReadout trigger={card.trigger} label={triggerLabel(card.trigger)} />
                     )}
+
+                    {/* 技能层：卡面展开的竖向面板 / 上下分栏；不能操作时只展示，不接收点击 */}
+                    <BattleCardSkills
+                      card={card}
+                      details={row.details}
+                      actions={row.actions}
+                      panelActions={row.panelActions}
+                      view={skillView.view}
+                      expanded={expanded}
+                      locked={!pickable}
+                      onOpen={() => { playSfx("open"); skillView.open(card.uid) }}
+                      onClose={skillView.close}
+                    />
 
                     {/* 单卡异常/增益状态角标 */}
                     {!card.down && card.statuses.length > 0 && (
@@ -1493,6 +1585,16 @@ export function BattleStage({
             </div>
           </div>
         )}
+
+        {/* 贴底向上展开的战报抽屉（彻底移除左上角旧浮窗） */}
+        <div
+          className="choke-log-drawer"
+          data-open={logOpen ? "true" : "false"}
+          inert={!logOpen}
+          aria-hidden={!logOpen}
+        >
+          <BattleLog lines={battle.log} />
+        </div>
 
         {/* 最底栏：单行实时战报，点击展开战报抽屉；操作教学收进右侧 ? */}
         <footer className="choke-footer">

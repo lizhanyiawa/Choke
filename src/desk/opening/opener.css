@@ -26,7 +26,7 @@
   --op-osu: var(--brand-pink);
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: 200;
   /* clip 而不是 hidden：包身掉出屏幕时会撑出滚动区，hidden 仍会被点击/聚焦滚走 */
   overflow: clip;
   color: var(--op-ink);
@@ -1284,6 +1284,9 @@
 /* 扁平版翻完：这一排就是结算，不再换界面 */
 /* 扁平端点已翻开的卡会打开单卡检视窗 */
 .op--flat .op-card[data-phase="slot"] { cursor: pointer; }
+.op--flat .op__backdrop {
+  background: radial-gradient(ellipse 65% 58% at 50% 46%, rgb(24 22 36 / 0.94), rgb(8 9 15 / 0.98));
+}
 .op--flat .op__hint { padding-inline: 16px; text-align: center; }
 .op--flat .op__btn { min-width: 108px; }
 .op__error {

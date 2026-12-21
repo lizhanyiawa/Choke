@@ -46,65 +46,331 @@ export interface AutoFilter {
   sideSupportOnly?: boolean
 }
 
+/** 上场默认 4 张（基础槽位数）；调用方知道真实槽位数时通过 options.fieldSize 传入 */
+const DEFAULT_FIELD_SIZE = 4
+
+/** 主动攻击技的性价比门槛：倍率 × 段数 ÷ max(AP, 1)，中位数约 0.8 */
+export const BURST_EFFICIENCY = 0.8
+/** 属性覆盖至少要凑到几种才算不单一 */
+export const MIN_ELEMENT_COVER = 3
+
+/** 一张卡在阵容里能担的职责，只看技能不看战力 */
+export interface RoleProfile {
+  /** 主动技能数（被动不算） */
+  activeSkills: number
+  /** 主动攻击技数（kind = damage 且不是被动） */
+  attackSkills: number
+  /** 最划算的主动攻击技的性价比，没有攻击技为 0 */
+  burst: number
+  /** 主动攻击技覆盖的属性（去重） */
+  attackElements: Element[]
+  /** 续航减伤：治疗、防御、嘲讽、被动回血，或者本身是坦克 */
+  sustain: boolean
+  /** 增益辅助：增益、回 AP、减益、控制、打断 */
+  support: boolean
+}
+
+const SUPPORT_KINDS = new Set(["buff", "ap", "debuff", "control", "interrupt"])
+const SUSTAIN_KINDS = new Set(["heal", "guard", "taunt"])
+
+const profileCache = new Map<string, RoleProfile>()
+
+export function roleProfileOf(skillIds: readonly string[], job?: Job): RoleProfile {
+  const cacheKey = `${job ?? ""}|${skillIds.join(",")}`
+  const cached = profileCache.get(cacheKey)
+  if (cached) return cached
+  const profile = computeProfile(skillIds, job)
+  if (profileCache.size > 5000) profileCache.clear()
+  profileCache.set(cacheKey, profile)
+  return profile
+}
+
+function computeProfile(skillIds: readonly string[], job: Job | undefined): RoleProfile {
+  let activeSkills = 0
+  let attackSkills = 0
+  let burst = 0
+  let sustain = job === "tank"
+  let support = false
+  const attackElements = new Set<Element>()
+  for (const id of new Set(skillIds)) {
+    const def = skillById(id)
+    if (!def) continue
+    if (def.passive || def.kind === "passive") {
+      if ((def.regenPct ?? 0) > 0 || (def.teamDamageReduce ?? 0) > 0) sustain = true
+      continue
+    }
+    activeSkills += 1
+    if (def.kind === "damage" && (def.power ?? 0) > 0) {
+      attackSkills += 1
+      attackElements.add(def.element)
+      burst = Math.max(burst, ((def.power ?? 0) * (def.hits ?? 1)) / Math.max(def.ap, 1))
+    }
+    if (SUSTAIN_KINDS.has(def.kind)) sustain = true
+    if (SUPPORT_KINDS.has(def.kind)) support = true
+  }
+  return { activeSkills, attackSkills, burst, attackElements: [...attackElements], sustain, support }
+}
+
+export type Duty = "attack" | "sustain" | "support"
+
 export interface AutoPick {
   key: number
   job: Job
-  /** job = 本职业里最强的一张；fill = 职业不够或还有名额，补位 */
-  role: "job" | "fill"
+  /** field = 上场；bench = 替补 */
+  slot: "field" | "bench"
+  /** 这张卡在这个阵容里担的职责（可以不止一个，可以为空） */
+  duties: Duty[]
   traits: CardTraits
 }
 
+export interface AutoOptions {
+  /** 上场几张，默认 4；其余算替补 */
+  fieldSize?: number
+}
+
+interface Entry {
+  card: AutoCard
+  traits: CardTraits
+  profile: RoleProfile
+  /** 战力相对候选里最高战力的比例，0~1 */
+  rel: number
+}
+
+function dutiesOf(profile: RoleProfile): Duty[] {
+  const duties: Duty[] = []
+  if (profile.attackSkills > 0) duties.push("attack")
+  if (profile.sustain) duties.push("sustain")
+  if (profile.support) duties.push("support")
+  return duties
+}
+
+function attackElementsOf(entries: readonly Entry[]): Set<Element> {
+  const set = new Set<Element>()
+  for (const entry of entries) entry.profile.attackElements.forEach((el) => set.add(el))
+  return set
+}
+
 /**
- * 规则：
- * 1. 先按筛选条件过滤候选卡。
- * 2. 候选按战力排序，同战力看技能强度，最后按 key 固定顺序。
- * 3. 每个职业先取一张最强的（职业之间按站位顺序）。
- * 4. 名额还有剩，就从剩下排名最靠前的 3 张里补，优先选能带来新属性的；全都没有新属性时取排名第一的。
- * 5. 结果按站位排好。
+ * 上场阵容的评分：职责齐全远比单卡战力重要。
+ * 主力输出 > 续航 > 辅助 > 属性覆盖 > 职业分散 > 战力；全被动的卡重罚，保证不会带一张只能站桩的卡出门。
  */
-export function autoLineup(cards: readonly AutoCard[], size: number, filter: AutoFilter = {}): AutoPick[] {
-  const ranked = cards
+function fieldScore(field: readonly Entry[]): number {
+  let score = 0
+  const profiles = field.map((entry) => entry.profile)
+  if (profiles.some((p) => p.burst >= BURST_EFFICIENCY)) score += 1000
+  else if (profiles.some((p) => p.attackSkills > 0)) score += 500
+  score -= profiles.filter((p) => p.activeSkills === 0).length * 800
+  if (profiles.some((p) => p.sustain)) score += 300
+  if (profiles.some((p) => p.support)) score += 200
+  score += Math.min(profiles.filter((p) => p.attackSkills > 0).length, 2) * 100
+  const covered = attackElementsOf(field).size
+  score += Math.min(covered, MIN_ELEMENT_COVER) * 150 + Math.max(0, Math.min(covered, 6) - MIN_ELEMENT_COVER) * 30
+  score += new Set(field.map((entry) => entry.card.job)).size * 40
+  score += field.reduce((sum, entry) => sum + entry.rel * 100, 0)
+  return score
+}
+
+/** 替补的评分：补新属性、补缺的职业、不要全被动 */
+function benchScore(entry: Entry, team: readonly Entry[]): number {
+  const covered = attackElementsOf(team)
+  const gain = entry.profile.attackElements.filter((el) => !covered.has(el)).length
+  const sameJob = team.filter((member) => member.card.job === entry.card.job).length
+  let score = entry.rel * 60 + gain * 50
+  score += sameJob === 0 ? 80 : sameJob === 1 ? 30 : 0
+  if (entry.profile.activeSkills === 0) score -= 200
+  return score
+}
+
+const byRank = (a: Entry, b: Entry) =>
+  b.card.power - a.card.power || b.traits.skillStrength - a.traits.skillStrength || a.card.key - b.card.key
+
+function toEntries(cards: readonly AutoCard[], filter: AutoFilter): Entry[] {
+  const entries = cards
     .filter((card) => !filter.rarities?.length || filter.rarities.includes(card.rarity))
     .filter((card) => !filter.jobs?.length || filter.jobs.includes(card.job))
-    .map((card) => ({ card, traits: traitsOf(card.skillIds) }))
+    .map((card) => ({ card, traits: traitsOf(card.skillIds), profile: roleProfileOf(card.skillIds, card.job), rel: 0 }))
     .filter(({ traits }) => !filter.elements?.length || traits.elements.some((el) => filter.elements!.includes(el)))
     .filter(({ traits }) => !filter.sideSupportOnly || traits.sideSupport)
-    .sort(
-      (a, b) =>
-        b.card.power - a.card.power || b.traits.skillStrength - a.traits.skillStrength || a.card.key - b.card.key,
-    )
+    .sort(byRank)
+  const top = Math.max(1, entries[0]?.card.power ?? 1)
+  for (const entry of entries) entry.rel = Math.max(0, entry.card.power) / top
+  return entries
+}
 
-  const chosen: AutoPick[] = []
-  const taken = new Set<number>()
-  const covered = new Set<Element>()
-  const take = (entry: (typeof ranked)[number], role: AutoPick["role"]) => {
-    chosen.push({ key: entry.card.key, job: entry.card.job, role, traits: entry.traits })
-    taken.add(entry.card.key)
-    entry.traits.elements.forEach((el) => covered.add(el))
+/** 给上场阵容挑候选：战力前 N，再加每种职责、每种属性各自最好的几张，避免角色卡被战力榜淹没 */
+function candidatePool(ranked: readonly Entry[]): Entry[] {
+  const pool = new Map<number, Entry>()
+  const add = (entries: readonly Entry[]) => entries.forEach((entry) => pool.set(entry.card.key, entry))
+  add(ranked.slice(0, 24))
+  add(ranked.filter((e) => e.profile.burst >= BURST_EFFICIENCY).slice(0, 6))
+  add(ranked.filter((e) => e.profile.attackSkills > 0).slice(0, 6))
+  add(ranked.filter((e) => e.profile.sustain && e.profile.activeSkills > 0).slice(0, 6))
+  add(ranked.filter((e) => e.profile.support).slice(0, 6))
+  for (const job of LINEUP_ORDER) add(ranked.filter((e) => e.card.job === job).slice(0, 3))
+  for (const element of new Set(ranked.flatMap((e) => e.profile.attackElements))) {
+    add(ranked.filter((e) => e.profile.attackElements.includes(element)).slice(0, 2))
   }
+  return [...pool.values()].sort(byRank)
+}
 
-  for (const job of LINEUP_ORDER) {
-    if (chosen.length >= size) break
-    const best = ranked.find((entry) => entry.card.job === job)
-    if (best) take(best, "job")
-  }
+function replaceAt<T>(list: readonly T[], index: number, item: T): T[] {
+  return list.map((existing, i) => (i === index ? item : existing))
+}
 
-  while (chosen.length < size) {
-    const window = ranked.filter((entry) => !taken.has(entry.card.key)).slice(0, 3)
-    if (window.length === 0) break
-    let best = window[0]!
-    let bestGain = -1
-    for (const entry of window) {
-      const gain = entry.traits.elements.filter((el) => !covered.has(el)).length
-      if (gain > bestGain) {
-        best = entry
-        bestGain = gain
+/** 从一个起始上场阵容出发，每轮做一次最划算的单卡替换，直到再换不涨分（结果固定） */
+function climb(start: Entry[], pool: readonly Entry[]): Entry[] {
+  let field = [...start]
+  let score = fieldScore(field)
+  for (let round = 0; round < 40; round++) {
+    let best: { index: number; entry: Entry; score: number } | null = null
+    for (let index = 0; index < field.length; index++) {
+      for (const entry of pool) {
+        if (field.some((member) => member.card.key === entry.card.key)) continue
+        const next = replaceAt(field, index, entry)
+        const nextScore = fieldScore(next)
+        if (nextScore > score + 1e-9 && (!best || nextScore > best.score + 1e-9)) {
+          best = { index, entry, score: nextScore }
+        }
       }
     }
-    take(best, "fill")
+    if (!best) break
+    field = replaceAt(field, best.index, best.entry)
+    score = best.score
+  }
+  return field
+}
+
+const stationOrder = (a: Entry, b: Entry) =>
+  LINEUP_ORDER.indexOf(a.card.job) - LINEUP_ORDER.indexOf(b.card.job) || byRank(a, b)
+
+/**
+ * 规则（职能均衡）：
+ * 1. 先按筛选条件过滤候选卡，按战力排名。
+ * 2. 上场（fieldSize 张，默认 4）按职责评分：至少 1 张高性价比主动攻击技、有续航或减伤、有增益辅助、
+ *    攻击属性覆盖 ≥ 3 种、职业分散；全被动卡重罚，只有候选不够时才会上场。战力是最后一项，不是第一项。
+ * 3. 替补按「补新属性、补缺的职业」逐张挑，方便战中轮换应对机制。
+ * 4. 上场在前、替补在后，各自按站位排好；同样的输入永远得到同样的结果。
+ */
+export function autoLineup(
+  cards: readonly AutoCard[],
+  size: number,
+  filter: AutoFilter = {},
+  options: AutoOptions = {},
+): AutoPick[] {
+  const ranked = toEntries(cards, filter)
+  const fieldSize = Math.min(size, Math.max(0, options.fieldSize ?? DEFAULT_FIELD_SIZE), ranked.length)
+  const pool = candidatePool(ranked)
+
+  const field = fieldSize > 0 ? climb(pool.slice(0, fieldSize), pool) : []
+  const taken = new Set(field.map((entry) => entry.card.key))
+  const bench: Entry[] = []
+  while (field.length + bench.length < size) {
+    const team = [...field, ...bench]
+    let best: Entry | null = null
+    let bestScore = -Infinity
+    for (const entry of ranked.slice(0, 60)) {
+      if (taken.has(entry.card.key)) continue
+      const score = benchScore(entry, team)
+      if (score > bestScore + 1e-9) {
+        best = entry
+        bestScore = score
+      }
+    }
+    if (!best) break
+    bench.push(best)
+    taken.add(best.card.key)
   }
 
-  return chosen.sort(
-    (a, b) => LINEUP_ORDER.indexOf(a.job) - LINEUP_ORDER.indexOf(b.job) || a.key - b.key,
-  )
+  const pick = (slot: AutoPick["slot"]) => (entry: Entry): AutoPick => ({
+    key: entry.card.key,
+    job: entry.card.job,
+    slot,
+    duties: dutiesOf(entry.profile),
+    traits: entry.traits,
+  })
+  return [...field.sort(stationOrder).map(pick("field")), ...bench.sort(stationOrder).map(pick("bench"))]
+}
+
+// ---------- 阵容体检：给出征准备页的非阻塞提醒用 ----------
+
+export type LineupGapId = "passiveOnly" | "fewAttack" | "noSustain" | "narrowElements"
+
+export interface LineupGap {
+  id: LineupGapId
+  /** 数量类信息：全被动卡几张 / 有攻击技的卡几张 / 覆盖了几种属性 */
+  count: number
+  /** 涉及的卡（全被动卡，其余为空） */
+  keys: number[]
+}
+
+/**
+ * 看一个阵容缺什么。field 是上场的卡，bench 是替补（只用来判断属性覆盖和「替补里其实有」）。
+ * 上场不满时不下结论，由调用方决定要不要问。
+ */
+export function lineupGaps(field: readonly AutoCard[], bench: readonly AutoCard[] = []): LineupGap[] {
+  if (field.length === 0) return []
+  const gaps: LineupGap[] = []
+  const profile = (card: AutoCard) => roleProfileOf(card.skillIds, card.job)
+  const fieldProfiles = field.map((card) => ({ card, profile: profile(card) }))
+
+  const passive = fieldProfiles.filter(({ profile: p }) => p.activeSkills === 0)
+  if (passive.length > 0) gaps.push({ id: "passiveOnly", count: passive.length, keys: passive.map(({ card }) => card.key) })
+
+  const attackers = fieldProfiles.filter(({ profile: p }) => p.attackSkills > 0).length
+  const hasBurst = fieldProfiles.some(({ profile: p }) => p.burst >= BURST_EFFICIENCY)
+  if (attackers < 2 || !hasBurst) gaps.push({ id: "fewAttack", count: attackers, keys: [] })
+
+  if (!fieldProfiles.some(({ profile: p }) => p.sustain)) gaps.push({ id: "noSustain", count: 0, keys: [] })
+
+  const covered = new Set<Element>()
+  for (const card of [...field, ...bench]) roleProfileOf(card.skillIds, card.job).attackElements.forEach((el) => covered.add(el))
+  if (covered.size < MIN_ELEMENT_COVER) gaps.push({ id: "narrowElements", count: covered.size, keys: [] })
+  return gaps
+}
+
+export interface LineupFix {
+  gap: LineupGapId
+  /** 被换下来的卡（上场里的） */
+  outKey: number
+  /** 换上去的卡（卡池或替补里的） */
+  inKey: number
+}
+
+/**
+ * 针对一个短板找一次最小的换人：把上场里的一张换成卡池里的一张，换完这个短板消失、别的短板不增加，
+ * 在满足这些的换法里取战力损失最小的。找不到返回 null。
+ */
+export function suggestLineupFix(
+  pool: readonly AutoCard[],
+  field: readonly AutoCard[],
+  bench: readonly AutoCard[],
+  gap: LineupGapId,
+): LineupFix | null {
+  const before = lineupGaps(field, bench)
+  if (!before.some((g) => g.id === gap)) return null
+  const inTeam = new Set([...field, ...bench].map((card) => card.key))
+  // 职业和技能组合相同的卡，体检结果一样，只留战力最高的那张
+  const seen = new Set<string>()
+  const candidates = [...bench, ...pool.filter((card) => !inTeam.has(card.key))]
+    .sort((a, b) => b.power - a.power || a.key - b.key)
+    .filter((card) => {
+      const sig = `${card.job}|${[...card.skillIds].sort().join(",")}`
+      if (seen.has(sig)) return false
+      seen.add(sig)
+      return true
+    })
+  let best: { fix: LineupFix; score: number } | null = null
+  for (let index = 0; index < field.length; index++) {
+    const out = field[index]!
+    for (const incoming of candidates) {
+      const nextField = replaceAt(field, index, incoming)
+      const nextBench = bench.filter((card) => card.key !== incoming.key)
+      const after = lineupGaps(nextField, nextBench)
+      if (after.some((g) => g.id === gap)) continue
+      if (after.length > before.length - 1) continue
+      const score = incoming.power - out.power - (after.length - (before.length - 1)) * 1e9 - incoming.key * 1e-9
+      if (!best || score > best.score) best = { fix: { gap, outKey: out.key, inKey: incoming.key }, score }
+    }
+  }
+  return best?.fix ?? null
 }

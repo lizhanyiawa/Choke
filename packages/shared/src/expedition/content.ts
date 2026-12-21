@@ -102,6 +102,10 @@ export type MapEvent = z.infer<typeof mapEventSchema>
 export const MAP_KINDS = ["main", "season", "weekly", "daily"] as const
 export type MapKind = (typeof MAP_KINDS)[number]
 
+/** 分叉车道的风险标签，由低到高 */
+export const LANE_RISKS = ["easy", "standard", "hard", "extreme"] as const
+export type LaneRisk = (typeof LANE_RISKS)[number]
+
 const nodeBase = {
   /** 画地图用的坐标，服务端不关心 */
   pos: z.tuple([z.number(), z.number()]).optional(),
@@ -113,6 +117,15 @@ const nodeBase = {
   requires: z.strictObject({ flag }).optional(),
   /** 走进这个格子时威胁值加减多少（可正可负）；只有大地图格子才改难度，普通战斗打赢不涨 */
   threat: threatDelta.optional(),
+  /** 分叉车道的预览：难度星级 + 风险标签 + 奖励加成。只给地图界面显示，不影响战斗和结算 */
+  lane: z
+    .strictObject({
+      stars: int.min(1).max(5),
+      risk: z.enum(LANE_RISKS),
+      /** 这条车道相对最低档的奖励加成（%），仅展示 */
+      bonusPct: int.min(0).max(500).optional(),
+    })
+    .optional(),
 }
 
 export const mapNodeSchema = z.discriminatedUnion("type", [

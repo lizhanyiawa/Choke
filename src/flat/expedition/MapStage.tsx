@@ -3,6 +3,7 @@ import { FiCrosshair, FiX } from "react-icons/fi"
 import type { ExpeditionNodePreview } from "@choke/shared/expedition/view"
 
 import { kindLabel } from "@/i18n/labels"
+import { laneStars } from "@/expedition/LaneBadge"
 import { getLocale } from "@/i18n/locale"
 import { useT } from "@/i18n/messages"
 import { nodeTitle } from "@/i18n/nodes"
@@ -240,6 +241,9 @@ export function MapStage({
     }
     if (hoverEntry.visibility === "next" && delta !== 0)
       parts.push(t("map.threatTag", { d: delta > 0 ? `+${delta}` : delta }))
+    if (hoverEntry.visibility === "next" && preview?.lane) {
+      parts.push(t("lane.badge", { stars: preview.lane.stars, risk: t(`lane.risk.${preview.lane.risk}`) }))
+    }
     if (hoverEntry.visibility === "horizon") parts.push(t("map.horizonTip"))
     else if (hoverEntry.visibility === "past") parts.push(t("map.passed"))
     else if (hoverEntry.locked) parts.push(t("map.lockedTip"))
@@ -513,6 +517,18 @@ export function MapStage({
                         <rect x="-36" y="-13" width="72" height="26" rx="13" />
                         <text x="0" y="5" textAnchor="middle">
                           {t("map.threatTag", { d: threatDelta > 0 ? `+${threatDelta}` : threatDelta })}
+                        </text>
+                      </g>
+                    )}
+                    {visibility === "next" && preview?.lane && (
+                      <g
+                        className="xp-lane-tag"
+                        data-risk={preview.lane.risk}
+                        transform={`translate(${-HW * 0.66} ${-HH * 0.86})`}
+                      >
+                        <rect x={-(20 + preview.lane.stars * 15) / 2} y="-13" width={20 + preview.lane.stars * 15} height="26" rx="13" />
+                        <text x="0" y="5" textAnchor="middle">
+                          {laneStars(preview.lane)}
                         </text>
                       </g>
                     )}

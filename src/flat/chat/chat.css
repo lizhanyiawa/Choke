@@ -1638,3 +1638,8 @@ button.chat-mention:focus-visible { outline: 2px solid var(--arc-focus); outline
     inset: -12px -6px;
   }
 }
+
+/* 战斗全屏（classic 与 modern 共用 .choke-stage）期间隐藏右下角聊天悬浮球，避免遮挡「结束回合」 */
+body:has(.choke-stage) .chat-launch {
+  display: none;
+}

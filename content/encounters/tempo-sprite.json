@@ -1,0 +1,11 @@
+{
+  "enemy": "tempo-sprite",
+  "supports": [],
+  "stars": [
+    { "type": "turnsAtMost", "value": 4 },
+    { "type": "noDown" },
+    { "type": "apSpentAtMost", "value": 9 }
+  ],
+  "summary": "36,000 HP 的轻拍小精灵，护盾 2 格怕火；第 3 回合会放小法术，适合轻松过场。",
+  "listed": true
+}

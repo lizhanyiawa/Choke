@@ -408,14 +408,25 @@
     0 1px 2px rgb(0 0 0 / 0.55);
 }
 
-/* 弱点 */
+/* 弱点：冷蓝渐变信息横带 + 高饱和属性标签 */
 .choke-weakness-ribbon {
   display: flex;
   align-items: center;
-  gap: 0.4cqw;
+  gap: 0.42cqw;
+  padding: 0.16cqw 0.6cqw 0.16cqw 0.9cqw;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(14 165 233 / 0.22) 20%,
+    rgb(56 189 248 / 0.3) 80%,
+    transparent 100%
+  );
+  border-top: 1px solid rgb(125 211 252 / 0.28);
+  border-bottom: 1px solid rgb(125 211 252 / 0.28);
   font-size: 0.68cqw;
-  font-weight: 800;
-  color: var(--muted);
+  font-weight: 900;
+  color: #e0f7ff;
+  text-shadow: 0 0 0.32cqw rgb(56 189 248 / 0.65);
 }
 .choke-weakness-icons {
   display: flex;
@@ -424,12 +435,13 @@
 .choke-weak-el {
   display: inline-flex;
   align-items: center;
-  gap: 0.14cqw;
-  padding: 0.05cqw 0.32cqw 0.05cqw 0.2cqw;
-  border-radius: 0.2cqw;
-  background: color-mix(in srgb, var(--el) 42%, #0e131d);
-  border: 0.07cqw solid color-mix(in srgb, var(--el) 80%, #fff);
+  gap: 0.16cqw;
+  padding: 0.06cqw 0.34cqw 0.06cqw 0.22cqw;
+  border-radius: 0.18cqw;
+  background: color-mix(in srgb, var(--el) 72%, #1a0b0e);
+  border: 0.08cqw solid color-mix(in srgb, var(--el) 72%, #fff);
   color: #fff;
+  box-shadow: 0 0 0.36cqw color-mix(in srgb, var(--el) 48%, transparent);
   animation: choke-pop-in 0.24s cubic-bezier(0.3, 1.4, 0.5, 1) both;
 }
 .choke-weak-el svg {
@@ -675,6 +687,24 @@
   font-size: 0.74cqw;
   font-weight: 800;
   white-space: nowrap;
+}
+.choke-intent__tier[data-threat="low"] {
+  background: rgb(20 184 166 / 0.14);
+  box-shadow: inset 0 0 0 1px rgb(94 234 212 / 0.45);
+  color: #99f6e4;
+}
+.choke-intent__tier[data-threat="mid"] {
+  background: #f59e0b;
+  box-shadow: 0 0 0.45cqw rgb(245 158 11 / 0.45);
+  color: #161005;
+}
+.choke-intent__tier[data-threat="high"] {
+  background: linear-gradient(135deg, #ff4d4f, #dc2626);
+  box-shadow: 0 0 0.6cqw rgb(255 59 59 / 0.65);
+  color: #fff;
+}
+.choke-intent[data-threat="high"] {
+  box-shadow: inset 0 0 0 1px rgb(255 77 79 / 0.65), 0 0 0.6cqw rgb(255 59 59 / 0.28);
 }
 
 /* ---------- 3. 准备画面的敌人区：左选目标，中间看敌人，右边看评价条件 ---------- */

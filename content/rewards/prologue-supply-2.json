@@ -1,0 +1,8 @@
+{
+  "fixed": {
+    "coins": 60,
+    "cardExp": 90,
+    "expPool": 500,
+    "items": [{ "itemId": "shard-C", "count": 2 }]
+  }
+}

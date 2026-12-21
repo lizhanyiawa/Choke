@@ -311,7 +311,7 @@ export function RunView({
                   menu.onSettle()
                 }}
               >
-                {view.atEnd ? "通关结算" : "到此结算"}
+                {view.atEnd ? "通关结算" : "到此结算（保留已获奖励，结束本次远征）"}
               </button>
               <button
                 type="button"
@@ -323,7 +323,7 @@ export function RunView({
                   menu.onAbandon()
                 }}
               >
-                放弃远征
+                放弃远征（清空全部奖励）
               </button>
             </div>
           )}

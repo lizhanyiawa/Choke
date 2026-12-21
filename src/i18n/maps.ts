@@ -10,13 +10,13 @@ const MAPS_EN: Readonly<Record<string, { zh: string; name: string; summary: stri
     zh: "序章 · 鼠标萌新与神秘 MP 房",
     name: "Prologue · Mouse Newbie and the Mystery MP Room",
     summary:
-      "Just installed osu! and already dragged into MP Room 1 to get beaten up? Put together your 8-person starting Projection squad (4 on the field, 4 on the bench). Learn AP, skills, weaknesses and defense at A-Quan's tactics board, then come back and take down that 5★ Slider Wraith.",
+      "Just installed osu! and already dragged into MP Room 1 to get beaten up? Put together your 8-person starting Projection squad (4 on the field, 4 on the bench). Learn AP, skills, weaknesses and defense at A-Quan's tactics board, then pick a route to the Slider Wraith: 1★ Easy is a safe clear, 2★ Standard is a fair fight, 3★ Hard is high risk and high reward.",
   },
   "story-ch1": {
     zh: "第 1 章 · 农场与手汗的试炼",
     name: "Chapter 1 · Farm and Sweaty Hands Trial",
     summary:
-      "Say goodbye to the 2★ newbie phase! Run the farm sprint line and the fundamentals trial, hold off 727 and the group's toxic cheering, and defeat the Colossus Metronome at the end. The two routes give different rewards, and higher threat means better drops. Recommended: main team at Lv.30+, with counter skills equipped before taking on elites and the boss.",
+      "Say goodbye to the 2★ newbie phase! A five-act pyramid route: quick fights → elite duel → camp rest → mid-run clash → the night before the finale, then pick one of 5 endings, each a tougher Colossus Metronome. The further right you go, the higher the enemy HP and the rewards. A single run is about 12 nodes with 5 battles.",
   },
   "story-ch2": {
     zh: "第 2 章 · 变速迷雾与社区淘金",

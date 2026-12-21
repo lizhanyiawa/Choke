@@ -1,6 +1,6 @@
 import { describeSkill, describeSkillEffects } from "@choke/shared/skill-check"
-import type { SkillEffect } from "@choke/shared/skills"
-import { useMemo, useState } from "react"
+import type { SkillDef, SkillEffect } from "@choke/shared/skills"
+import { useCallback, useMemo, useState } from "react"
 import type { MouseEvent, KeyboardEvent } from "react"
 import { ELEMENT_LABEL } from "@/card/data"
 import { canUseSkillReason, effectiveApCost } from "@choke/shared/battle/engine"
@@ -27,6 +27,30 @@ export interface SkillPreview {
   ap: number
   battle: BattleState
   pointer?: { x: number; y: number }
+  /** 技能面板里已经直接印着完整描述：只预告 AP 消耗，不再弹说明框 */
+  inline?: boolean
+}
+
+export type SkillState = "ready" | "passive" | "short" | "locked" | "blocked"
+
+/** 技能面板排版用的数据；可用与否仍以引擎的 canUseSkillReason 为准 */
+export interface SkillDetail {
+  id: string
+  name: string
+  element: Element
+  def: SkillDef
+  state: SkillState
+  ap: number
+  baseAp: number
+  surcharged: boolean
+  reason: string | null
+  /** 还要等几回合才解锁；0 表示不在锁定里 */
+  lockTurns: number
+  /** 还差几点 AP */
+  shortBy: number
+  description: string
+  effects: SkillEffect[]
+  multiplier: string | null
 }
 
 /**
@@ -53,15 +77,30 @@ export function useSkillRows(battle: BattleState | null, onPlay: (index: number,
       const ap = skill.passive ? 0 : effectiveApCost(battle, card, skill)
       return { id: skill.id, name: skill.name, element: skill.element, passive: skill.passive, ap, surcharged: ap > skill.ap }
     })
-    const actions = card.skills.map((skill, i) => {
+    const details: SkillDetail[] = card.skills.map((skill, i) => {
       const ap = skills[i].ap
       const reason = skill.passive ? "被动 · 自动生效" : canUseSkillReason(battle, index, skill.id)
-      const cost = skill.passive ? "" : ` · ${ap} AP${ap > skill.ap ? `（基础 ${skill.ap}）` : ""}`
-      const heading = `${skill.name} · ${ELEMENT_LABEL[skill.element]}${cost}`
-      const description = describeSkill(skill)
-      const effects = describeSkillEffects(skill)
-      const multiplier = skill.passive || !battle ? null : predictedMultiplier(battle, skill.element)
-      const hint = { battle, ap: reason ? 0 : ap, heading, description, effects, reason, multiplier, text: [heading, reason, multiplier, description, ...effects.map(effect => `${effect.name}: ${effect.description}`)].filter(Boolean).join("｜") }
+      const lockTurns = !skill.passive && skill.unlockTurn && battle.turn < skill.unlockTurn ? skill.unlockTurn - battle.turn : 0
+      const shortBy = skill.passive ? 0 : Math.max(0, ap - battle.ap)
+      const state: SkillState = skill.passive ? "passive"
+        : !reason ? "ready"
+        : lockTurns > 0 ? "locked"
+        : reason.startsWith("还差") ? "short"
+        : "blocked"
+      return {
+        id: skill.id, name: skill.name, element: skill.element, def: skill, state, ap, baseAp: skill.ap,
+        surcharged: ap > skill.ap, reason, lockTurns, shortBy,
+        description: describeSkill(skill),
+        effects: describeSkillEffects(skill),
+        multiplier: skill.passive ? null : predictedMultiplier(battle, skill.element),
+      }
+    })
+    const build = (inline: boolean) => details.map(detail => {
+      const { ap, reason } = detail
+      const cost = detail.state === "passive" ? "" : ` · ${ap} AP${detail.surcharged ? `（基础 ${detail.baseAp}）` : ""}`
+      const heading = `${detail.name} · ${ELEMENT_LABEL[detail.element]}${cost}`
+      const { description, effects, multiplier } = detail
+      const hint = { battle, ap: reason ? 0 : ap, heading, description, effects, reason, multiplier, inline, text: [heading, reason, multiplier, description, ...effects.map(effect => `${effect.name}: ${effect.description}`)].filter(Boolean).join("｜") }
       return {
         ...pointerCommand,
         type: "button" as const, "aria-disabled": Boolean(reason), "aria-label": hint.text, "data-sfx": "none",
@@ -74,12 +113,18 @@ export function useSkillRows(battle: BattleState | null, onPlay: (index: number,
           if (reason) return
           setHover(null)
           playSfx("select", { rate: 1.12 })
-          onPlay(index, skill.id)
+          onPlay(index, detail.id)
         },
       }
     })
-    return { face: { ...card.face, skills }, actions }
+    // 卡面技能行在「卡面展开」模式里只负责亮出可用状态，点击交给卡槽去展开面板
+    const faceRows = details.map(detail => ({
+      ...pointerCommand,
+      type: "button" as const, "aria-disabled": Boolean(detail.reason), "data-sfx": "none",
+    }))
+    return { face: { ...card.face, skills }, actions: build(false), panelActions: build(true), faceRows, details }
   }) ?? [], [battle, onPlay])
+  const clearHint = useCallback(() => setHover(null), [])
   const hint = hover?.battle === battle ? hover : null
-  return { cards, hint }
+  return { cards, hint, clearHint }
 }

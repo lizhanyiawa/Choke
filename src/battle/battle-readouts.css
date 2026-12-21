@@ -3,24 +3,33 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding: .45cqw .65cqw;
-  background: color-mix(in srgb, var(--bk-paper) 88%, transparent);
-  color: var(--bk-ink);
-  border: 1px solid var(--bk-line);
-  border-radius: .38cqw;
-  font-size: clamp(12px, .78cqw, 16px);
-  line-height: 1.45;
+  padding: 8px 14px 10px;
+  background: linear-gradient(180deg, rgba(24, 20, 36, 0.94) 0%, rgba(16, 14, 24, 0.96) 100%);
+  backdrop-filter: blur(10px);
+  color: #ebe8f4;
+  border: 1px solid rgba(167, 139, 250, 0.28);
+  border-radius: 10px 10px 0 0;
+  box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.52);
+  font-size: clamp(12px, .78cqw, 14px);
+  line-height: 1.48;
 }
-.battle-readout-log h3 { font-size: inherit; margin: 0; color: var(--bk-dim); }
+.battle-readout-log h3 {
+  flex: none;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  margin: 0 0 6px;
+  color: #c4b5fd;
+}
 .battle-log-lines {
-  --log-thumb: color-mix(in srgb, var(--bk-dim) 48%, transparent);
+  --log-thumb: rgba(167, 139, 250, 0.38);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--log-thumb) transparent;
 }
 .battle-readout-log:is(:hover, :focus-within) .battle-log-lines {
-  --log-thumb: color-mix(in srgb, var(--bk-dim) 70%, var(--bk-osu));
+  --log-thumb: rgba(196, 181, 253, 0.65);
 }
 @supports selector(::-webkit-scrollbar) {
   /* Chromium ignores the pseudo-elements when the standard properties aren't auto. */
@@ -30,32 +39,106 @@
   .battle-log-lines::-webkit-scrollbar-thumb { background: var(--log-thumb); border-radius: 9px; }
   .battle-log-lines::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 }
-.battle-readout-log .battle-log-lines p { margin: 0; padding: .2cqw 0; border-top: 1px solid var(--bk-line); font-size: max(12px, .76cqw); }
-.battle-readout-log .battle-log-lines p[data-tone="gold"] { color: var(--bk-warn-text, #d89b1c); }
-.battle-readout-log .battle-log-lines p[data-tone="good"] { color: var(--bk-good-text, #2ea86f); }
-.battle-readout-log .battle-log-lines p[data-tone="bad"] { color: var(--bk-bad-text, #e25555); }
-.battle-log-group { border-top: 1px solid var(--bk-line); }
-.battle-log-group:first-child { border-top: 0; }
-.battle-log-group__head {
-  display: flex; align-items: center; gap: 6px; width: 100%; padding: 5px 2px;
-  border: 0; background: transparent; color: var(--bk-ink); cursor: pointer;
-  font-size: 12px; font-weight: 700; text-align: left;
+.battle-readout-log .battle-log-lines p {
+  margin: 3px 0;
+  padding: 4px 10px 4px 10px;
+  border-top: 0;
+  border-left: 3px solid rgba(148, 163, 184, 0.32);
+  border-radius: 0 5px 5px 0;
+  background: rgba(255, 255, 255, 0.025);
+  color: #d9d4e7;
+  font-size: max(12px, .78cqw);
 }
-.battle-log-group__head small { margin-left: auto; color: var(--bk-dim); font-weight: 600; font-size: 12px; }
-.battle-log-group__chev { transition: transform 220ms cubic-bezier(0.65, 0, 0.35, 1); flex: none; }
+.battle-readout-log .battle-log-lines p[data-tone="gold"] {
+  border-left-color: #fbbf24;
+  background: rgba(251, 191, 36, 0.06);
+  color: #fde68a;
+}
+.battle-readout-log .battle-log-lines p[data-tone="good"] {
+  border-left-color: #2dd4bf;
+  background: rgba(45, 212, 191, 0.06);
+  color: #99f6e4;
+}
+.battle-readout-log .battle-log-lines p[data-tone="bad"] {
+  border-left-color: #f87171;
+  background: rgba(248, 113, 113, 0.07);
+  color: #fecaca;
+}
+.battle-log-group {
+  margin-top: 6px;
+  border-top: 0;
+}
+.battle-log-group:first-child { margin-top: 0; }
+.battle-log-group__head {
+  display: flex; align-items: center; gap: 6px; width: 100%; padding: 5px 8px;
+  border: 0; border-radius: 6px;
+  background: rgba(167, 139, 250, 0.1);
+  color: #e9e4f8; cursor: pointer;
+  font-size: 12px; font-weight: 800; text-align: left;
+  transition: background 150ms ease;
+}
+.battle-log-group__head:hover {
+  background: rgba(167, 139, 250, 0.18);
+}
+.battle-log-group__head small { margin-left: auto; color: #a7a0bc; font-weight: 700; font-size: 11px; }
+.battle-log-group__chev { transition: transform 220ms cubic-bezier(0.65, 0, 0.35, 1); flex: none; color: #c4b5fd; }
 .battle-log-group[data-open="false"] .battle-log-group__chev { transform: rotate(-90deg); }
 .battle-log-group__body {
   display: grid; grid-template-rows: 1fr;
   transition: grid-template-rows 240ms cubic-bezier(0.65, 0, 0.35, 1);
 }
 .battle-log-group[data-open="false"] .battle-log-group__body { grid-template-rows: 0fr; }
-.battle-log-group__inner { overflow: hidden; min-height: 0; }
+.battle-log-group__inner { overflow: hidden; min-height: 0; padding: 3px 0 2px; }
 .choke-card-statuses {
   position: absolute; right: 4px; bottom: 4px; z-index: 4;
   display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px;
   max-width: calc(100% - 8px);
 }
 .choke-buff-pill--compact { padding: 2px 5px; gap: 3px; font-size: 12px; }
+.choke-dot-hint {
+  font-style: normal;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.92;
+}
+.battle-readout-effect--dot {
+  display: grid;
+  gap: 2px;
+  padding-top: 4px;
+  margin-top: 2px;
+  border-top: 1px solid color-mix(in srgb, var(--bk-line) 70%, transparent);
+  color: var(--bk-bad);
+}
+.battle-readout-effect--dot small {
+  color: var(--bk-ink);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.choke-lethal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  color: #fff;
+  background: var(--bk-bad);
+  border: 1px solid color-mix(in srgb, #fff 35%, var(--bk-bad));
+  cursor: default;
+  white-space: nowrap;
+  flex: none;
+}
+.choke-lethal-badge[data-level="danger"] {
+  background: color-mix(in srgb, var(--bk-bad) 78%, var(--fl-coin, #f59e0b));
+}
+.choke-lethal-badge svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
 .battle-support {
   display: flex; align-items: center; gap: .4cqw; flex: none; min-width: 0;
   padding: .26cqw .48cqw; border-inline-start: .22cqw solid #ff758d;

@@ -54,6 +54,24 @@
   gap: 8px;
 }
 
+.choke-result-actions .xp-fight-btn--primary {
+  background: var(--bk-osu);
+  border-color: color-mix(in srgb, #fff 30%, var(--bk-osu));
+  color: #fff;
+  font-weight: 800;
+}
+
+.choke-result-actions .xp-fight-btn--danger {
+  opacity: 0.78;
+  color: var(--bk-bad);
+  border-color: color-mix(in srgb, var(--bk-bad) 45%, transparent);
+  background: transparent;
+}
+
+.choke-result-actions .xp-fight-btn--danger:hover:not(:disabled) {
+  opacity: 1;
+}
+
 /* 出征推进页：顶栏 HUD + 全宽 2.5D 菱形地块地图；节点行动以气泡 / 对话框呈现，队伍等收进角落抽屉 */
 .xp-run {
   --xp-node-battle: color-mix(in srgb, var(--fl-info) 78%, var(--bk-ink));

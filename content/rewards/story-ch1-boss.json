@@ -1,14 +1,24 @@
 {
   "fixed": {
-    "coins": 260,
-    "cardExp": 90,
-    "expPool": 1600,
-    "items": [{ "itemId": "shard-E", "count": 2 }],
-    "essence": 12
+    "coins": 420,
+    "cardExp": 220,
+    "expPool": 3400,
+    "items": [
+      {
+        "itemId": "shard-E",
+        "count": 3
+      }
+    ],
+    "essence": 18
   },
   "firstClear": {
     "expPool": 500,
     "coins": 220,
-    "packs": [{ "pool": "normal", "count": 2 }]
+    "packs": [
+      {
+        "pool": "normal",
+        "count": 2
+      }
+    ]
   }
 }

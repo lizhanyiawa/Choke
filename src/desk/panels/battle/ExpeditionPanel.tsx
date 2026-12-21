@@ -61,7 +61,15 @@ import {
   type PickCardInfo,
 } from "@/desk/expedition/PickBoard"
 import { errorText } from "@/desk/expedition/util"
-import { autoLineup } from "@choke/shared/auto-lineup"
+import {
+  autoLineup,
+  lineupGaps,
+  suggestLineupFix,
+  type AutoCard,
+  type LineupFix,
+} from "@choke/shared/auto-lineup"
+import { HoverTip } from "@/components/HoverTip"
+import { useT } from "@/i18n/messages"
 import {
   BASE_AP_MAX,
   BASE_SLOTS,
@@ -229,17 +237,18 @@ export function ExpeditionPanel({ userId, level, run, notify }: Props) {
 
 type Row = PoolRow
 
-function lineupIds(rows: readonly Row[], size: number): number[] {
-  return autoLineup(
-    rows.map((r) => ({
-      key: r.row.userCardId,
-      job: r.row.job,
-      rarity: r.row.rarity,
-      power: r.power,
-      skillIds: r.skillIds,
-    })),
-    size
-  ).map(({ key }) => key)
+const toAutoCard = (r: Row): AutoCard => ({
+  key: r.row.userCardId,
+  job: r.row.job,
+  rarity: r.row.rarity,
+  power: r.power,
+  skillIds: r.skillIds,
+})
+
+function lineupIds(rows: readonly Row[], size: number, fieldSize: number): number[] {
+  return autoLineup(rows.map(toAutoCard), size, {}, { fieldSize }).map(
+    ({ key }) => key
+  )
 }
 
 /** 这张卡为什么带不了：在售 / 出征中 / 超出稀有度权限；能带返回 undefined */
@@ -274,6 +283,7 @@ function Prepare({
   onConflict: () => void
 }) {
   const panel = usePanel()
+  const t = useT()
   const [{ rows, byId }, setPool] = useState(() => ({
     rows: null as Row[] | null,
     byId: new Map<number, Row>(),
@@ -474,7 +484,7 @@ function Prepare({
       )
       return
     }
-    setPicked(makeCardSlots(want, lineupIds(candidates, want)))
+    setPicked(makeCardSlots(want, lineupIds(candidates, want, alloc.slots)))
     notify("已配好本次出征阵容", "success")
   }
 
@@ -485,6 +495,50 @@ function Prepare({
     .map((r) => r.face)
   const baseHp = computeLineupHp(mainFaces, 1).max
   const full = pickedIds.length === map.deckSize
+
+  /** 体检：只看前 alloc.slots 格（一键配队把上场的卡排在前面），上场没配满不下结论 */
+  const lineupCheck = useMemo(() => {
+    const fieldRows = picked
+      .slice(0, alloc.slots)
+      .map((id) => (id === null ? undefined : byId.get(id)))
+    if (fieldRows.length === 0 || fieldRows.some((r) => r === undefined)) return []
+    const field = (fieldRows as Row[]).map(toAutoCard)
+    const bench = picked
+      .slice(alloc.slots)
+      .flatMap((id) => (id === null ? [] : [byId.get(id)]))
+      .filter((r): r is Row => r !== undefined)
+      .map(toAutoCard)
+    const gaps = lineupGaps(field, bench)
+    if (gaps.length === 0) return []
+    const pool = (rows ?? [])
+      .filter((r) => !r.row.listed && !r.row.locked && cardAllowed(alloc, { rarity: r.row.rarity, isHero: r.isHero }))
+      .map(toAutoCard)
+    return gaps.map((gap) => {
+      const fix = suggestLineupFix(pool, field, bench, gap.id)
+      return {
+        gap,
+        fix,
+        outName: fix ? (byId.get(fix.outKey)?.face.name ?? "") : "",
+        inName: fix ? (byId.get(fix.inKey)?.face.name ?? "") : "",
+      }
+    })
+  }, [alloc, byId, picked, rows])
+  const fieldReady = picked.slice(0, alloc.slots).every((id) => id !== null)
+
+  /** 体检的一键换人：上场里的那张和建议的卡对调；建议的卡原本在替补就互换位置 */
+  const applyFix = (fix: LineupFix) => {
+    if (teamLocked) return
+    const outSlot = picked.indexOf(fix.outKey)
+    if (outSlot < 0) return
+    const inSlot = picked.indexOf(fix.inKey)
+    setPicked((current) =>
+      current.map((id, index) =>
+        index === outSlot ? fix.inKey : index === inSlot ? fix.outKey : id
+      )
+    )
+    playSfx("tick")
+    notify(t("prep.check.fixed"), "success")
+  }
   const canStart = full && !over && map.startable && !teamLocked
   /** 手上能带的卡（不在售、不在出征）比地图要的少：怎么配都凑不满，得先回桌面开包 */
   const freeCount = rows
@@ -745,6 +799,61 @@ function Prepare({
                 <b className="hud-num">{baseHp.toLocaleString("en-US")}</b>
                 （按战力前 {alloc.slots} 张估算，上场的卡每场战斗前再选）
               </p>
+              {fieldReady && pickedIds.length > 0 && (
+                <div className="xd-check" aria-label={t("prep.check.title")}>
+                  {lineupCheck.length === 0 ? (
+                    <p className="xd-check__ok">
+                      <HudIcon name="check" />
+                      <span>{t("prep.check.ok")}</span>
+                    </p>
+                  ) : (
+                    <ul className="xd-check__list">
+                      {lineupCheck.map(({ gap, fix, outName, inName }) => (
+                        <li key={gap.id} className="xd-check__line">
+                          <HoverTip
+                            className="xd-check__tip"
+                            side="bottom"
+                            align="start"
+                            tip={
+                              <>
+                                <strong>{t(`prep.check.${gap.id}`, { n: gap.count })}</strong>
+                                <span>{t(`prep.check.${gap.id}.tip`, { n: gap.count })}</span>
+                              </>
+                            }
+                          >
+                            <span className="xd-check__msg" tabIndex={0}>
+                              <HudIcon name="warn" />
+                              <span>{t(`prep.check.${gap.id}`, { n: gap.count })}</span>
+                            </span>
+                          </HoverTip>
+                          {fix ? (
+                            <HoverTip
+                              side="bottom"
+                              align="end"
+                              tip={<span>{t("prep.check.fix.tip", { out: outName, in: inName })}</span>}
+                            >
+                              <button
+                                type="button"
+                                className="xd-check__fix"
+                                disabled={teamLocked}
+                                onClick={() => applyFix(fix)}
+                              >
+                                {t("prep.check.fix")}
+                              </button>
+                            </HoverTip>
+                          ) : (
+                            <HoverTip side="bottom" align="end" tip={<span>{t("prep.check.noFix")}</span>}>
+                              <span className="xd-check__nofix" tabIndex={0}>
+                                {t("prep.check.noFix.short")}
+                              </span>
+                            </HoverTip>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
               <div className="xd-aside__row">
                 <button
                   type="button"

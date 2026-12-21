@@ -364,7 +364,7 @@ export function PacksPage() {
                 : "Select the pack to lift it and tear it open"
 
   return (
-    <div className="fl-page fl-packs">
+    <div className="fl-page fl-packs" data-opening={settlement || multi ? "" : undefined}>
       <header className="fl-page__head">
         <h1 className="sr-only" ref={headingRef} tabIndex={-1}>
           {t("packs.title")}

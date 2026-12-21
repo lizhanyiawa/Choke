@@ -1,0 +1,22 @@
+{
+  "enemy": "colossus-metronome-iii",
+  "supports": [
+    "enemy-sup-shell-hr",
+    "enemy-sup-metronome-armor"
+  ],
+  "stars": [
+    {
+      "type": "turnsAtMost",
+      "value": 11
+    },
+    {
+      "type": "noDown"
+    },
+    {
+      "type": "apSpentAtMost",
+      "value": 31
+    }
+  ],
+  "summary": "第 1 章 BOSS 阶梯（620,000 HP）：三拍循环，第 3 拍的重击难以打断并带 DOWN，同时露出雷属性窗口弱点；血量与防御逐档加厚。",
+  "listed": true
+}

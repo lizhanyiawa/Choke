@@ -105,6 +105,19 @@ function rewardTable(id: string | undefined) {
   return id ? WORLD_CONTENT.rewards[id] : undefined
 }
 
+/** 掉落表里固定部分的数量预览（不含随机和星级加成） */
+function rewardPreviewOf(id: string | undefined): ExpeditionNodePreview["rewardPreview"] {
+  const fixed = rewardTable(id)?.fixed
+  if (!fixed) return undefined
+  const shards = (fixed.items ?? []).filter((item) => item.itemId.startsWith("shard-")).reduce((sum, item) => sum + item.count, 0)
+  const out: NonNullable<ExpeditionNodePreview["rewardPreview"]> = {}
+  if (fixed.coins) out.coins = fixed.coins
+  if (fixed.cardExp) out.cardExp = fixed.cardExp
+  if (fixed.expPool) out.expPool = fixed.expPool
+  if (shards > 0) out.shards = shards
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
 /** 这条出征当前档位的掉落倍率 */
 function lootMultOf(exp: Pick<ExpRow, "map" | "threat">): number {
   return difficultyStatus(exp.map, exp.threat).lootMult
@@ -176,7 +189,11 @@ function nodePreview(nodeId: string, node: MapNode): ExpeditionNodePreview {
     hint: node.hint ?? (node.type === "branch" ? node.prompt : undefined),
     threat: node.threat,
   }
-
+  if (node.lane) preview.lane = node.lane
+  if ("rewards" in node) {
+    const rewardPreview = rewardPreviewOf(node.rewards)
+    if (rewardPreview) preview.rewardPreview = rewardPreview
+  }
   if (isFightNode(node)) {
     const encounter = BATTLE_CONTENT.encounters[node.encounter]
     const enemy = encounter && BATTLE_CONTENT.enemies[encounter.enemy]
