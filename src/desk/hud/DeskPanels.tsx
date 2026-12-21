@@ -28,6 +28,7 @@ import {
 import { HudIcon, type HudIconName } from "./HudIcon"
 import { HudPanel, HudTitle } from "./HudPanel"
 import "./desk-panels.css"
+import { useT } from "@/i18n/messages"
 
 /** 桌面打开面板需要的全部数据和回调（桌面持有） */
 export interface DeskPanelsProps {
@@ -212,6 +213,7 @@ function PanelBody(
           hero={props.hero}
           onLogout={props.onLogout}
           onOpenBackpack={() => props.onSelect("backpack")}
+          showNotice
         />
       )
     case "shop":
@@ -248,13 +250,14 @@ function PanelBody(
 
 /** 从链接直接打开了还没解锁的面板 */
 function LockedPanel({ panel, hint }: { panel: PanelId; hint: string }) {
+  const t = useT()
   const meta = OBJECT_META[panel]
   return (
     <>
-      <HudTitle icon={PANEL_ICON[panel]} name={meta.label} status="未解锁" />
+      <HudTitle icon={PANEL_ICON[panel]} name={meta.label} status={t("desk.hud.statusLocked")} />
       <div className="desk-panels__locked" role="note">
         <HudIcon name="lock" />
-        <b>{meta.label}还没解锁</b>
+        <b>{t("desk.hud.notUnlocked", { label: meta.label })}</b>
         <p>{hint}。</p>
       </div>
     </>

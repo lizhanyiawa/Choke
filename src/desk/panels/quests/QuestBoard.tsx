@@ -32,6 +32,9 @@ import type {
 import { REWARD_ICON, RewardDialog } from "./RewardDialog"
 import { pullStyle, useTear } from "./useTear"
 import "./quest-board.css"
+import { useT, translate } from "@/i18n/messages"
+import { getLocale } from "@/i18n/locale"
+import { questGroup } from "@/i18n/quests"
 
 const num = (value: number) => value.toLocaleString("en-US")
 
@@ -129,7 +132,7 @@ function groupQuests(quests: readonly QuestView[]): Group[] {
     if (quest.event === PASS_EVENT) continue
     // 没发现的隐藏成就不钉告示，拟物桌面上只有发现后才出现
     if (quest.secret) continue
-    const title = quest.group ?? "其他"
+    const title = quest.group ?? translate(getLocale(), "desk.quests.groupOther")
     groups.set(title, [...(groups.get(title) ?? []), quest])
   }
   const list = [...groups].map(([title, list]) => ({
@@ -168,6 +171,7 @@ export function QuestBoard({
   linkedAccount: boolean
   notify: Notify
 }) {
+  const t = useT()
   const panel = usePanel()
   const { data, error } = useQuestsFor(userId)
 
@@ -180,20 +184,20 @@ export function QuestBoard({
     <div className="qb" data-window-grip>
       <header className="qb-head" data-window-grip>
         <div className="qb-plaque">
-          <b>任务</b>
+          <b>{t("desk.quests.boardTitle")}</b>
           <em>QUESTS</em>
         </div>
         {data && (
           <span className="qb-tally">
-            已撕下{" "}
+            {t("desk.quests.tornOffPrefix")}
             <b>{num(data.quests.filter((quest) => quest.claimed).length)}</b> /{" "}
-            {num(data.quests.filter((quest) => !quest.secret).length)} 张
+            {num(data.quests.filter((quest) => !quest.secret).length)} {t("desk.quests.noticesUnit")}
           </span>
         )}
         <button
           type="button"
           className="hud-window__close"
-          aria-label="关闭公告板"
+          aria-label={t("desk.quests.closeBoard")}
           data-sfx="none"
           data-tutorial-id="hud-close"
           onClick={panel.close}
@@ -203,8 +207,8 @@ export function QuestBoard({
       </header>
 
       {!userId ? (
-        <BoardMessage title="登录后才能接任务">
-          用 osu! 或游客身份登录后，即可查看任务、签到和推荐谱面。
+        <BoardMessage title={t("desk.quests.loginTitle")}>
+          {t("desk.quests.loginNote")}
         </BoardMessage>
       ) : data ? (
         <Board
@@ -214,25 +218,25 @@ export function QuestBoard({
           notify={notify}
         />
       ) : error ? (
-        <BoardMessage title="告示取不回来">
-          网络或服务器出了点问题，告示暂时钉不上来。
+        <BoardMessage title={t("desk.quests.errorTitle")}>
+          {t("desk.quests.errorNote")}
           <small className="qb-message__detail">{error}</small>
           <button
             type="button"
             className="hud-btn hud-btn--sm"
             onClick={() => void refreshQuests()}
           >
-            重试
+            {t("desk.quests.retry")}
           </button>
         </BoardMessage>
       ) : (
-        <BoardMessage title="正在把告示钉上去……" />
+        <BoardMessage title={t("desk.quests.loadingTitle")} />
       )}
 
       {/* 有能撕的才提醒怎么撕；平时告示上已经写着，不再常驻 */}
       {data?.quests.some((quest) => quest.claimable) && (
         <footer className="qb-foot" data-window-grip>
-          点一下粉边告示即可领取，也可以往下拉，看到「松手揭下」再松手。
+          {t("desk.quests.tearHint")}
         </footer>
       )}
     </div>
@@ -268,6 +272,7 @@ function Board({
   linkedAccount: boolean
   notify: Notify
 }) {
+  const t = useT()
   const panel = usePanel()
   const boardRef = useRef<HTMLDivElement>(null)
   const onGranted = () => {
@@ -277,7 +282,7 @@ function Board({
   }
   const [reward, setReward] = useState<readonly MailAttachmentLine[] | null>(null)
   const rewardNotify: Notify = (text, kind) => {
-    if (kind === "success" && (text.startsWith("获得：") || text === "已领取")) return
+    if (kind === "success" && (text.startsWith(t("desk.quests.received", { rewards: "" })) || text === t("desk.quests.alreadyClaimed"))) return
     notify(text, kind)
   }
   const actions = useQuestActionsFor({
@@ -338,23 +343,28 @@ function Board({
   return (
     <>
       <div className="qb-body" ref={boardRef}>
-        <section className="qb-main" aria-label="任务告示">
+        <section className="qb-main" aria-label={t("desk.quests.noticesAria")}>
           <HudTabs
-            label="任务分区"
+            label={t("desk.quests.sectionsAria")}
             idPrefix="qb"
             value={current?.title ?? ""}
             onChange={setPicked}
             tabs={groups.map((group) => ({
               id: group.title,
-              label: group.title,
+              label: questGroup(group.title, getLocale()),
               badge: group.claimable,
-              ariaLabel: `${group.title}，已撕下 ${group.claimed} / ${group.quests.length} 张${group.claimable > 0 ? `，${group.claimable} 张可以撕` : ""}`,
+              ariaLabel: t("desk.quests.groupAria", {
+                title: questGroup(group.title, getLocale()),
+                claimed: group.claimed,
+                total: group.quests.length,
+                more: group.claimable > 0 ? t("desk.quests.groupAriaMore", { n: group.claimable }) : "",
+              }),
             }))}
           />
           {current && (
             <div className="qb-progress">
               <span>
-                这一区已撕下 <b>{current.claimed}</b> / {current.quests.length}
+                {t("desk.quests.sectionTornOff")} <b>{current.claimed}</b> / {current.quests.length}
               </span>
               <div className="hud-meter" aria-hidden>
                 <i
@@ -372,13 +382,13 @@ function Board({
             aria-labelledby={current ? `qb-tab-${current.title}` : undefined}
           >
             {!current ? (
-              <HudEmpty icon="pin" title="板子上还没有告示">
-                <p>新的告示由服务端钉上来，过一会儿再打开看看。</p>
+              <HudEmpty icon="pin" title={t("desk.quests.emptyBoardTitle")}>
+                <p>{t("desk.quests.emptyBoardNote")}</p>
               </HudEmpty>
             ) : current.pinned.length === 0 ? (
-              <HudEmpty icon="check" title="这一区撕干净了">
+              <HudEmpty icon="check" title={t("desk.quests.sectionClearTitle")}>
                 <p>
-                  撕下的 {current.torn.length} 张都收在下面，去别的分区看看吧。
+                  {t("desk.quests.sectionClearNote", { length: current.torn.length })}
                 </p>
               </HudEmpty>
             ) : (
@@ -401,7 +411,7 @@ function Board({
             <details className="qb-torn">
               <summary>
                 <HudIcon name="chevron-right" />
-                这一区已撕下 {current.torn.length} 张
+                {t("desk.quests.sectionTornCount", { length: current.torn.length })}
               </summary>
               <ul>
                 {current.torn.map((quest) => (
@@ -423,7 +433,7 @@ function Board({
           />
         </section>
 
-        <aside className="qb-side" aria-label="每日签到">
+        <aside className="qb-side" aria-label={t("desk.quests.signAside")}>
           <SignInNotice
             data={data}
             actions={actions}
@@ -434,7 +444,7 @@ function Board({
       </div>
       {reward && (
         <RewardDialog onClose={() => setReward(null)}>
-          {reward.length ? <Rewards lines={reward} /> : <p>本次没有额外奖励。</p>}
+          {reward.length ? <Rewards lines={reward} /> : <p>{t("desk.quests.noExtraReward")}</p>}
         </RewardDialog>
       )}
     </>
@@ -449,13 +459,14 @@ function Rewards({
   /** 给可撕告示的 aria-describedby 用：读屏念完名字接着念奖励 */
   id?: string
 }) {
+  const t = useT()
   if (lines.length === 0) return null
   return (
-    <ul className="qb-rewards" aria-label="奖励" id={id}>
+    <ul className="qb-rewards" aria-label={t("desk.quests.rewardsAria")} id={id}>
       {lines.map((line, index) => (
         <li key={`${line.kind}-${line.label}-${index}`}>
           <HudIcon name={REWARD_ICON[line.kind]} />
-          <span>{line.foil ? `${line.label}（闪）` : line.label}</span>
+          <span>{line.foil ? t("desk.quests.rewardFoil", { label: line.label }) : line.label}</span>
           <b>×{num(line.count)}</b>
         </li>
       ))}
@@ -485,6 +496,7 @@ function Notice({
   onGo: () => void
   canGo: boolean
 }) {
+  const t = useT()
   const claimable = quest.claimable && !tearing
   const { pull, ready, handlers } = useTear(claimable && !locked, () => onTear(quest))
   const style = { "--tilt": `${tiltOf(quest.id)}deg` } as CSSProperties
@@ -498,7 +510,7 @@ function Notice({
       style={{ ...style, ...pullStyle(pull) }}
       tabIndex={claimable ? 0 : undefined}
       role={claimable ? "button" : undefined}
-      aria-label={claimable ? `撕下告示领奖：${quest.name}` : undefined}
+      aria-label={claimable ? t("desk.quests.tearClaimAria", { name: quest.name }) : undefined}
       aria-describedby={claimable ? `qb-rw-${quest.id}` : undefined}
       aria-disabled={claimable && locked ? true : undefined}
       aria-busy={tearing || undefined}
@@ -510,10 +522,10 @@ function Notice({
       {quest.claimable ? (
         // 完成了：进度条那块换成一枚章和"往下拽"的提示
         <div className="qb-note__done" aria-hidden>
-          <span className="qb-stamp">完成</span>
+          <span className="qb-stamp">{t("desk.quests.stampDone")}</span>
           <span className="qb-note__hint">
             <HudIcon name="chevron-down" />
-            {tearing ? "领取中…" : ready ? "松手揭下" : "撕下领奖"}
+            {tearing ? t("desk.quests.claiming") : ready ? t("desk.quests.releaseTear") : t("desk.quests.tearClaim")}
           </span>
         </div>
       ) : (
@@ -524,7 +536,7 @@ function Notice({
             aria-valuemin={0}
             aria-valuemax={quest.target}
             aria-valuenow={Math.min(quest.progress, quest.target)}
-            aria-label="进度"
+            aria-label={t("desk.quests.progressAria")}
           >
             <i style={{ width: `${pct}%` }} />
           </div>
@@ -534,10 +546,10 @@ function Notice({
               {num(quest.target)}
             </span>
             {waitSignIn ? (
-              <span className="qb-note__wait">明天 4:00 再签</span>
+              <span className="qb-note__wait">{t("desk.quests.nextSignTomorrow")}</span>
             ) : canGo ? (
               <button type="button" className="qb-note__go" onClick={onGo}>
-                前往
+                {t("desk.quests.go")}
                 <HudIcon name="chevron-right" />
               </button>
             ) : null}
@@ -548,7 +560,7 @@ function Notice({
       {next && (
         <span className="qb-note__next">
           <HudIcon name="chevron-right" />
-          下一档：{next.name}（{num(next.target)}）
+          {t("desk.quests.nextTier", { name: next.name, target: num(next.target) })}
         </span>
       )}
     </article>
@@ -567,6 +579,7 @@ function SignInNotice({
   ping: boolean
   onRewards: (lines: readonly MailAttachmentLine[]) => void
 }) {
+  const t = useT()
   const { monthKey, today, signedToday, signedDays, days } = data.signIn
   const todayView = days.find((day) => day.day === today)
   const nextSpecial = days.find((day) => day.special && day.day > today)
@@ -584,12 +597,12 @@ function SignInNotice({
     >
       <i className="qb-pin" aria-hidden />
       <header className="qb-fixed-head">
-        <h4>每日签到 · {Number(monthKey.slice(-2))} 月</h4>
+        <h4>{t("desk.quests.calTitle", { Number: Number(monthKey.slice(-2)) })}</h4>
         <span>
-          已签 <b>{signedDays}</b> 天
+          {t("desk.quests.signedPrefix")} <b>{signedDays}</b> {t("desk.quests.daysUnit")}
         </span>
       </header>
-      <ol className="qb-cal" aria-label="本月签到">
+      <ol className="qb-cal" aria-label={t("desk.quests.calAria")}>
         {days.map((day) => (
           <li
             key={day.day}
@@ -599,7 +612,17 @@ function SignInNotice({
               day.special ? "is-special" : "",
               day.day < today && !day.signed ? "is-missed" : "",
             ].join(" ")}
-            aria-label={`${day.day} 号${day.signed ? "，已签" : day.day === today ? "，今天" : day.day < today ? "，漏签" : ""}${day.special ? "，有特别奖励" : ""}`}
+            aria-label={t("desk.quests.dayAria", {
+              day: day.day,
+              state: day.signed
+                ? t("desk.quests.daySigned")
+                : day.day === today
+                  ? t("desk.quests.dayToday")
+                  : day.day < today
+                    ? t("desk.quests.dayMissed")
+                    : "",
+              special: day.special ? t("desk.quests.daySpecial") : "",
+            })}
           >
             {day.day}
           </li>
@@ -607,13 +630,13 @@ function SignInNotice({
       </ol>
       {todayView && (
         <div className="qb-fixed-line">
-          <span>今天</span>
+          <span>{t("desk.quests.today")}</span>
           <Rewards lines={todayView.rewards} />
         </div>
       )}
       {nextSpecial && (
         <div className="qb-fixed-line is-dim">
-          <span>{nextSpecial.day} 号</span>
+          <span>{t("desk.quests.dayNumber", { day: nextSpecial.day })}</span>
           <Rewards lines={nextSpecial.rewards} />
         </div>
       )}
@@ -625,10 +648,10 @@ function SignInNotice({
       >
         <HudIcon name={signedToday ? "check" : "calendar"} />
         {actions.busy === "sign-in"
-          ? "盖章中…"
+          ? t("desk.quests.stamping")
           : signedToday
-            ? "今天已签，明天 4:00 再来"
-            : "盖章签到"}
+            ? t("desk.quests.signedToday")
+            : t("desk.quests.stampSign")}
       </button>
     </article>
   )
@@ -650,6 +673,7 @@ function OsuBanner({
   onBind: () => void
   onRewards: (lines: readonly MailAttachmentLine[]) => void
 }) {
+  const t = useT()
   const [failedCover, setFailedCover] = useState<string | null>(null)
   const tearing = daily.busy === "claim"
   const claimable = !!quest?.claimable && !tearing
@@ -672,13 +696,13 @@ function OsuBanner({
 
   const rules: string[] = []
   if (beatmap?.minAccuracy !== undefined)
-    rules.push(`准度 ≥ ${beatmap.minAccuracy}%`)
-  if (beatmap?.minRank !== undefined) rules.push(`评级 ≥ ${beatmap.minRank}`)
+    rules.push(t("desk.quests.ruleAccuracy", { minAccuracy: beatmap.minAccuracy }))
+  if (beatmap?.minRank !== undefined) rules.push(t("desk.quests.ruleRank", { minRank: beatmap.minRank }))
 
   return (
     <section
       className={`qb-osu ${showCover ? "has-cover" : ""} ${ping ? "is-ping" : ""}`}
-      aria-label="今日推荐谱面"
+      aria-label={t("desk.quests.osuTitle")}
     >
       {showCover && (
         <img
@@ -690,16 +714,16 @@ function OsuBanner({
       )}
       <div className="qb-osu__info">
         <header className="qb-osu__head">
-          <h4>今日推荐谱面</h4>
+          <h4>{t("desk.quests.osuTitle")}</h4>
           {daily.view?.passed && (
-            <span className="qb-osu__passed">今天已通过</span>
+            <span className="qb-osu__passed">{t("desk.quests.osuPassed")}</span>
           )}
         </header>
         {!beatmap ? (
           daily.failed ? (
             <>
               <p className="qb-osu__note">
-                今天的推荐谱面没取回来，可能是网络不稳。
+                {t("desk.quests.osuFetchFailed")}
               </p>
               <div className="qb-osu__actions">
                 <button
@@ -708,14 +732,14 @@ function OsuBanner({
                   onClick={daily.reload}
                 >
                   <HudIcon name="refresh" />
-                  再取一次
+                  {t("desk.quests.fetchAgain")}
                 </button>
               </div>
             </>
           ) : daily.view ? (
-            <p className="qb-osu__note">今天没有推荐谱面，改天再来看看。</p>
+            <p className="qb-osu__note">{t("desk.quests.osuNone")}</p>
           ) : (
-            <p className="qb-osu__note">正在取今天的谱面……</p>
+            <p className="qb-osu__note">{t("desk.quests.osuLoading")}</p>
           )
         ) : (
           <>
@@ -723,7 +747,7 @@ function OsuBanner({
               {beatmap.title}
             </b>
             <span className="qb-osu__rule">
-              {rules.length > 0 ? rules.join(" · ") : "Pass 就算，挂 NF 也行"}
+              {rules.length > 0 ? rules.join(" · ") : t("desk.quests.osuPassRule")}
             </span>
             {!daily.view?.passed && (
               <div className="qb-osu__actions">
@@ -734,7 +758,7 @@ function OsuBanner({
                   rel="noreferrer"
                 >
                   <HudIcon name="external" />
-                  去打
+                  {t("desk.quests.goPlay")}
                 </a>
                 {linkedAccount ? (
                   <button
@@ -744,10 +768,10 @@ function OsuBanner({
                     onClick={() => void daily.check()}
                   >
                     {daily.busy === "check"
-                      ? "检查中…"
+                      ? t("desk.quests.checking")
                       : daily.cooldown > 0
-                        ? `${daily.cooldown} 秒后可再查`
-                        : "查成绩"}
+                        ? t("desk.quests.checkCooldown", { cooldown: daily.cooldown })
+                        : t("desk.quests.checkScore")}
                   </button>
                 ) : (
                   <button
@@ -755,7 +779,7 @@ function OsuBanner({
                     className="qb-osu__secondary"
                     onClick={onBind}
                   >
-                    绑定 osu! 后可查成绩
+                    {t("desk.quests.bindToCheck")}
                   </button>
                 )}
               </div>
@@ -769,14 +793,14 @@ function OsuBanner({
           style={pullStyle(pull)}
           tabIndex={claimable ? 0 : undefined}
           role={claimable ? "button" : undefined}
-          aria-label={claimable ? "领取今日推荐谱面奖励" : undefined}
+          aria-label={claimable ? t("desk.quests.claimOsuAria") : undefined}
           aria-busy={tearing || undefined}
           {...(claimable ? handlers : {})}
         >
           {quest.claimed ? (
             <span className="qb-osu__claimed">
               <HudIcon name="check" />
-              奖励已领
+              {t("desk.quests.rewardClaimed")}
             </span>
           ) : (
             <>
@@ -784,10 +808,10 @@ function OsuBanner({
               {quest.claimable ? (
                 <span className="qb-osu__hint">
                   <HudIcon name="chevron-down" />
-                  {tearing ? "领取中…" : ready ? "松手领取" : "点一下领取"}
+                  {tearing ? t("desk.quests.claiming") : ready ? t("desk.quests.releaseClaim") : t("desk.quests.tapClaim")}
                 </span>
               ) : (
-                <span className="qb-osu__hint is-dim">通过后可领</span>
+                <span className="qb-osu__hint is-dim">{t("desk.quests.claimAfterPass")}</span>
               )}
             </>
           )}

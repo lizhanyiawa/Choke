@@ -1,4 +1,5 @@
 import { chatCardDrag } from "@/flat/chat/card-link"
+import { formatPublicId } from "@/lib/publicId"
 import {
   memo,
   useCallback,
@@ -2184,8 +2185,8 @@ export function AlbumPage() {
                         <dt>持有者</dt>
                         <dd>
                           {inspectorPublicDetail
-                            ? `${inspectorPublicDetail.owner.username} #${inspectorPublicDetail.owner.publicId}`
-                            : `${user.username}${user.publicId != null ? ` #${user.publicId}` : ""}`}
+                            ? `${inspectorPublicDetail.owner.username} #${formatPublicId(inspectorPublicDetail.owner.publicId)}`
+                            : `${user.username}${user.publicId != null ? ` #${formatPublicId(user.publicId)}` : ""}`}
                         </dd>
                       </div>
                       <div>

@@ -2,14 +2,16 @@ import { useState } from "react"
 
 import { playSfx } from "@/audio/sfx"
 import { emailLogin, emailRegister } from "@/desk/session/api"
+import { useT } from "@/i18n/messages"
 
 export type EmailAuthMode = "login" | "register"
 
 /**
  * 邮箱登录 / 注册的状态和提交。桌面的 EmailAuthForm 和扁平登录页共用，只换界面。
- * 成功后整页跳到 `/`，由那边决定进扁平首页还是桌面。
+ * 注册或未完成新手引导的账号跳到 `/home`（拟物桌面）；已完成引导的老号跳到 `/`。
  */
 export function useEmailAuth() {
+  const t = useT()
   const [mode, setMode] = useState<EmailAuthMode>("login")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -30,16 +32,15 @@ export function useEmailAuth() {
     setBusy(true)
     setError(null)
     try {
-      if (mode === "register") {
-        await emailRegister(email, password, username || undefined)
-      } else {
-        await emailLogin(email, password)
-      }
+      const account =
+        mode === "register"
+          ? await emailRegister(email, password, username || undefined)
+          : await emailLogin(email, password)
       playSfx("success")
-      window.location.href = "/"
+      window.location.href = account.onboarded ? "/" : "/home"
     } catch (reason) {
       playSfx("error")
-      setError(reason instanceof Error ? reason.message : "登录失败")
+      setError(reason instanceof Error ? reason.message : t("desk.login.loginFailed"))
       setErrorSeq((n) => n + 1)
     } finally {
       setBusy(false)

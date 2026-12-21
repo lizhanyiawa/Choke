@@ -10,9 +10,15 @@ import { useT } from "@/i18n/messages"
 export function GuestLoginButton({
   className = "bk-btn",
   label,
+  onBeforeStart,
+  hideTitle = false,
 }: {
   className?: string
   label?: string
+  /** 返回 false 时拦截游客建号（例如未勾选隐私协议） */
+  onBeforeStart?: () => boolean
+  /** 登录页等场景由 HoverTip 提供提示，不使用原生 title */
+  hideTitle?: boolean
 }) {
   const t = useT()
   const [busy, setBusy] = useState(false)
@@ -32,11 +38,12 @@ export function GuestLoginButton({
 
   const start = async () => {
     if (busy) return
+    if (onBeforeStart && !onBeforeStart()) return
     setBusy(true)
     setError(null)
     try {
       await createGuest()
-      window.location.href = "/"
+      window.location.href = "/home"
     } catch (reason) {
       setBusy(false)
       setError(reason instanceof Error ? reason.message : t("guest.failed"))
@@ -47,7 +54,7 @@ export function GuestLoginButton({
     <button
       type="button"
       className={className}
-      title={error ?? t("guest.hint")}
+      title={hideTitle ? undefined : (error ?? t("guest.hint"))}
       aria-disabled={busy || undefined}
       aria-busy={busy || undefined}
       style={busy ? { pointerEvents: "none", opacity: 0.7 } : undefined}

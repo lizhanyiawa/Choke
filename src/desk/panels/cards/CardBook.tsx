@@ -23,6 +23,7 @@ import {
   type UnlockProgress,
 } from "@/tutorial/unlocks"
 import "@/desk/panels/cards/card-book.css"
+import { useT } from "@/i18n/messages"
 
 /** 卡册书边的内外两枚书签，点击切换同一本书的章节。 */
 export const BOOK_SHELVES = ["album", "codex"] as const
@@ -47,7 +48,7 @@ const BookContext = createContext<BookApi | null>(null)
 
 function useCardBook(): BookApi {
   const book = use(BookContext)
-  if (!book) throw new Error("useCardBook 只能用在 CardBook 里面")
+  if (!book) throw new Error("useCardBook must be used inside CardBook")
   return book
 }
 
@@ -66,6 +67,7 @@ export function CardBook({
   progress: UnlockProgress
   children: ReactNode
 }) {
+  const t = useT()
   const panel = usePanel()
   const bookRef = useRef<HTMLElement>(null)
   const activeTransition = useRef<ViewTransition | null>(null)
@@ -154,7 +156,7 @@ export function CardBook({
       data-shelf={shelf}
       aria-label={meta.label}
     >
-      <nav className="card-book__tabs" aria-label="切换">
+      <nav className="card-book__tabs" aria-label={t("desk.cards.tabsAria2")}>
         {BOOK_SHELVES.map((id, index) => {
           const locked = !isModuleUnlocked(id, progress)
           return (
@@ -223,6 +225,7 @@ export function BookSpread({
   busy = false,
   tutorialId,
 }: SpreadProps) {
+  const t = useT()
   const book = useCardBook()
   const element = useRef<HTMLDivElement>(null)
   const prepared = useRef(false)
@@ -330,7 +333,7 @@ export function BookSpread({
               disabled={busy || pager.page <= 0}
               onClick={() => go(-1)}
             >
-              ‹ 上一页
+              {t("desk.cards.prevPage")}
             </button>
           </footer>
         )}
@@ -340,7 +343,7 @@ export function BookSpread({
           <button
             type="button"
             className="card-book__close"
-            aria-label="合上"
+            aria-label={t("desk.cards.closeBook")}
             data-tutorial-id={preload ? undefined : "hud-close"}
             onClick={book.close}
           >
@@ -356,7 +359,7 @@ export function BookSpread({
               disabled={busy || pager.page >= pager.pages - 1}
               onClick={() => go(1)}
             >
-              下一页 ›
+              {t("desk.cards.nextPage")}
             </button>
           </footer>
         )}

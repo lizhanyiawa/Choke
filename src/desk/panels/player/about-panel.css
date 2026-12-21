@@ -230,6 +230,10 @@
 .about-policy-card > b {
   font: 700 20px/1.3 var(--hud-display);
 }
+.about-policy-card h3 {
+  margin: 8px 0 0;
+  font: 700 14px/1.4 var(--hud-display);
+}
 .about-policy-card p {
   margin: 0;
   color: var(--hud-dim);

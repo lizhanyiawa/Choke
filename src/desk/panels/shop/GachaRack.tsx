@@ -24,11 +24,12 @@ import {
   percent,
   type GachaPoolItem,
 } from "@/desk/panels/shop/GachaStage"
-import { useLocale } from "@/i18n/locale"
+import { useLocale, getLocale } from "@/i18n/locale"
 import { rarityName } from "@/i18n/rarity"
 import "@/desk/hud/hud.css"
 import "@/desk/panels/shop/gacha-panel.css"
 import "@/desk/panels/shop/gacha-rack.css"
+import { useT, translate } from "@/i18n/messages"
 
 /** 点在这些"空白"上就收起抽卡台；卡包、按钮、胶囊、纸签、开出的卡都不算 */
 const BLANK =
@@ -74,11 +75,12 @@ function useBlankClose(close: () => void) {
 }
 
 function CloseButton({ onClick }: { onClick: () => void }) {
+  const t = useT()
   return (
     <button
       type="button"
       className="hud-window__close"
-      aria-label="关闭"
+      aria-label={t("desk.shop.close")}
       data-sfx="none"
       data-tutorial-id="hud-close"
       onClick={onClick}
@@ -151,6 +153,7 @@ export function GachaRack({
   /** 操作胶囊上的按钮 */
   actions?: ReactNode
 }) {
+  const t = useT()
   const panel = usePanel()
   const blank = useBlankClose(panel.close)
   const current = pools.find((item) => item.id === pool)
@@ -165,13 +168,13 @@ export function GachaRack({
         {/* 卡池胶囊：只是字，不接鼠标 */}
         <div className="gr-badge">
           <span className="gr-badge__tag">
-            <b>抽卡</b>
+            <b>{t("desk.shop.openPacksBadge")}</b>
             <em>GACHA</em>
           </span>
-          <b className="gr-badge__name">{`${name}卡包`}</b>
+          <b className="gr-badge__name">{t("desk.shop.packName", { name })}</b>
           <span className="gr-badge__note">{GACHA_NOTE[pool]}</span>
           <span className="gr-badge__stock">
-            库存 <b>{count ?? "?"}</b> 包 · 每包 {packSize} 张
+            {t("desk.shop.stock")} <b>{count ?? "?"}</b> {t("desk.shop.packsPerPack", { packSize })}
           </span>
         </div>
         <div className="gr-tools">
@@ -191,7 +194,7 @@ export function GachaRack({
               type="button"
               className="gr-lift__pack"
               ref={artRef}
-              aria-label={`拆开${name}卡包`}
+              aria-label={t("desk.shop.tearOpenPack", { name })}
               disabled={!canOpen}
               data-sfx="none"
               onClick={onOpen}
@@ -215,7 +218,7 @@ export function GachaRack({
                     onChange={() => onSkip(!skip)}
                   />
                   <span className="gacha-skip__track" aria-hidden />
-                  <span>跳过开包动画</span>
+                  <span>{t("desk.shop.skipAnimation")}</span>
                 </label>
               </div>
               {notices && <div className="gr-band__notices">{notices}</div>}
@@ -270,6 +273,7 @@ function RackOdds({
   weights: Record<string, number> | undefined
   foilRate: number | undefined
 }) {
+  const t = useT()
   const locale = useLocale()
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -315,7 +319,7 @@ function RackOdds({
         className="gr-odds__btn"
         aria-expanded={open}
         aria-controls={open ? noteId : undefined}
-        title="出卡概率"
+        title={t("desk.shop.cardOdds")}
         data-sfx="none"
         onClick={() => {
           playSfx(open ? "close" : "pick")
@@ -323,13 +327,13 @@ function RackOdds({
         }}
       >
         <HudIcon name="info" />
-        <span>出卡概率</span>
+        <span>{t("desk.shop.cardOdds")}</span>
       </button>
       {open && (
         <div className="gr-odds__note" id={noteId}>
-          <h3>出卡概率</h3>
+          <h3>{t("desk.shop.cardOdds")}</h3>
           {odds.length ? (
-            <dl aria-label="出卡概率">
+            <dl aria-label={t("desk.shop.cardOdds")}>
               {odds.map(([rarity, chance]) => (
                 <div
                   key={rarity}
@@ -346,14 +350,14 @@ function RackOdds({
                 <div className="gr-odds__foil">
                   <dt>
                     <HudIcon name="sparkle" />
-                    闪卡
+                    {t("desk.shop.foil")}
                   </dt>
                   <dd>{percent(foilRate * 100)}</dd>
                 </div>
               )}
             </dl>
           ) : (
-            <p>概率还没读出来。</p>
+            <p>{t("desk.shop.oddsNotLoaded")}</p>
           )}
         </div>
       )}
@@ -376,6 +380,7 @@ function PackFan({
   onSelect: (id: PackPool) => void
   disabled?: boolean
 }) {
+  const t = useT()
   const rowRef = useRef<HTMLDivElement>(null)
   const mid = (pools.length - 1) / 2
 
@@ -390,12 +395,12 @@ function PackFan({
   }, [pool, pools.length])
 
   return (
-    <nav className="gr-fan" aria-label="卡池">
+    <nav className="gr-fan" aria-label={t("desk.shop.packPicker")}>
       <div
         className="gr-fan__row"
         ref={rowRef}
         role="group"
-        aria-label="卡池"
+        aria-label={t("desk.shop.packPicker")}
         // 滚轮竖着滚也能横滑（只在排不下时有效果）
         onWheel={(event) => {
           if (event.deltaY && !event.deltaX)
@@ -411,7 +416,7 @@ function PackFan({
               type="button"
               className={`gr-slot ${item.count === 0 ? "is-zero" : ""}`}
               aria-pressed={pool === item.id}
-              aria-label={`${item.name}卡包，库存 ${item.count ?? "未知"}`}
+              aria-label={translate(getLocale(), "desk.shop.packStockAria", { name: item.name, count: item.count ?? translate(getLocale(), "desk.shop.unknownCount") })}
               disabled={disabled}
               data-sfx="none"
               style={

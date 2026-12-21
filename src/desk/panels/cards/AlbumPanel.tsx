@@ -50,13 +50,22 @@ import {
   defaultSortOrder,
 } from "@/desk/panels/cards/cardFilter"
 import "@/desk/panels/cards/album-panel.css"
+import { useT, translate } from "@/i18n/messages"
 
 const SORT_OPTIONS: HudOption<CardSort>[] = [
-  { value: "recent", label: "最近获得" },
-  { value: "rarity", label: "稀有度" },
-  { value: "level", label: "等级" },
+  { value: "recent", get label() {
+    return translate(getLocale(), "desk.cards.sortRecent")
+  } },
+  { value: "rarity", get label() {
+    return translate(getLocale(), "desk.cards.rarityLabel")
+  } },
+  { value: "level", get label() {
+    return translate(getLocale(), "desk.cards.sortLevel")
+  } },
   { value: "pp", label: "pp" },
-  { value: "name", label: "名字" },
+  { value: "name", get label() {
+    return translate(getLocale(), "desk.cards.sortName")
+  } },
 ]
 /** 搜索词上限（与服务端一致） */
 const QUERY_MAX = 64
@@ -84,6 +93,7 @@ export const AlbumPanel = memo(function AlbumPanel({
 }: {
   userId: string | null
 }) {
+  const t = useT()
   const panel = usePanel()
   const [filter, setFilter] = useState<AlbumFilter>(NO_FILTER)
   const [moreFilters, setMoreFilters] = useState(false)
@@ -139,10 +149,10 @@ export const AlbumPanel = memo(function AlbumPanel({
           code === "feature_locked"
             ? error instanceof Error
               ? error.message
-              : "回收尚未解锁"
+              : translate(getLocale(), "desk.cards.recycleLocked")
             : error instanceof Error
               ? error.message
-              : "读取回收额度失败"
+              : translate(getLocale(), "desk.cards.quotaFailed")
         )
       })
     return () => ctl.abort()
@@ -221,7 +231,7 @@ export const AlbumPanel = memo(function AlbumPanel({
         return {
           rows: [],
           total: 0,
-          error: error instanceof Error ? error.message : "加载失败",
+          error: error instanceof Error ? error.message : translate(getLocale(), "desk.cards.loadFailed"),
         }
       }
     },
@@ -248,17 +258,17 @@ export const AlbumPanel = memo(function AlbumPanel({
         left={
           <>
             <p className="bk-note">
-              登录后查看卡册。开包抽到的卡都插在这里，可以拖到桌上摆着。
+              {t("desk.cards.loginToView")}
             </p>
             <div className="login-actions">
               <a className="bk-btn bk-btn--main album-login" href="/auth/osu">
-                用 osu! 登录
+                {t("desk.cards.loginOsu")}
               </a>
               <GuestLoginButton className="bk-btn bk-btn--ghost album-login" />
             </div>
           </>
         }
-        right={<div className="bk-empty album-fill">还没有登录</div>}
+        right={<div className="bk-empty album-fill">{t("desk.cards.notLoggedIn")}</div>}
       />
     )
   }
@@ -365,10 +375,10 @@ export const AlbumPanel = memo(function AlbumPanel({
           remaining: res.remaining,
         })
         const skipNote = res.skipped?.length
-          ? `（跳过 ${res.skipped.length} 张出征/在售卡）`
+          ? t("desk.cards.skipNote", { length: res.skipped.length })
           : ""
         setBatchNotice(
-          `已回收 ${res.recycledCount} 张卡，获得 ${res.coinsGained} 金币 · 全价剩余 ${res.remaining}/${res.dailyLimit}${skipNote}`
+          t("desk.cards.recycleDone", { recycledCount: res.recycledCount, coinsGained: res.coinsGained, remaining: res.remaining, dailyLimit: res.dailyLimit, skipNote })
         )
         panel.invalidate()
         return
@@ -384,10 +394,20 @@ export const AlbumPanel = memo(function AlbumPanel({
         .filter((s) => s.itemId.startsWith("exp-"))
         .map((s) => `${ITEMS[s.itemId]?.name ?? s.itemId} ×${s.count}`)
       const skipNote = res.skipped?.length
-        ? `（跳过 ${res.skipped.length} 张出征/在售卡）`
+        ? t("desk.cards.skipNote", { length: res.skipped.length })
         : ""
+      const extra = [
+        ...expParts,
+        ...(res.expGained > 0 ? [t("desk.cards.batchExpPool", { n: res.expGained.toLocaleString("en-US") })] : []),
+        ...(res.essenceGained > 0 ? [t("desk.cards.batchEssence", { n: res.essenceGained })] : []),
+      ]
       setBatchNotice(
-        `已分解 ${res.removedUserCardIds.length} 张卡，获得 ${shardCount} 片碎片${expParts.length > 0 ? `、${expParts.join("、")}` : ""}${res.expGained > 0 ? `、${res.expGained.toLocaleString("en-US")} 经验池` : ""}${res.essenceGained > 0 ? `、${res.essenceGained} 精华` : ""}${skipNote}`
+        t("desk.cards.batchDismantled", {
+          count: res.removedUserCardIds.length,
+          shards: shardCount,
+          extra: extra.length > 0 ? t("desk.cards.batchExtra", { list: extra.join(t("desk.cards.listSep")) }) : "",
+          skipNote,
+        })
       )
       panel.invalidate()
     } catch (error) {
@@ -395,19 +415,19 @@ export const AlbumPanel = memo(function AlbumPanel({
       const code = error instanceof ApiError ? error.code : undefined
       if (code === "daily_limit_reached") {
         setBatchNotice(
-          error instanceof Error ? error.message : "今日回收额度已用完"
+          error instanceof Error ? error.message : t("desk.cards.quotaUsedUp")
         )
       } else if (code === "feature_locked") {
         setBatchNotice(
-          error instanceof Error ? error.message : "该功能尚未解锁"
+          error instanceof Error ? error.message : t("desk.cards.notUnlocked")
         )
       } else {
         setBatchNotice(
           error instanceof Error
             ? error.message
             : batchMode === "recycle"
-              ? "批量回收失败"
-              : "批量分解失败"
+              ? t("desk.cards.batchRecycleFailed")
+              : t("desk.cards.batchDismantleFailed")
         )
       }
     } finally {
@@ -415,7 +435,7 @@ export const AlbumPanel = memo(function AlbumPanel({
     }
   }
 
-  const batchLabel = batchMode === "recycle" ? "回收" : "分解"
+  const batchLabel = batchMode === "recycle" ? t("desk.cards.verbRecycle") : t("desk.cards.verbDismantle")
 
   const renderPage = (index: number, result: Result | null) => {
     const current = index === page
@@ -446,7 +466,7 @@ export const AlbumPanel = memo(function AlbumPanel({
         <div
           className="album-sheet__grid"
           style={{ visibility: ready ? undefined : "hidden" }}
-          aria-label={ready && items ? label : "加载中"}
+          aria-label={ready && items ? label : t("desk.cards.loadingAria")}
           aria-busy={ready && !busy ? undefined : true}
         >
           {items?.map((row) => (
@@ -502,7 +522,7 @@ export const AlbumPanel = memo(function AlbumPanel({
         aside={
           <p className="album-count">
             <b>{ready && !failed ? total.toLocaleString("en-US") : "—"}</b>
-            <span>{filtered ? "张符合筛选" : "张已收集"}</span>
+            <span>{filtered ? t("desk.cards.countFiltered") : t("desk.cards.countCollected")}</span>
           </p>
         }
         left={
@@ -513,12 +533,12 @@ export const AlbumPanel = memo(function AlbumPanel({
                 value={query}
                 maxLength={QUERY_MAX}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="搜索玩家名"
-                aria-label="搜索玩家名"
+                placeholder={t("desk.cards.searchPlayer")}
+                aria-label={t("desk.cards.searchPlayer")}
               />
               <HudSelect
                 look="book"
-                label="排序"
+                label={t("desk.cards.sort")}
                 minWidth={140}
                 value={sort}
                 options={SORT_OPTIONS}
@@ -532,15 +552,15 @@ export const AlbumPanel = memo(function AlbumPanel({
               <button
                 type="button"
                 className="bk-chip album-head__order"
-                aria-label={`排序方向：${order === "asc" ? "升序" : "降序"}，点击切换`}
-                title="切换升序 / 降序"
+                aria-label={t("desk.cards.sortDirAria", { order: order === "asc" ? t("desk.cards.sortAsc") : t("desk.cards.sortDesc") })}
+                title={t("desk.cards.sortToggleTitle")}
                 onClick={() => {
                   playSfx("tick")
                   setOrder(order === "asc" ? "desc" : "asc")
                   resetPage()
                 }}
               >
-                {order === "asc" ? "↑ 升序" : "↓ 降序"}
+                {order === "asc" ? t("desk.cards.ascending") : t("desk.cards.descending")}
               </button>
               <button
                 type="button"
@@ -550,7 +570,7 @@ export const AlbumPanel = memo(function AlbumPanel({
                 onClick={() => startBatch("dismantle")}
               >
                 <LuTrash2 size={14} aria-hidden />
-                {batchMode === "dismantle" ? "退出分解" : "批量分解"}
+                {batchMode === "dismantle" ? t("desk.cards.exitDismantle") : t("desk.cards.bulkDismantle")}
               </button>
               <button
                 type="button"
@@ -560,7 +580,7 @@ export const AlbumPanel = memo(function AlbumPanel({
                 onClick={() => startBatch("recycle")}
               >
                 <LuRecycle size={14} aria-hidden />
-                {batchMode === "recycle" ? "退出回收" : "批量回收"}
+                {batchMode === "recycle" ? t("desk.cards.exitRecycle") : t("desk.cards.bulkRecycle")}
               </button>
             </div>
 
@@ -568,7 +588,7 @@ export const AlbumPanel = memo(function AlbumPanel({
               <div
                 className="album-batch-bar"
                 role="region"
-                aria-label={`批量${batchLabel}操作栏`}
+                aria-label={t("desk.cards.batchBarAria", { batchLabel })}
               >
                 <button
                   type="button"
@@ -582,7 +602,7 @@ export const AlbumPanel = memo(function AlbumPanel({
                   }
                   onClick={selectCurrentPage}
                 >
-                  本页全选
+                  {t("desk.cards.selectPage")}
                 </button>
                 <button
                   type="button"
@@ -594,25 +614,22 @@ export const AlbumPanel = memo(function AlbumPanel({
                     setBatchConfirm(false)
                   }}
                 >
-                  清空
+                  {t("desk.cards.clearSelection")}
                 </button>
                 <span className="album-batch-bar__info" aria-live="polite">
                   {batchMode === "recycle" ? (
                     (recycleLockMsg ?? (
                       <>
-                        已选 {selectedIds.length} · 预计 +{estimatedCoins} 金币
-                        · 全价剩余{" "}
-                        {recycleQuota
+                        {t("desk.cards.recycleSummary", { length: selectedIds.length, estimatedCoins, recycleQuota: recycleQuota
                           ? recycleQuota.remaining > 0
                             ? `${recycleQuota.remaining}/${recycleQuota.dailyLimit}`
-                            : "0（按 25% 折价）"
-                          : "—/—"}
+                            : t("desk.cards.recycleQuotaZero")
+                          : "—/—" })}
                       </>
                     ))
                   ) : (
                     <>
-                      已选 {selectedIds.length} / 60 · 预计 +
-                      {selectedIds.length * SHARDS_PER_DISMANTLE} 碎片
+                      {t("desk.cards.dismantleSummary", { length: selectedIds.length, length2: selectedIds.length * SHARDS_PER_DISMANTLE })}
                     </>
                   )}
                 </span>
@@ -628,9 +645,9 @@ export const AlbumPanel = memo(function AlbumPanel({
                 >
                   {batchMode === "recycle" ? <LuRecycle size={14} aria-hidden /> : <LuTrash2 size={14} aria-hidden />}
                   {batchBusy
-                    ? `${batchLabel}中…`
+                    ? t("desk.cards.batchBusy", { batchLabel })
                     : batchConfirm
-                      ? `确认${batchLabel} ${selectedIds.length} 张`
+                      ? t("desk.cards.batchConfirm", { batchLabel, length: selectedIds.length })
                       : `${batchLabel} (${selectedIds.length})`}
                 </button>
                 {batchNotice && (
@@ -653,26 +670,26 @@ export const AlbumPanel = memo(function AlbumPanel({
 
             {!empty &&
               !failed &&
-              sheet(rows && rows.slice(0, LEFT_SIZE), LEFT_SIZE, "卡册左页")}
+              sheet(rows && rows.slice(0, LEFT_SIZE), LEFT_SIZE, t("desk.cards.leftPage"))}
           </>
         }
         right={
           failed ? (
             <div className="bk-empty bk-error album-fill" role="alert">
-              <span>卡册读取失败：{result.error}</span>
+              <span>{t("desk.cards.albumLoadFailed", { error: result.error ?? "" })}</span>
               <button
                 type="button"
                 className="bk-btn"
                 onClick={panel.invalidate}
               >
-                重试
+                {t("desk.cards.retry")}
               </button>
             </div>
           ) : empty ? (
             // 有筛选生效导致 0 张 ≠ 卡册真的是空的：前者给「清空筛选」，后者给「去开包」
             <div className="bk-empty album-fill">
               <span>
-                {filtered ? "当前筛选下没有符合条件的卡" : "还没有卡"}
+                {filtered ? t("desk.cards.emptyFiltered") : t("desk.cards.emptyAlbum")}
               </span>
               {filtered ? (
                 <button
@@ -680,7 +697,7 @@ export const AlbumPanel = memo(function AlbumPanel({
                   className="bk-btn bk-btn--main"
                   onClick={clearAll}
                 >
-                  清空筛选
+                  {t("desk.cards.clearFilters")}
                 </button>
               ) : (
                 <button
@@ -688,7 +705,7 @@ export const AlbumPanel = memo(function AlbumPanel({
                   className="bk-btn bk-btn--main"
                   onClick={() => panel.open("packs")}
                 >
-                  去开包
+                  {t("desk.cards.goOpenPacks")}
                 </button>
               )}
             </div>
@@ -696,7 +713,7 @@ export const AlbumPanel = memo(function AlbumPanel({
             sheet(
               rows && rows.slice(LEFT_SIZE),
               PAGE_SIZE - LEFT_SIZE,
-              "卡册右页"
+              t("desk.cards.rightPage")
             )
           )
         }
@@ -741,6 +758,7 @@ const AlbumSlot = memo(function AlbumSlot({
   onDetail: (row: ApiUserCard) => void
   onToggleSelect: (row: ApiUserCard) => void
 }) {
+  const t = useT()
   const face = toFace(row)
   const hero = isHeroCardId(row.id)
   const disabledInBatch = batchMode && hero
@@ -764,8 +782,8 @@ const AlbumSlot = memo(function AlbumSlot({
       tabIndex={disabledInBatch ? -1 : 0}
       aria-pressed={batchMode ? selected : undefined}
       aria-disabled={disabled || undefined}
-      title={disabledInBatch ? "本体卡不可分解" : undefined}
-      aria-label={`${row.name}，${rarityName(row.rarity, getLocale())}，Lv.${row.level}${row.foil ? "，闪卡" : ""}${onDesk ? "，在桌面" : ""}${batchMode ? (selected ? "，已选中" : "，点击选中") : "，查看详情"}`}
+      title={disabledInBatch ? t("desk.cards.signatureNoDismantle") : undefined}
+      aria-label={`${row.name}，${rarityName(row.rarity, getLocale())}，Lv.${row.level}${row.foil ? t("desk.cards.ariaFoil") : ""}${onDesk ? t("desk.cards.ariaOnDesk") : ""}${batchMode ? (selected ? t("desk.cards.ariaSelected") : t("desk.cards.ariaClickSelect")) : t("desk.cards.ariaViewDetails")}`}
       onPointerDown={
         batchMode
           ? undefined
@@ -789,7 +807,7 @@ const AlbumSlot = memo(function AlbumSlot({
         </span>
       )}
       <div className="album-slot__tags">
-        {onDesk && <span className="bk-tag album-slot__on-desk">在桌面</span>}
+        {onDesk && <span className="bk-tag album-slot__on-desk">{t("desk.cards.onDesk")}</span>}
         {row.level < levelCap(hero) && <ReadyBadge row={row} />}
       </div>
     </div>
@@ -797,7 +815,8 @@ const AlbumSlot = memo(function AlbumSlot({
 })
 
 function ReadyBadge({ row }: { row: ApiUserCard }) {
+  const t = useT()
   const need = expToNext(row.level, row.rarity, isHeroCardId(row.id))
   if (need <= 0 || row.exp < need) return null
-  return <span className="bk-tag album-slot__ready">可升级</span>
+  return <span className="bk-tag album-slot__ready">{t("desk.cards.upgradable")}</span>
 }

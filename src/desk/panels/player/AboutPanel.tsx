@@ -1,14 +1,16 @@
-import { useRef, useState } from "react"
+import { Fragment, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 
 import { playSfx } from "@/audio/sfx"
-import { PRIVACY_POLICY } from "@/telemetry/policy"
+import { PRIVACY_POLICY } from "@/flat/login/legalDocs"
 import { useModal } from "@/ui/useModal"
 import { usePresence } from "@/ui/usePresence"
 
 import { HudIcon } from "@/desk/hud/HudIcon"
 import { HudSection } from "@/desk/hud/HudParts"
 import "@/desk/panels/player/about-panel.css"
+import { useT, translate } from "@/i18n/messages"
+import { getLocale } from "@/i18n/locale"
 
 /** vite.config.ts 从 package.json 注入 */
 const VERSION = String(import.meta.env.VITE_APP_VERSION ?? "0.0.0")
@@ -16,23 +18,39 @@ const VERSION = String(import.meta.env.VITE_APP_VERSION ?? "0.0.0")
 const TOOLS = [
   {
     href: "/card-lab",
-    label: "卡面实验室",
-    note: "自动加载 src/lab/faces/ 下所有卡面版本，并排对比材质、尺寸、战斗态和本体卡命座。",
+    get label() {
+    return translate(getLocale(), "desk.player.labCardFace")
+  },
+    get note() {
+    return translate(getLocale(), "desk.player.labCardFaceNote")
+  },
   },
   {
     href: "/card-editor",
-    label: "卡牌编辑器",
-    note: "手动拼一张卡，检查字段、卡面和技能排布。",
+    get label() {
+    return translate(getLocale(), "desk.player.labCardEditor")
+  },
+    get note() {
+    return translate(getLocale(), "desk.player.labCardEditorNote")
+  },
   },
   {
     href: "/pool-lab",
-    label: "卡池实验室",
-    note: "导入排行榜数据，构建卡池并导出卡定义。",
+    get label() {
+    return translate(getLocale(), "desk.player.labPool")
+  },
+    get note() {
+    return translate(getLocale(), "desk.player.labPoolNote")
+  },
   },
   {
     href: "/holo-lab",
-    label: "全息参考",
-    note: "22 种闪卡全息特效，用游戏里的卡面逐个预览。",
+    get label() {
+    return translate(getLocale(), "desk.player.labHolo")
+  },
+    get note() {
+    return translate(getLocale(), "desk.player.labHoloNote")
+  },
     external: false,
   },
   // 音效实验室和战斗预览只在开发模式存在，正式版不带
@@ -40,14 +58,22 @@ const TOOLS = [
     ? [
         {
           href: "/battle-lab",
-          label: "战斗预览",
-          note: "直接进入战斗，遭遇全部可选（含没上架的），不发奖励、不记弱点发现。",
+          get label() {
+    return translate(getLocale(), "desk.player.labBattle")
+  },
+          get note() {
+    return translate(getLocale(), "desk.player.labBattleNote")
+  },
           external: false,
         },
         {
           href: "/sfx-lab",
-          label: "音效实验室",
-          note: "按游戏内的播放链路试听全部音效，对比合成与录音，挑选素材并导出清单。",
+          get label() {
+    return translate(getLocale(), "desk.player.labSound")
+  },
+          get note() {
+    return translate(getLocale(), "desk.player.labSoundNote")
+  },
           external: false,
         },
       ]
@@ -55,21 +81,28 @@ const TOOLS = [
 ]
 
 const CONTRIBUTORS = [
-  { name: "Glimmer_Miku", role: "策划 / 后端 / 战斗规则" },
-  { name: "Yqihotaru", role: "桌面亮色主题 / 分辨率适配" },
-  { name: "Claude", role: "战斗界面与表现" },
+  { name: "Glimmer_Miku", get role() {
+    return translate(getLocale(), "desk.player.roleDesign")
+  } },
+  { name: "Yqihotaru", get role() {
+    return translate(getLocale(), "desk.player.roleLightTheme")
+  } },
 ]
 
 const POLICIES = {
-  privacy: PRIVACY_POLICY,
+  privacy: { title: PRIVACY_POLICY.title },
   terms: {
-    title: "游玩协议",
-    body: [
-      "Choke! 是非盈利同人项目，与 osu! 官方无关。",
-      "禁止利用漏洞、脚本或市场对倒获取不当利益；违规账号可被限制市场功能或封禁。",
-      "市场交易以服务端记录为准；因误操作导致的交易不会回滚。",
-      "游戏内所有玩家卡面素材版权归原作者与 osu! 所有，仅用于展示。",
-    ],
+    get title() {
+    return translate(getLocale(), "desk.player.playTerms")
+  },
+    get body() {
+      return [
+        translate(getLocale(), "desk.player.termsBody1"),
+        translate(getLocale(), "desk.player.termsBody2"),
+        translate(getLocale(), "desk.player.termsBody3"),
+        translate(getLocale(), "desk.player.termsBody4"),
+      ]
+    },
   },
 } as const
 
@@ -83,6 +116,7 @@ const POLICY_EXIT_MS = 170
  * 右边是项目说明、参与者、两份协议；开发模式下多一组实验页入口。
  */
 export function AboutPanel() {
+  const t = useT()
   /** 正在看的是哪一份；关掉之后先留着，离场动画播完前内容不能空 */
   const [policy, setPolicy] = useState<PolicyKey>("privacy")
   const [open, setOpen] = useState(false)
@@ -105,7 +139,7 @@ export function AboutPanel() {
     <>
       <section className="about" data-hud-backdrop>
         <div className="about-stage" data-hud-backdrop>
-          <figure className="about-sign" aria-label="Choke! 标识牌">
+          <figure className="about-sign" aria-label={t("desk.player.signAria")}>
             <div className="about-sign__slab">
               {/* 暗色用浅色稿，亮色用深色稿（同登录页） */}
               <img
@@ -120,9 +154,9 @@ export function AboutPanel() {
                 aria-hidden
               />
               <p className="about-sign__motto">
-                把 osu! 玩家做成卡牌
+                {t("desk.player.signTagline")}
                 <br />
-                开包 · 收藏 · 组队 · 远征
+                {t("desk.player.signLoop")}
               </p>
             </div>
             <div className="about-sign__base">
@@ -138,31 +172,31 @@ export function AboutPanel() {
               className="hud-btn hud-btn--sm hud-btn--ghost"
               onClick={() => show("privacy")}
             >
-              隐私政策
+              {t("desk.player.privacyPolicy")}
             </button>
             <button
               type="button"
               className="hud-btn hud-btn--sm hud-btn--ghost"
               onClick={() => show("terms")}
             >
-              游玩协议
+              {t("desk.player.playTerms")}
             </button>
           </div>
         </div>
 
-        <aside className="about-aside" aria-label="关于 Choke!">
+        <aside className="about-aside" aria-label={t("desk.player.asideAria")}>
           <section className="about-block">
-            <HudSection icon="info" title="项目说明" />
+            <HudSection icon="info" title={t("desk.player.projectInfo")} />
             <p className="about-text">
-              把 osu! 玩家数据做成卡牌：开包、收藏、组卡、战斗。
+              {t("desk.player.projectBlurb")}
             </p>
             <p className="about-note">
-              非官方粉丝作品；玩家数据来自 osu! 公开 API 与公开排行榜。
+              {t("desk.player.projectDisclaimer")}
             </p>
           </section>
 
           <section className="about-block">
-            <HudSection icon="user" title="参与者" />
+            <HudSection icon="user" title={t("desk.player.contributors")} />
             <ul className="about-people">
               {CONTRIBUTORS.map((person) => (
                 <li key={person.name}>
@@ -175,7 +209,7 @@ export function AboutPanel() {
 
           {TOOLS.length > 0 && (
             <section className="about-block">
-              <HudSection icon="flask" title="实验室工具" aside="开发模式" />
+              <HudSection icon="flask" title={t("desk.player.labTools")} aside={t("desk.player.devMode")} />
               <ul className="about-tools">
                 {TOOLS.map((tool) => (
                   <li key={tool.href}>
@@ -218,15 +252,27 @@ export function AboutPanel() {
                 {policy === "privacy" ? "PRIVACY" : "TERMS"}
               </span>
               <b>{POLICIES[policy].title}</b>
-              {POLICIES[policy].body.map((line) => (
-                <p key={line}>{line}</p>
-              ))}
+              {policy === "privacy" ? (
+                <>
+                  <p>{PRIVACY_POLICY.summary}</p>
+                  {PRIVACY_POLICY.sections.map((section) => (
+                    <Fragment key={section.heading}>
+                      <h3>{section.heading}</h3>
+                      {section.body.map((line) => (
+                        <p key={line}>{line}</p>
+                      ))}
+                    </Fragment>
+                  ))}
+                </>
+              ) : (
+                POLICIES.terms.body.map((line) => <p key={line}>{line}</p>)
+              )}
               <button
                 type="button"
                 className="hud-btn hud-btn--primary"
                 onClick={close}
               >
-                我知道了
+                {t("desk.player.gotIt")}
               </button>
             </div>
           </div>,

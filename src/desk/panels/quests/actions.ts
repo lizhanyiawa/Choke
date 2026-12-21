@@ -11,6 +11,7 @@ import { refreshProgress } from "@/tutorial/store"
 import type { MailAttachmentLine } from "@choke/shared/mail"
 
 import { refreshQuests } from "./store"
+import { useT } from "@/i18n/messages"
 
 export type QuestBusy = "sign-in" | "claim-all" | `quest:${string}` | null
 
@@ -51,6 +52,7 @@ interface Granted {
 
 /** 完成签到或领奖后刷新任务总览和背包。 */
 export function useQuestActionsFor({ userId, notify, onGranted, onRewards }: QuestEnv): QuestActions {
+  const t = useT()
   const [busy, setBusy] = useState<QuestBusy>(null)
   // busy 要到下一次渲染才看得到新值；拦连点得用当场生效的 ref
   const running = useRef(false)
@@ -61,7 +63,7 @@ export function useQuestActionsFor({ userId, notify, onGranted, onRewards }: Que
     setBusy(key)
     try {
       const { rewards, nothing } = await call()
-      if (nothing) notify("现在没有可以领的", "info")
+      if (nothing) notify(t("desk.quests.nothingToClaim"), "info")
       else onRewards?.(rewards)
       // 顶栏的数字不用排在任务总览后面等，一起发出去
       onGranted()
@@ -70,7 +72,7 @@ export function useQuestActionsFor({ userId, notify, onGranted, onRewards }: Que
       await refreshQuests()
       return rewards
     } catch (error) {
-      notify(error instanceof Error ? error.message : "出了点问题，请稍后再试", "error")
+      notify(error instanceof Error ? error.message : t("desk.quests.somethingWrong"), "error")
       // hasOwn：错误码是服务端给的字符串，直接下标取会把 constructor 这类原型上的名字也当成命中
       if (error instanceof ApiError && error.code && Object.hasOwn(STALE_CODES, error.code)) await refreshQuests()
       return null

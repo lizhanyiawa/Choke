@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react"
+
+import { formatPublicId } from "@/lib/publicId"
 import {
   LuBan,
   LuFlag,
@@ -65,7 +67,7 @@ export function PlayerProfile({
         <div>
           <h3>{person.username}</h3>
           <span>
-            #{person.publicId}
+            #{formatPublicId(person.publicId)}
             {data && ` · Lv.${data.level}`}
           </span>
         </div>

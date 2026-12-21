@@ -12,6 +12,8 @@ const PlantationPot = lazy(() =>
   import("@/plantation/PlantationDeskLink").then((m) => ({ default: m.PlantationPot })),
 )
 import "@/desk/desk-objects.css"
+import { useT, translate } from "@/i18n/messages"
+import { getLocale } from "@/i18n/locale"
 
 export interface DealButtonState {
   pool: PackPool
@@ -60,7 +62,7 @@ const URGENT_MS = 3_600_000
 function clockOf(ms: number): string {
   const minutes = Math.floor(ms / 60_000)
   const days = Math.floor(minutes / 1440)
-  if (days > 0) return `${days} 天 ${Math.floor((minutes % 1440) / 60)} 时`
+  if (days > 0) return translate(getLocale(), "desk.shell.clockDaysHours", { days, floor: Math.floor((minutes % 1440) / 60) })
   return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`
 }
 
@@ -76,6 +78,7 @@ export function DeskObject({
   expedition = null,
   badge = 0,
 }: Props) {
+  const t = useT()
   const meta = OBJECT_META[id]
   return (
     <div
@@ -123,7 +126,7 @@ export function DeskObject({
                 (username ?? "?").slice(0, 1).toUpperCase()
               )}
             </div>
-            <b>{username ?? "未登录"}</b>
+            <b>{username ?? t("desk.shell.notLoggedIn")}</b>
             <i className="obj-badge__code" />
           </div>
         </div>
@@ -202,26 +205,26 @@ export function DeskObject({
               />
               <em className="obj-mat__time">
                 {expedition.leftMs > 0
-                  ? `${expedition.suspended ? "已保存" : "远征中"} · ${clockOf(expedition.leftMs)}`
-                  : "正在结算"}
+                  ? `${expedition.suspended ? t("desk.shell.expSaved") : t("desk.shell.onExpedition")} · ${clockOf(expedition.leftMs)}`
+                  : t("desk.shell.settling")}
               </em>
               {/* 悬停时浮在垫子上方的小卡：完整信息 */}
               <div className="obj-mat__peek">
                 <strong>{expedition.mapName}</strong>
                 <small>
-                  第 {expedition.step} 步
+                  {t("desk.shell.stepN", { step: expedition.step })}
                   {expedition.maxStars > 0 &&
                     ` · ★ ${expedition.stars}/${expedition.maxStars}`}
                 </small>
                 <small>
                   HP {expedition.hpPct}%
                   {expedition.leftMs > 0 &&
-                    ` · 剩 ${formatLeft(expedition.leftMs)}`}
+                    t("desk.shell.timeLeft", { leftMs: formatLeft(expedition.leftMs) })}
                 </small>
                 <em>
                   {expedition.suspended
-                    ? "点对战垫继续远征"
-                    : "点对战垫回到地图"}{" "}
+                    ? t("desk.shell.matContinue")
+                    : t("desk.shell.matBackToMap")}{" "}
                   ›
                 </em>
               </div>
@@ -315,6 +318,7 @@ function PoolPicker({
   pool: PackPool
   onPool: (pool: PackPool) => void
 }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
 
@@ -345,7 +349,7 @@ function PoolPicker({
         className="obj-pick__box"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`当前${POOL_META[pool].label}，切换卡池`}
+        aria-label={t("desk.shell.currentPoolSwitch", { label: POOL_META[pool].label })}
         onClick={() => setOpen((v) => !v)}
       >
         <i
@@ -356,7 +360,7 @@ function PoolPicker({
         <i className="obj-pick__arrow" />
       </button>
       {open && (
-        <div className="obj-pick__menu" role="menu" aria-label="切换卡池">
+        <div className="obj-pick__menu" role="menu" aria-label={t("desk.shell.switchPool")}>
           {POOL_ORDER.map((it) => (
             <button
               key={it}

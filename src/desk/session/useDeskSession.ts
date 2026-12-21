@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { ApiError, fetchMe, fetchPackInventory, logout as apiLogout } from "@/desk/session/api"
 import { onDeskData } from "@/desk/session/events"
 import type { DeskUser } from "@/desk/lib/desk-page-model"
+import { translate } from "@/i18n/messages"
+import { getLocale } from "@/i18n/locale"
 
 export interface DeskPackState {
   userId: string
@@ -51,6 +53,7 @@ export function useDeskSession() {
           items: d.items,
           hero: d.hero ?? null,
           onboarded: !!d.onboarded,
+          inviteTossed: d.inviteTossed === true,
           isAdmin: d.isAdmin === true,
         })
       })
@@ -62,7 +65,7 @@ export function useDeskSession() {
           setUser(null)
           return
         }
-        setUserError(reason instanceof Error ? reason.message : "账号读取失败")
+        setUserError(reason instanceof Error ? reason.message : translate(getLocale(), "desk.session.userLoadFail"))
         if (retries.current < MAX_RETRIES) {
           retries.current += 1
           retryTimer.current = window.setTimeout(() => refreshRef.current(), RETRY_MS)
@@ -94,7 +97,7 @@ export function useDeskSession() {
       })
       .catch((reason: unknown) => {
         if (seq === packSeq.current) {
-          setPackError(reason instanceof Error ? reason.message : "卡包库存读取失败")
+          setPackError(reason instanceof Error ? reason.message : translate(getLocale(), "desk.session.packLoadFail"))
         }
       })
   }, [userId])

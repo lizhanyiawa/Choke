@@ -15,6 +15,7 @@ import { playSfx } from "@/audio/sfx"
 import { OBJECT_META, OBJECT_ORDER, type DeskObjectId } from "@/desk/lib/objects"
 import type { DeskItem } from "@/desk/lib/types"
 import "@/desk/shell/desk-drawer.css"
+import { useT } from "@/i18n/messages"
 
 export interface DeskDrawerHandle {
   open: () => void
@@ -62,6 +63,7 @@ const FRONT = 30
  * 收起来的物件缩小躺在里面：点一下和桌上一样打开面板，拖出去放回桌面。
  */
 export function DeskDrawer({ ref, items, liftedId, render, onItemPointerDown, onActivate, extra, slotRef }: Props) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const openRef = useRef(open)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -174,7 +176,7 @@ export function DeskDrawer({ ref, items, liftedId, render, onItemPointerDown, on
       }
     >
       <div className="desk-drawer__well" inert={!open} aria-hidden={!open || undefined}>
-        {stowed.length + extra === 0 && <p className="desk-drawer__empty">把桌上的物件拖进来收好</p>}
+        {stowed.length + extra === 0 && <p className="desk-drawer__empty">{t("desk.shell.drawerEmpty")}</p>}
         {stowed.map((item) => {
           const id = item.object!
           const meta = OBJECT_META[id]
@@ -186,7 +188,7 @@ export function DeskDrawer({ ref, items, liftedId, render, onItemPointerDown, on
               data-stowed={id}
               role="button"
               tabIndex={0}
-              aria-label={`${meta.label}（${meta.thing}）：点开，拖回桌面；回车取出到桌面`}
+              aria-label={t("desk.shell.stowedItemAria", { label: meta.label, thing: meta.thing })}
               onPointerDown={(event) => onItemPointerDown(event, item)}
               onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
                 if (event.key !== "Enter" && event.key !== " ") return
@@ -213,7 +215,7 @@ export function DeskDrawer({ ref, items, liftedId, render, onItemPointerDown, on
         role="button"
         tabIndex={0}
         aria-expanded={open}
-        aria-label={open ? "合上抽屉" : "拉开抽屉"}
+        aria-label={open ? t("desk.shell.closeDrawer") : t("desk.shell.openDrawer")}
         onPointerDown={onFrontDown}
         onPointerMove={onFrontMove}
         onPointerUp={onFrontUp}
@@ -226,7 +228,7 @@ export function DeskDrawer({ ref, items, liftedId, render, onItemPointerDown, on
       >
         <i className="desk-drawer__pull" />
         <span className="desk-drawer__label">
-          抽屉{stowed.length + extra > 0 && <b>{stowed.length + extra}</b>}
+          {t("desk.shell.drawer")}{stowed.length + extra > 0 && <b>{stowed.length + extra}</b>}
         </span>
       </div>
     </div>

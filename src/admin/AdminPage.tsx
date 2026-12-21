@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 
+import { formatPublicId } from "@/lib/publicId"
+
 import { CONTENT, MYSTERY_PACK_ID } from "@choke/shared/content"
 import { ITEMS, type ItemId } from "@choke/shared/items"
 import {
@@ -458,7 +460,7 @@ function MailComposer() {
                     {found.map((user) => (
                       <li key={user.id}>
                         <span>
-                          {user.username} <span className="bk-note">#{user.publicId} · Lv.{user.level} · {user.id}</span>
+                          {user.username} <span className="bk-note">#{formatPublicId(user.publicId)} · Lv.{user.level} · {user.id}</span>
                         </span>
                         <button
                           type="button"
@@ -703,7 +705,7 @@ function AdminManager() {
               <li key={u.id}>
                 <div className="admin-history__top">
                   <strong>
-                    {u.username}（#{u.publicId} · Lv.{u.level}）
+                    {u.username}（#{formatPublicId(u.publicId)} · Lv.{u.level}）
                   </strong>
                   <span className="bk-note">{u.isSuperAdmin ? "超级管理员（服务端配置）" : "管理员（后台册封）"}</span>
                 </div>
@@ -744,7 +746,7 @@ function AdminManager() {
             <li key={u.id}>
               <div className="admin-history__top">
                 <strong>
-                  {u.username}（#{u.publicId} · Lv.{u.level}）
+                  {u.username}（#{formatPublicId(u.publicId)} · Lv.{u.level}）
                 </strong>
                 <span className="bk-note">{u.isSuperAdmin ? "超级管理员" : u.isAdmin ? "管理员" : "普通玩家"}</span>
               </div>

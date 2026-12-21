@@ -26,8 +26,10 @@ import "@/desk/panels/cards/card-detail.css"
 import "@/desk/panels/cards/card-detail-fx.css"
 
 import { useCardDetail, type CardDetailProps } from "./useCardDetail"
+import { useT } from "@/i18n/messages"
 
 export function CardDetail(props: CardDetailProps) {
+  const t = useT()
   const { userId, onChanged, readOnly = false } = props
   const [tab, setTab] = useState<"train" | "skills" | "manage">(readOnly ? "skills" : "train")
   const {
@@ -50,7 +52,7 @@ export function CardDetail(props: CardDetailProps) {
       onClick={close}
     >
       <div className="card-detail__panel" data-light onClick={(event) => event.stopPropagation()}>
-        <button type="button" className="card-detail__close" onClick={close} aria-label="关闭">
+        <button type="button" className="card-detail__close" onClick={close} aria-label={t("desk.cards.close")}>
           ×
         </button>
 
@@ -71,7 +73,7 @@ export function CardDetail(props: CardDetailProps) {
                   window.open(`/cards/${current.uuid}`, "_blank", "noopener,noreferrer")
                 }}
               >
-                完整详情 / 养成 ↗
+                {t("desk.cards.fullDetail")}
               </button>
             )}
           </div>
@@ -81,7 +83,7 @@ export function CardDetail(props: CardDetailProps) {
             <div className="card-detail__trait">
               <div className="card-detail__trait-head">
                 <b>{TRAITS[face.trait].name}</b>
-                {face.traitVerified && <span className="card-detail__verified">本人认领</span>}
+                {face.traitVerified && <span className="card-detail__verified">{t("desk.cards.ownerClaimed")}</span>}
               </div>
               <p>{TRAITS[face.trait].effect}</p>
             </div>
@@ -91,34 +93,34 @@ export function CardDetail(props: CardDetailProps) {
             {readOnly ? (
               <>
                 <div className="bk-stat">
-                  <span>品质</span>
+                  <span>{t("desk.cards.statRarity")}</span>
                   <b>{rarityName(current.rarity, getLocale())}</b>
                 </div>
                 <div className="bk-stat">
-                  <span>战力</span>
+                  <span>{t("desk.cards.statPower")}</span>
                   <b>{bp.toLocaleString("en-US")}</b>
                 </div>
                 <div className="bk-stat">
-                  <span>图鉴编号</span>
+                  <span>{t("desk.cards.codexNo")}</span>
                   <b>{formatNo(current.no, current.total).replace("/", " / ")}</b>
                 </div>
               </>
             ) : (
               <>
                 <div className="bk-stat">
-                  <span>等级</span>
+                  <span>{t("desk.cards.sortLevel")}</span>
                   <b>
                     Lv.{current.level} / {cap}
                   </b>
                 </div>
                 <div className="bk-stat">
-                  <span>命座</span>
+                  <span>{t("desk.cards.constellation")}</span>
                   <b>
                     {current.constellation} / {conCap}
                   </b>
                 </div>
                 <div className="bk-stat">
-                  <span>战力</span>
+                  <span>{t("desk.cards.statPower")}</span>
                   <b>{bp.toLocaleString("en-US")}</b>
                 </div>
               </>
@@ -128,7 +130,7 @@ export function CardDetail(props: CardDetailProps) {
           <CardStatsBars face={face} chips={current.chips ?? []} compact />
 
           {!readOnly && (
-            <div className="card-detail__tabs" role="tablist" aria-label="卡牌操作分区">
+            <div className="card-detail__tabs" role="tablist" aria-label={t("desk.cards.actionTabsAria")}>
               <button
                 type="button"
                 role="tab"
@@ -139,7 +141,7 @@ export function CardDetail(props: CardDetailProps) {
                   setTab("train")
                 }}
               >
-                养成
+                {t("desk.cards.tabUpgrade")}
                 <small>
                   Lv.{current.level}/{cap}
                 </small>
@@ -154,8 +156,8 @@ export function CardDetail(props: CardDetailProps) {
                   setTab("skills")
                 }}
               >
-                技能{rerollInfo?.selectReady ? " ★" : ""}
-                <small>{face.skills.length} 个</small>
+                {t("desk.cards.tabSkills", { selectReady: rerollInfo?.selectReady ? " ★" : "" })}
+                <small>{t("desk.cards.skillCount", { length: face.skills.length })}</small>
               </button>
               <button
                 type="button"
@@ -167,7 +169,7 @@ export function CardDetail(props: CardDetailProps) {
                   setTab("manage")
                 }}
               >
-                交易 / 处置
+                {t("desk.cards.tabTradeDispose")}
               </button>
             </div>
           )}
@@ -183,13 +185,13 @@ export function CardDetail(props: CardDetailProps) {
 
           {loadFailures.length > 0 && (
             <p className="card-detail__load-error" role="alert">
-              <span>读取失败：{loadFailures.join("、")}，相关按钮可能被误判为不可用。</span>
+              <span>{t("desk.cards.loadFailures", { join: loadFailures.join("、") })}</span>
               <button
                 type="button"
                 className="bk-btn bk-btn--sm"
                 onClick={retry}
               >
-                重试
+                {t("desk.cards.retry")}
               </button>
             </p>
           )}
@@ -198,7 +200,7 @@ export function CardDetail(props: CardDetailProps) {
             <div className="bk-box card-detail__level">
               <div className="card-detail__level-head">
                 <span>{maxed ? "MAX LEVEL" : `EXP ${current.exp} / ${need}`}</span>
-                <em>{maxed ? "已满级" : `${Math.round(expPct)}%`}</em>
+                <em>{maxed ? t("desk.cards.maxLevel") : `${Math.round(expPct)}%`}</em>
               </div>
               <div className="bk-bar card-detail__exp" style={{ "--p": expPct } as CSSProperties}>
                 <i />
@@ -213,10 +215,10 @@ export function CardDetail(props: CardDetailProps) {
                     disabled={busy !== null}
                   >
                     {busy === "level"
-                      ? "突破中…"
+                      ? t("desk.cards.breakingThrough")
                       : btCoins > 0
-                        ? `突破升级（${btCoins} 金币）`
-                        : `升级 · ${need} EXP`}
+                        ? t("desk.cards.breakthroughCost", { btCoins })
+                        : t("desk.cards.levelUpCost", { need })}
                   </button>
                 )}
                 <button
@@ -230,22 +232,22 @@ export function CardDetail(props: CardDetailProps) {
                   title={
                     hero
                       ? availableMirrors.length > 0
-                        ? `选择 1 张镜像卡升命座（可用 ${availableMirrors.length} 张）`
-                        : "没有可用的未共鸣镜像卡"
+                        ? t("desk.cards.pickMirror", { length: availableMirrors.length })
+                        : t("desk.cards.noMirrorAvailable")
                       : fuelLoadFailed
-                        ? "可熔卡读取失败，点上方「重试」"
+                        ? t("desk.cards.fuelLoadFail")
                         : sameCardFuel > 0
-                          ? `消耗 1 张同名卡（剩余 ${sameCardFuel}）`
-                          : "没有同名卡"
+                          ? t("desk.cards.consumeSameCard", { sameCardFuel })
+                          : t("desk.cards.noSameCard")
                   }
                 >
-                  {busy === "ascend" ? "升命中…" : `升命座 ${current.constellation}/${conCap}`}
+                  {busy === "ascend" ? t("desk.cards.ascending2") : t("desk.cards.ascendLabel", { constellation: current.constellation, conCap })}
                 </button>
               </div>
               <div className="card-detail__wallet">
-                <span>经验池</span>
+                <span>{t("desk.cards.expPool")}</span>
                 <b className="bk-num">{expPool != null ? expPool.toLocaleString("en-US") : "—"}</b>
-                <em>远征累计获得，可自由分给任意卡</em>
+                <em>{t("desk.cards.expPoolDesc")}</em>
               </div>
               {!maxed && expRoom > 0 && (expPool ?? 0) > 0 && !listed && (
                 <div className="card-detail__actions">
@@ -260,8 +262,8 @@ export function CardDetail(props: CardDetailProps) {
                       }
                     >
                       {busy === "exp-pool"
-                        ? "分配中…"
-                        : `补到下一级 (+${Math.min(expPool ?? 0, Math.max(1, need - current.exp)).toLocaleString("en-US")})`}
+                        ? t("desk.cards.allocating")
+                        : t("desk.cards.fillNextLevel", { toLocaleString: Math.min(expPool ?? 0, Math.max(1, need - current.exp)).toLocaleString("en-US") })}
                     </button>
                   )}
                   <button
@@ -271,8 +273,8 @@ export function CardDetail(props: CardDetailProps) {
                     onClick={() => void allocateExp(Math.min(expPool ?? 0, expRoom))}
                   >
                     {expPool! >= expRoom
-                      ? `一次喂到满级 (+${expRoom.toLocaleString("en-US")})`
-                      : `全部投入 (+${(expPool ?? 0).toLocaleString("en-US")})`}
+                      ? t("desk.cards.fillMaxLevel", { toLocaleString: expRoom.toLocaleString("en-US") })
+                      : t("desk.cards.putAllIn", { toLocaleString: (expPool ?? 0).toLocaleString("en-US") })}
                   </button>
                   <div className="card-detail__market-row">
                     <input
@@ -280,10 +282,10 @@ export function CardDetail(props: CardDetailProps) {
                       type="number"
                       min={1}
                       max={Math.min(expPool ?? 0, expRoom)}
-                      placeholder="自定义"
+                      placeholder={t("desk.cards.customPlaceholder")}
                       value={expAllocInput}
                       onChange={(event) => setExpAllocInput(event.target.value)}
-                      aria-label="自定义分配经验值"
+                      aria-label={t("desk.cards.customExpAria")}
                     />
                     <button
                       type="button"
@@ -291,22 +293,22 @@ export function CardDetail(props: CardDetailProps) {
                       disabled={busy !== null || !expAllocInput.trim()}
                       onClick={() => void allocateExp(Number(expAllocInput))}
                     >
-                      分配
+                      {t("desk.cards.assign")}
                     </button>
                   </div>
                 </div>
               )}
               {!hero && (
                 <div className="card-detail__wallet">
-                  <span>{rarityName(current.rarity, getLocale())} 碎片</span>
+                  <span>{t("desk.cards.shardLabel", { rarity: rarityName(current.rarity, getLocale()) })}</span>
                   <b className="bk-num">{items ? ownShardCount : "—"}</b>
-                  <em>用于洗技能</em>
+                  <em>{t("desk.cards.shardsUse")}</em>
                 </div>
               )}
               <div className="card-detail__wallet">
-                <span>闪卡精华</span>
+                <span>{t("desk.cards.essence")}</span>
                 <b className="bk-num">{essence ?? "—"}</b>
-                <em>只来自分解闪卡，用于镀闪和重抽特效</em>
+                <em>{t("desk.cards.foilEssenceDesc")}</em>
               </div>
               <div className="card-detail__actions">
                 <button
@@ -315,13 +317,13 @@ export function CardDetail(props: CardDetailProps) {
                   onClick={() => void (current.foil ? reroll() : enhance())}
                   disabled={busy !== null || (essence ?? 0) < (current.foil ? FOIL_REROLL_COST : FOIL_COST)}
                 >
-                  {current.foil ? `重抽全息特效 · ${FOIL_REROLL_COST}` : `精华镀闪 · ${FOIL_COST}`}
+                  {current.foil ? t("desk.cards.rerollFoil", { FOIL_REROLL_COST }) : t("desk.cards.applyFoil", { FOIL_COST })}
                 </button>
               </div>
               {hero && resonance && (
                 <div className="card-detail__resonance">
                   <div className="card-detail__resonance-head">
-                    <span>本体共鸣</span>
+                    <span>{t("desk.cards.heroResonance")}</span>
                     <b className="bk-num">
                       {resonance.summary.totalSlots}/{RESONANCE_TOTAL_CAP}
                     </b>
@@ -355,7 +357,7 @@ export function CardDetail(props: CardDetailProps) {
                     </ul>
                   ) : (
                     <p className="card-detail__resonance-empty">
-                      尚无共鸣记录，升命座吞噬镜像卡可获得属性加成。
+                      {t("desk.cards.noResonance")}
                     </p>
                   )}
                 </div>
@@ -363,17 +365,17 @@ export function CardDetail(props: CardDetailProps) {
               {hero && mirrorPickerOpen && current.constellation < conCap && (
                 <div className="card-detail__mirror-picker">
                   <div className="card-detail__resonance-head">
-                    <span>选择消耗的镜像卡（同时触发共鸣）</span>
+                    <span>{t("desk.cards.pickMirrorToConsume")}</span>
                     <button
                       type="button"
                       className="bk-btn bk-btn--sm"
                       onClick={() => setMirrorPickerOpen(false)}
                     >
-                      收起
+                      {t("desk.cards.collapse")}
                     </button>
                   </div>
                   {mirrorCards.length === 0 ? (
-                    <p className="card-detail__resonance-empty">背包/卡册里还没有镜像卡。</p>
+                    <p className="card-detail__resonance-empty">{t("desk.cards.noMirrors")}</p>
                   ) : (
                     <div className="card-detail__mirror-list">
                       {mirrorCards.map((m) => {
@@ -384,11 +386,11 @@ export function CardDetail(props: CardDetailProps) {
                             type="button"
                             className="bk-btn bk-btn--sm"
                             disabled={alreadyUsed || busy !== null}
-                            title={alreadyUsed ? "该镜像卡已提供过共鸣" : `消耗 ${m.name} 升命座`}
+                            title={alreadyUsed ? t("desk.cards.mirrorUsed") : t("desk.cards.consumeToAscend", { name: m.name })}
                             onClick={() => setPending({ kind: "ascend", material: m })}
                           >
                             {m.name} · {rarityName(m.rarity, getLocale())} Lv.{m.level}
-                            {alreadyUsed ? "（已共鸣）" : ""}
+                            {alreadyUsed ? t("desk.cards.resonated") : ""}
                           </button>
                         )
                       })}
@@ -399,11 +401,11 @@ export function CardDetail(props: CardDetailProps) {
               {pending?.kind === "ascend" && (
                 <ConfirmBar
                   busy={busy !== null}
-                  confirmLabel="确认升命座"
+                  confirmLabel={t("desk.cards.confirmAscend")}
                   message={
                     pending.material
-                      ? `升命座：消耗镜像卡「${pending.material.name}」（Lv.${pending.material.level}），${current.name} 的命座 ${current.constellation} → ${current.constellation + 1}，并触发共鸣。消耗的卡不会返还。`
-                      : `升命座：消耗 1 张同名卡（还剩 ${sameCardFuel} 张），${current.name} 的命座 ${current.constellation} → ${current.constellation + 1}。消耗的卡不会返还。`
+                      ? t("desk.cards.ascendMirrorConfirm", { name: pending.material.name, level: pending.material.level, name2: current.name, constellation: current.constellation, constellation2: current.constellation + 1 })
+                      : t("desk.cards.ascendSameConfirm", { sameCardFuel, name: current.name, constellation: current.constellation, constellation2: current.constellation + 1 })
                   }
                   onCancel={() => setPending(null)}
                   onConfirm={confirmPending}
@@ -418,7 +420,7 @@ export function CardDetail(props: CardDetailProps) {
 
           {MARKET_ENABLED && !readOnly && tab === "manage" && !hero && (
             <div className="card-detail__market">
-              <div className="bk-label">市场 · 金币 {coins ?? "—"}</div>
+              <div className="bk-label">{t("desk.cards.marketCoins", { coins: coins ?? "—" })}</div>
               {marketUnlocked ? (
                 <>
                   <div className="card-detail__market-row">
@@ -429,23 +431,23 @@ export function CardDetail(props: CardDetailProps) {
                       max={MARKET_MAX_PRICE}
                       value={price}
                       onChange={(event) => setPrice(event.target.value)}
-                      aria-label="上架价格"
+                      aria-label={t("desk.cards.listPriceAria")}
                     />
-                    <span>金币</span>
+                    <span>{t("desk.cards.coins")}</span>
                     <button
                       type="button"
                       className="bk-btn"
                       onClick={askList}
                       disabled={busy !== null || listed}
                     >
-                      {busy === "list" ? "上架中…" : listed ? "已上架" : "上架市场"}
+                      {busy === "list" ? t("desk.cards.listing") : listed ? t("desk.cards.listed") : t("desk.cards.listOnMarket")}
                     </button>
                   </div>
                   {pending?.kind === "list" && (
                     <ConfirmBar
                       busy={busy !== null}
-                      confirmLabel="确认上架"
-                      message={`以 ${pending.value.toLocaleString("en-US")} 金币上架 ${current.name}？上架后其他玩家可以直接买下，你可以随时下架。`}
+                      confirmLabel={t("desk.cards.confirmList")}
+                      message={t("desk.cards.listConfirmMsg", { toLocaleString: pending.value.toLocaleString("en-US"), name: current.name })}
                       onCancel={() => setPending(null)}
                       onConfirm={confirmPending}
                     />
@@ -453,7 +455,7 @@ export function CardDetail(props: CardDetailProps) {
                   <p className="bk-note">{listingNote}</p>
                 </>
               ) : (
-                <p className="bk-note">{lockHintOf("market", progress)}，现在不能上架。</p>
+                <p className="bk-note">{t("desk.cards.listLocked", { progress: lockHintOf("market", progress) })}</p>
               )}
             </div>
           )}
@@ -472,14 +474,12 @@ export function CardDetail(props: CardDetailProps) {
           {(readOnly || tab === "skills") && (
             <div className="card-detail__skills" data-tutorial-id="card-detail-skills">
               <div className="card-detail__reroll-head">
-                <div className="bk-label">技能</div>
+                <div className="bk-label">{t("desk.cards.skills")}</div>
                 {!readOnly && !hero && rerollInfo && (
                   <span className="card-detail__reroll-pity">
-                    {rerollInfo.selectReady
-                      ? `★ 已触发逢 ${rerollInfo.pityInterval} 自选`
-                      : `洗技能保底 ${rerollInfo.skillRerollCount}/${rerollInfo.pityInterval - 1}`}
-                    {" · "}
-                    {rerollInfo.cost.shards} {rarityName(current.rarity, getLocale())} 碎片 + {rerollInfo.cost.coins} 金币
+                    {t("desk.cards.rerollCostInfo", { selectReady: rerollInfo.selectReady
+                      ? t("desk.cards.rerollPickReady", { pityInterval: rerollInfo.pityInterval })
+                      : t("desk.cards.rerollPity", { skillRerollCount: rerollInfo.skillRerollCount, pityInterval: rerollInfo.pityInterval - 1 }), shards: rerollInfo.cost.shards, rarity: rarityName(current.rarity, getLocale()), coins: rerollInfo.cost.coins })}
                   </span>
                 )}
               </div>
@@ -504,14 +504,14 @@ export function CardDetail(props: CardDetailProps) {
                       </span>
                       <b>{skill.name}</b>
                       <span className="card-detail__cost">
-                        {skill.passive ? "被动" : `主动 · ${skill.ap} AP`}
+                        {skill.passive ? t("desk.cards.passive") : t("desk.cards.activeAp", { ap: skill.ap })}
                       </span>
                       {canReroll && (
                         <button
                           type="button"
                           className={`bk-btn bk-btn--sm ${rerollInfo.selectReady ? "bk-btn--main" : "bk-btn--ghost"}`}
                           disabled={busy !== null || listed}
-                          title={listed ? "已上架市场的卡不能洗技能" : undefined}
+                          title={listed ? t("desk.cards.listedNoReroll") : undefined}
                           onClick={() => {
                             if (rerollInfo.selectReady) {
                               setSelectingSlot(isPicking ? null : i)
@@ -521,12 +521,12 @@ export function CardDetail(props: CardDetailProps) {
                           }}
                         >
                           {busy === `reroll-${i}`
-                            ? "洗技能中…"
+                            ? t("desk.cards.rerolling")
                             : rerollInfo.selectReady
                               ? isPicking
-                                ? "收起自选"
-                                : "自选替换"
-                              : "重洗"}
+                                ? t("desk.cards.hidePicker")
+                                : t("desk.cards.pickReplacement")
+                              : t("desk.cards.reroll")}
                         </button>
                       )}
                     </div>
@@ -550,7 +550,7 @@ export function CardDetail(props: CardDetailProps) {
                               </span>
                               <b>{cand.name}</b>
                               <span className="card-detail__cost">
-                                {cand.passive ? "被动" : `主动 · ${cand.ap} AP`}
+                                {cand.passive ? t("desk.cards.passive") : t("desk.cards.activeAp", { ap: cand.ap })}
                               </span>
                             </div>
                             {cand.desc && <p>{cand.desc}</p>}
@@ -563,7 +563,7 @@ export function CardDetail(props: CardDetailProps) {
               })}
               {!readOnly && (hero || listed) && (
                 <p className="bk-note">
-                  {hero ? "本体卡的技能由问卷决定，不能洗技能。" : "已上架市场的卡不能洗技能，下架后才能洗。"}
+                  {hero ? t("desk.cards.heroNoReroll") : t("desk.cards.listedNoRerollHint")}
                 </p>
               )}
             </div>
@@ -571,25 +571,25 @@ export function CardDetail(props: CardDetailProps) {
 
           {MARKET_ENABLED && !readOnly && tab === "manage" && !hero && (
             <div className="card-detail__dispose">
-              <div className="bk-label">处置</div>
+              <div className="bk-label">{t("desk.cards.dispose")}</div>
               <div className="card-detail__actions">
                 <button
                   type="button"
                   className="bk-btn bk-btn--danger"
                   onClick={() => setPending({ kind: "dismantle" })}
                   disabled={busy !== null || listed}
-                  title={listed ? "已上架市场的卡不能分解" : undefined}
+                  title={listed ? t("desk.cards.listedNoDismantle") : undefined}
                 >
                   <LuTrash2 size={14} aria-hidden />
-                  {busy === "dismantle" ? "分解中…" : `分解此卡 · 得 ${SHARDS_PER_DISMANTLE} 个${rarityName(current.rarity, getLocale())}碎片`}
+                  {busy === "dismantle" ? t("desk.cards.dismantling") : t("desk.cards.dismantleBtn", { SHARDS_PER_DISMANTLE, rarity: rarityName(current.rarity, getLocale()) })}
                 </button>
               </div>
               {pending?.kind === "dismantle" && (
                 <ConfirmBar
                   danger
                   busy={busy !== null}
-                  confirmLabel="确认分解"
-                  message={`分解这张 ${current.name}？获得 ${SHARDS_PER_DISMANTLE} 个 ${rarityName(current.rarity, getLocale())} 碎片${dismantleExp > 0 ? ` + ${dismantleExp.toLocaleString("en-US")} 经验池` : ""}${dismantleEssence > 0 ? ` + ${dismantleEssence} 精华` : ""}，卡会消失。`}
+                  confirmLabel={t("desk.cards.confirmDismantle")}
+                  message={t("desk.cards.dismantleConfirmMsg", { name: current.name, SHARDS_PER_DISMANTLE, rarity: rarityName(current.rarity, getLocale()), dismantleExp: dismantleExp > 0 ? t("desk.cards.dismantleExpPart", { toLocaleString: dismantleExp.toLocaleString("en-US") }) : "", dismantleEssence: dismantleEssence > 0 ? t("desk.cards.dismantleEssencePart", { dismantleEssence }) : "" })}
                   onCancel={() => setPending(null)}
                   onConfirm={confirmPending}
                 />
@@ -600,14 +600,14 @@ export function CardDetail(props: CardDetailProps) {
           {(readOnly || tab === "manage") && (
             <p className="bk-note">
               {readOnly
-                ? "图鉴数据 · 基础数值（Lv.1 / 0 命座），实际养成的卡面以卡册为准。"
-                : `分解得到 ${SHARDS_PER_DISMANTLE} 个${rarityName(current.rarity, getLocale())}碎片，碎片用于洗技能，洗技能要消耗同品质碎片。闪卡另给精华，精华只用于镀闪。已投入的经验按比例返还到经验池。`}
+                ? t("desk.cards.codexBaseNote")
+                : t("desk.cards.dismantleNote", { SHARDS_PER_DISMANTLE, rarity: rarityName(current.rarity, getLocale()) })}
             </p>
           )}
 
           {(readOnly || tab === "manage") && current.profileUrl && (
             <a className="bk-btn bk-btn--ghost card-detail__link" href={current.profileUrl} target="_blank" rel="noreferrer">
-              查看 osu! 主页
+              {t("desk.cards.viewOsuProfile")}
               <i aria-hidden>›</i>
             </a>
           )}

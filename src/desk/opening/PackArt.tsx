@@ -5,6 +5,7 @@ import type { PackPool } from "@/desk/lib/types"
 import "@/desk/opening/pack.css"
 import { getLocale } from "@/i18n/locale"
 import { POOL_SHORT_EN } from "@/i18n/pools"
+import { useT } from "@/i18n/messages"
 
 /**
  * 卡包：顶部一条卡池色的撕条（中间一个挂孔，撕线右端一个缺口），下面是深色包身。
@@ -12,6 +13,7 @@ import { POOL_SHORT_EN } from "@/i18n/pools"
  * 撕线高度见 pack.css 的 --tear，开包层按它把卡包切成上下两半。
  */
 export function PackArt({ pool }: { pool: PackPool }) {
+  const t = useT()
   const meta = POOL_META[pool]
   const en = getLocale() === "en"
   return (
@@ -24,7 +26,7 @@ export function PackArt({ pool }: { pool: PackPool }) {
       <img className="pk__logo" src="/brand/choke-icon.svg" alt="" draggable={false} />
       <div className="pk__title">
         <b>{en ? POOL_SHORT_EN[pool] : meta.short}</b>
-        <span>{en ? "Pack" : "卡包"}</span>
+        <span>{en ? "Pack" : t("desk.opening.packArtLabel")}</span>
       </div>
       <div className="pk__meta">TRADING CARD · 5 CARDS</div>
       <i className="pk__sheen" />

@@ -1,4 +1,6 @@
 import type { PackPool, Rarity } from "@/desk/lib/types"
+import { translate } from "@/i18n/messages"
+import { getLocale } from "@/i18n/locale"
 
 /** 跟卡框线条一致：石墨 / 翡翠 / 钢蓝 / 紫 / 金 / 宝石红 / 镭射（单色场合用近白色） */
 export const RARITY_COLOR: Record<Rarity, string> = {
@@ -30,13 +32,41 @@ export interface PoolMeta {
 }
 
 export const POOL_META: Record<PackPool, PoolMeta> = {
-  normal: { label: "普通卡池", short: "普通", color: "#E5484D" },
-  bulk: { label: "补给卡池", short: "补给", color: "#8A8F98" },
-  golden: { label: "黄金卡池", short: "黄金", color: "#FFC24B" },
-  radiant: { label: "璀璨卡池", short: "璀璨", color: "#B98CFF" },
-  sky: { label: "天穹卡池", short: "天穹", color: "#21E985" },
-  prism: { label: "棱彩卡池", short: "棱彩", color: "#F4F4F6" },
-  starter: { label: "新手卡包", short: "新手", color: "#d9488a" },
+  normal: { get label() {
+    return translate(getLocale(), "desk.lib.poolNormalLabel")
+  }, get short() {
+    return translate(getLocale(), "desk.lib.poolNormalShort")
+  }, color: "#E5484D" },
+  bulk: { get label() {
+    return translate(getLocale(), "desk.lib.poolBulkLabel")
+  }, get short() {
+    return translate(getLocale(), "desk.lib.poolBulkShort")
+  }, color: "#8A8F98" },
+  golden: { get label() {
+    return translate(getLocale(), "desk.lib.poolGoldenLabel")
+  }, get short() {
+    return translate(getLocale(), "desk.lib.poolGoldenShort")
+  }, color: "#FFC24B" },
+  radiant: { get label() {
+    return translate(getLocale(), "desk.lib.poolRadiantLabel")
+  }, get short() {
+    return translate(getLocale(), "desk.lib.poolRadiantShort")
+  }, color: "#B98CFF" },
+  sky: { get label() {
+    return translate(getLocale(), "desk.lib.poolSkyLabel")
+  }, get short() {
+    return translate(getLocale(), "desk.lib.poolSkyShort")
+  }, color: "#21E985" },
+  prism: { get label() {
+    return translate(getLocale(), "desk.lib.poolPrismLabel")
+  }, get short() {
+    return translate(getLocale(), "desk.lib.poolPrismShort")
+  }, color: "#F4F4F6" },
+  starter: { get label() {
+    return translate(getLocale(), "desk.lib.poolStarterLabel")
+  }, get short() {
+    return translate(getLocale(), "desk.lib.poolStarterShort")
+  }, color: "#d9488a" },
 }
 
 /** 活动包：库存为 0 时不显示，也不进常驻卡池选择。和服务端 EVENT_PACKS 对应。 */

@@ -9,6 +9,7 @@ import { HudIcon } from "./HudIcon"
 import { usePanel } from "./HudPanel"
 import "./hud.css"
 import "./desk-stage.css"
+import { useT } from "@/i18n/messages"
 
 /** 鼠标点过之后不留焦点环（.ds[data-pointer]） */
 const markPointer = (event: ReactPointerEvent<HTMLElement>) => {
@@ -66,6 +67,7 @@ export function DeskStage({
   className?: string
   children: ReactNode
 }) {
+  const t = useT()
   const panel = usePanel()
   const rootRef = usePointerFocus()
   const rootClass = className ? `ds ${className}` : "ds"
@@ -96,8 +98,8 @@ export function DeskStage({
           <button
             type="button"
             className="ds-close"
-            aria-label={`关闭${tag}`}
-            title="关闭（Esc）"
+            aria-label={t("desk.hud.closeTagAria", { tag })}
+            title={t("desk.hud.closeEsc")}
             data-sfx="none"
             data-tutorial-id="hud-close"
             onClick={panel.close}

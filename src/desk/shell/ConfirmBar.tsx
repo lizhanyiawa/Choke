@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from "react"
 import { playSfx } from "@/audio/sfx"
 
 import "@/desk/shell/confirm-bar.css"
+import { useT } from "@/i18n/messages"
 
 /** 面板内的二次确认条：出现时播 tick，焦点落在"取消"上，Esc 取消。 */
 export function ConfirmBar({
@@ -22,6 +23,7 @@ export function ConfirmBar({
   onConfirm: () => void
   onCancel: () => void
 }) {
+  const t = useT()
   useEffect(() => {
     playSfx("tick")
   }, [])
@@ -45,7 +47,7 @@ export function ConfirmBar({
           disabled={busy}
           autoFocus
         >
-          取消
+          {t("desk.shell.cancel")}
         </button>
         <button
           type="button"

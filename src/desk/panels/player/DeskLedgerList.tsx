@@ -16,9 +16,12 @@ import { LEDGER_KIND_LABEL, type LedgerEntryView, type LedgerKind } from "@choke
 import { fetchLedger } from "@/desk/session/api"
 
 import "@/desk/panels/player/ledger-box.css"
+import { useT, translate } from "@/i18n/messages"
 
 const FILTERS: readonly { kind: LedgerKind | null; label: string }[] = [
-  { kind: null, label: "全部" },
+  { kind: null, get label() {
+    return translate(getLocale(), "desk.player.all")
+  } },
   { kind: "coins", label: LEDGER_KIND_LABEL.coins },
   { kind: "expPool", label: LEDGER_KIND_LABEL.expPool },
   { kind: "essence", label: LEDGER_KIND_LABEL.essence },
@@ -45,15 +48,16 @@ function dayLabel(date: Date, today: Date): string {
       new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()) /
       86_400_000,
   )
-  if (days === 0) return "今天"
-  if (days === 1) return "昨天"
-  return `${date.getMonth() + 1} 月 ${date.getDate()} 日`
+  if (days === 0) return translate(getLocale(), "desk.player.today")
+  if (days === 1) return translate(getLocale(), "desk.player.yesterday")
+  return translate(getLocale(), "desk.player.monthDay", { month: date.getMonth() + 1, day: date.getDate() })
 }
 
 /**
  * 背包的流水列表：按类别筛选、按天分组、往前翻页。
  */
 export function LedgerList({ userId }: { userId: string }) {
+  const t = useT()
   const [filter, setFilter] = useState<LedgerKind | null>(null)
   const [entries, setEntries] = useState<LedgerEntryView[]>([])
   const [hasMore, setHasMore] = useState(false)
@@ -73,7 +77,7 @@ export function LedgerList({ userId }: { userId: string }) {
         setError(null)
       } catch (reason) {
         if (mine !== seq.current) return
-        setError(reason instanceof Error ? reason.message : "流水加载失败")
+        setError(reason instanceof Error ? reason.message : translate(getLocale(), "desk.player.loadFailed2"))
       } finally {
         if (mine === seq.current) setLoading(false)
       }
@@ -91,7 +95,7 @@ export function LedgerList({ userId }: { userId: string }) {
         setError(null)
       })
       .catch((reason: unknown) => {
-        if (mine === seq.current) setError(reason instanceof Error ? reason.message : "流水加载失败")
+        if (mine === seq.current) setError(reason instanceof Error ? reason.message : translate(getLocale(), "desk.player.loadFailed2"))
       })
       .finally(() => {
         if (mine === seq.current) setLoading(false)
@@ -112,7 +116,7 @@ export function LedgerList({ userId }: { userId: string }) {
 
   return (
     <>
-      <div className="ledger-tabs" role="tablist" aria-label="按类别筛选">
+      <div className="ledger-tabs" role="tablist" aria-label={t("desk.player.filterAria")}>
         {FILTERS.map((item) => {
           const Icon = item.kind ? KIND_ICON[item.kind] : null
           return (
@@ -136,26 +140,26 @@ export function LedgerList({ userId }: { userId: string }) {
           <div className="ledger-empty bk-note">
             {error}
             <button type="button" className="bk-btn bk-btn--ghost bk-btn--sm" onClick={() => void load(filter)}>
-              重试
+              {t("desk.player.retry")}
             </button>
           </div>
         )}
         {!error && loading && entries.length === 0 && (
           <div className="ledger-empty bk-note" role="status">
             <i className="mail-empty__spin" aria-hidden />
-            加载中
+            {t("desk.player.loading")}
           </div>
         )}
         {!error && !loading && entries.length === 0 && (
           <div className="ledger-empty bk-note">
             <GiNotebook className="mail-empty__icon" aria-hidden />
-            {filter ? `还没有${LEDGER_KIND_LABEL[filter]}的记录` : "还没有记录"}
-            <span>开包、战斗、市场买卖之后会记在这里。</span>
+            {filter ? t("desk.player.emptyFiltered", { v: LEDGER_KIND_LABEL[filter] }) : t("desk.player.emptyAll")}
+            <span>{t("desk.player.emptyHint")}</span>
           </div>
         )}
         {entries.length > 0 && (
           // key 用筛选项：换一类，列表重新落一遍
-          <ul key={filter ?? "all"} className="ledger-list" aria-label="流水列表">
+          <ul key={filter ?? "all"} className="ledger-list" aria-label={t("desk.player.listAria")}>
             {entries.map((entry, index) => {
               const date = new Date(entry.createdAt)
               const day = days[index]
@@ -197,7 +201,7 @@ export function LedgerList({ userId }: { userId: string }) {
               onClick={() => void load(filter, last.id)}
               data-sfx="paper"
             >
-              {loading ? "加载中…" : "加载更早的记录"}
+              {loading ? t("desk.player.loadingMore") : t("desk.player.loadEarlier")}
             </button>
           </div>
         )}

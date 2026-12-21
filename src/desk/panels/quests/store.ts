@@ -2,6 +2,8 @@ import { useEffect, useSyncExternalStore } from "react"
 
 import { fetchQuests } from "@/desk/session/api"
 import type { QuestsOverview } from "@choke/shared/quests"
+import { translate } from "@/i18n/messages"
+import { getLocale } from "@/i18n/locale"
 
 /** 两套界面的角标和任务页共用的任务总览。 */
 export interface QuestsState {
@@ -45,7 +47,7 @@ async function load(owner: string, id: number): Promise<void> {
     set({ owner, data, clockOffset: Date.parse(data.now) - Date.now(), error: null })
   } catch (reason) {
     if (id !== seq) return
-    set({ ...state, error: reason instanceof Error ? reason.message : "任务取不回来，请稍后再试" })
+    set({ ...state, error: reason instanceof Error ? reason.message : translate(getLocale(), "desk.quests.questsLoadFail") })
   }
 }
 

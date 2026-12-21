@@ -1,5 +1,6 @@
 import { getLocale } from "@/i18n/locale"
 import { rarityName } from "@/i18n/rarity"
+import { formatPublicId } from "@/lib/publicId"
 import {
   useCallback,
   useEffect,
@@ -41,6 +42,7 @@ import { ListingDesk } from "@/desk/panels/shop/ListingDesk"
 import { useTutorialProgress } from "@/tutorial/store"
 import { isModuleUnlocked, lockHintOf } from "@/tutorial/unlocks"
 import "@/desk/panels/shop/market-panel.css"
+import { useT, translate } from "@/i18n/messages"
 
 /** 服务端分页：一页多少张 */
 const PAGE_SIZE = 24
@@ -49,24 +51,38 @@ const SEARCH_DEBOUNCE_MS = 250
 const SEARCH_MAX = 64
 
 const KIND_OPTIONS: HudOption<MarketCardType | "">[] = [
-  { value: "", label: "全部类型" },
-  { value: "pool", label: "普通卡" },
-  { value: "mirror", label: "只看镜像" },
+  { value: "", get label() {
+    return translate(getLocale(), "desk.shop.allKinds")
+  } },
+  { value: "pool", get label() {
+    return translate(getLocale(), "desk.shop.kindRegular")
+  } },
+  { value: "mirror", get label() {
+    return translate(getLocale(), "desk.shop.kindMirrorOnly")
+  } },
 ]
 const RARITY_OPTIONS: HudOption<Rarity | "">[] = [
-  { value: "", label: "全部品质" },
+  { value: "", get label() {
+    return translate(getLocale(), "desk.shop.allRarities")
+  } },
   ...RARITIES.map((item) => ({
     value: item,
     label: rarityName(item, getLocale()),
   })),
 ]
 const SORT_OPTIONS: HudOption<MarketSort>[] = [
-  { value: "new", label: "最新上架" },
-  { value: "asc", label: "价格从低到高" },
-  { value: "desc", label: "价格从高到低" },
+  { value: "new", get label() {
+    return translate(getLocale(), "desk.shop.sortNew")
+  } },
+  { value: "asc", get label() {
+    return translate(getLocale(), "desk.shop.sortPriceAsc")
+  } },
+  { value: "desc", get label() {
+    return translate(getLocale(), "desk.shop.sortPriceDesc")
+  } },
 ]
 
-const BIND_TO_BUY = "绑定 osu! 账号后才能购买"
+const bindToBuy = () => translate(getLocale(), "desk.shop.bindToBuy")
 
 const isMirrorCard = (card: { id: string; cardType?: string }) =>
   card.cardType === "mirror" || card.id.startsWith("mirror-")
@@ -100,6 +116,7 @@ export function MarketPanel({
   /** 打开账号面板去绑定 osu! */
   onBindAccount?: () => void
 }) {
+  const t = useT()
   const panel = usePanel()
   const progress = useTutorialProgress(userId)
   /** 能看不能买；规则在 content/unlocks.json，服务端同一份 */
@@ -173,7 +190,7 @@ export function MarketPanel({
       })
       .catch((reason: unknown) => {
         if (controller.signal.aborted) return
-        setLoadError(reason instanceof Error ? reason.message : "加载市场失败")
+        setLoadError(reason instanceof Error ? reason.message : translate(getLocale(), "desk.shop.marketLoadFail"))
         setLoadedKey(requestKey)
       })
     return () => controller.abort()
@@ -204,7 +221,7 @@ export function MarketPanel({
       .catch((reason: unknown) => {
         if (!controller.signal.aborted)
           setOwnError(
-            reason instanceof Error ? reason.message : "我的上架读取失败"
+            reason instanceof Error ? reason.message : translate(getLocale(), "desk.shop.ownLoadFail")
           )
       })
     return () => controller.abort()
@@ -269,7 +286,7 @@ export function MarketPanel({
       emitDeskData("user")
       setCoins(bought.coins)
       setNotice({
-        text: `买到了 ${bought.card.name} · 花费 ${bought.price} 金币`,
+        text: t("desk.shop.boughtMsg", { name: bought.card.name, price: bought.price }),
       })
     } catch (reason) {
       playSfx("error")
@@ -277,17 +294,17 @@ export function MarketPanel({
       if (code === "not_enough_coins") emitDeskData("user")
       let text: string
       if (code === "feature_locked") {
-        text = reason instanceof ApiError ? reason.message : "市场交易暂未解锁"
+        text = reason instanceof ApiError ? reason.message : t("desk.shop.tradeLocked")
       } else if (code === "not_enough_coins") {
-        text = "金币不足，已刷新列表"
+        text = t("desk.shop.coinsShortRefreshed")
       } else if (
         code === "not_found" ||
         code === "already_sold" ||
         code === "listing_not_active"
       ) {
-        text = "该挂单已被买走或下架，已刷新列表"
+        text = t("desk.shop.goneRefreshed")
       } else {
-        text = `${reason instanceof Error ? reason.message : "购买失败"}，已刷新列表`
+        text = t("desk.shop.reasonRefreshed", { reason: reason instanceof Error ? reason.message : t("desk.shop.buyFailed") })
       }
       setNotice({ text, error: true })
     } finally {
@@ -307,16 +324,16 @@ export function MarketPanel({
       if (left.coins != null) setCoins(left.coins)
       emitDeskData("user")
       playSfx("pick")
-      setNotice({ text: `${listing.card.name} 已下架` })
+      setNotice({ text: t("desk.shop.unlistedMsg", { name: listing.card.name }) })
     } catch (reason) {
       playSfx("error")
       const code = reason instanceof ApiError ? reason.code : undefined
       const text =
         code === "not_found" || code === "listing_not_active"
-          ? "该挂单已不在架上，已刷新列表"
+          ? t("desk.shop.notOnShelfRefreshed")
           : reason instanceof Error
             ? reason.message
-            : "下架失败"
+            : t("desk.shop.unlistFail")
       setNotice({ text, error: true })
     } finally {
       trading.current = false
@@ -330,7 +347,7 @@ export function MarketPanel({
     if (tradeLocked || !userId) {
       playSfx("deny")
       setNotice({
-        text: userId ? BIND_TO_BUY : "登录并绑定 osu! 账号后才能购买",
+        text: userId ? bindToBuy() : t("desk.shop.needBindToBuy"),
       })
       return
     }
@@ -346,36 +363,36 @@ export function MarketPanel({
   const pendingFace = pendingBuy?.card
 
   const subtitle = !loaded ? (
-    "正在逛摊…"
+    t("desk.shop.browsingStalls")
   ) : (
     <span className="mk-count">
-      在售 <b>{num(total)}</b> 条{refreshing ? " · 刷新中…" : ""}
+      {t("desk.shop.onSale")} <b>{num(total)}</b> {t("desk.shop.listingsRefreshing", { refreshing: refreshing ? t("desk.shop.refreshing") : "" })}
     </span>
   )
 
   return (
     <DeskStage
-      tag="市场"
+      tag={t("desk.shop.marketTag")}
       en="MARKET"
       subtitle={subtitle}
       extra={
         readOnly ? (
           <span className="mk-readonly-tag">
             <HudIcon name="lock" />
-            仅可浏览
+            {t("desk.shop.browseOnly")}
           </span>
         ) : undefined
       }
       actions={
         readOnly ? (
           <div className="mk-chip" data-tone="lock">
-            <span className="mk-chip__text">绑定 osu! 后可买卖</span>
+            <span className="mk-chip__text">{t("desk.shop.linkToTrade")}</span>
             <button
               type="button"
               className="mk-chip__btn"
               onClick={onBindAccount}
             >
-              绑定 osu!
+              {t("desk.shop.linkOsu")}
               <HudIcon name="arrow-right" />
             </button>
           </div>
@@ -383,17 +400,17 @@ export function MarketPanel({
           <div
             className="mk-chip mk-chip--wallet"
             role="group"
-            aria-label="我的钱和挂单"
+            aria-label={t("desk.shop.walletAria")}
             data-tutorial-id="market-wallet"
           >
             <span className="mk-chip__coin">
               <HudIcon name="coin" />
               <b>{coins == null ? "—" : num(coins)}</b>
-              <small>金币</small>
+              <small>{t("desk.shop.coinsUnit")}</small>
             </span>
             <span className="mk-chip__own">
               <HudIcon name="tag" />
-              在卖 <b>{ownListings.length}</b>
+              {t("desk.shop.selling")} <b>{ownListings.length}</b>
             </span>
           </div>
         ) : null
@@ -401,7 +418,7 @@ export function MarketPanel({
     >
       {/* 两张台面之间、外面的空隙都是桌面：点了收起市场 */}
       <div className="mk" data-window-grip>
-        <section className="mk-browse" aria-label="在售的卡">
+        <section className="mk-browse" aria-label={t("desk.shop.cardsOnSale")}>
           <div className="mk-tools">
             <label className="hud-search mk-tools__search">
               <HudIcon name="search" />
@@ -411,26 +428,26 @@ export function MarketPanel({
                 value={search}
                 maxLength={SEARCH_MAX}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="搜卡名"
-                aria-label="搜索市场卡牌名称"
+                placeholder={t("desk.shop.searchPlaceholder")}
+                aria-label={t("desk.shop.searchAria")}
               />
             </label>
             <HudSelect
-              label="按类型筛选"
+              label={t("desk.shop.filterKind")}
               minWidth={130}
               value={kind}
               options={KIND_OPTIONS}
               onChange={(next) => filterBy(() => setKind(next))}
             />
             <HudSelect
-              label="按品质筛选"
+              label={t("desk.shop.filterRarity")}
               minWidth={130}
               value={rarity}
               options={RARITY_OPTIONS}
               onChange={(next) => filterBy(() => setRarity(next))}
             />
             <HudSelect
-              label="排序"
+              label={t("desk.shop.sort")}
               minWidth={150}
               value={sort}
               options={SORT_OPTIONS}
@@ -444,14 +461,14 @@ export function MarketPanel({
                 onClick={clearFilters}
               >
                 <HudIcon name="close" />
-                清空筛选
+                {t("desk.shop.clearFilters")}
               </button>
             )}
             <button
               type="button"
               className="hud-icon-btn hud-icon-btn--sm"
-              aria-label={refreshing ? "正在刷新列表…" : "刷新列表"}
-              title={refreshing ? "正在刷新列表…" : "刷新列表"}
+              aria-label={refreshing ? t("desk.shop.refreshingList") : t("desk.shop.refreshList")}
+              title={refreshing ? t("desk.shop.refreshingList") : t("desk.shop.refreshList")}
               aria-busy={refreshing || undefined}
               disabled={refreshing || !loaded}
               onClick={reload}
@@ -471,29 +488,29 @@ export function MarketPanel({
                   onClick={reload}
                   disabled={refreshing}
                 >
-                  {refreshing ? "重试中…" : "重试"}
+                  {refreshing ? t("desk.shop.retrying") : t("desk.shop.retry")}
                 </button>
               </div>
             )}
             {!loaded ? (
-              <HudEmpty icon="market" title="正在摆货……" />
+              <HudEmpty icon="market" title={t("desk.shop.stockingShelves")} />
             ) : rows.length === 0 ? (
               loadError ? null : filtered ? (
-                <HudEmpty icon="filter" title="没有符合筛选的卡">
+                <HudEmpty icon="filter" title={t("desk.shop.noFilterMatch")}>
                   <button
                     type="button"
                     className="hud-btn hud-btn--sm"
                     onClick={clearFilters}
                   >
-                    清空筛选
+                    {t("desk.shop.clearFilters")}
                   </button>
                 </HudEmpty>
               ) : (
-                <HudEmpty icon="market" title="货架还是空的">
+                <HudEmpty icon="market" title={t("desk.shop.shelvesEmpty")}>
                   <p>
                     {readOnly
-                      ? "还没有人上架。绑定 osu! 后你也可以把卡挂上来。"
-                      : "还没有人上架。把卡拖到右边的上架台，你就是第一个。"}
+                      ? t("desk.shop.emptyNeedLink")
+                      : t("desk.shop.emptyBeFirst")}
                   </p>
                 </HudEmpty>
               )
@@ -505,9 +522,9 @@ export function MarketPanel({
                   const mirror = isMirrorCard(listing.card)
                   // 镜像 / 品质 / 闪 / 等级 + 卖家并成一行；卖家编号只放悬停提示
                   const metaShort = [
-                    mirror ? "镜像" : null,
+                    mirror ? t("desk.shop.mirror") : null,
                     rarityName(listing.card.rarity, getLocale()),
-                    listing.card.foil ? "闪" : null,
+                    listing.card.foil ? t("desk.shop.foilShort") : null,
                     `Lv.${listing.card.level}`,
                     listing.sellerName,
                   ]
@@ -515,9 +532,9 @@ export function MarketPanel({
                     .join(" · ")
                   const metaFull =
                     listing.sellerPublicId != null
-                      ? `${metaShort} #${String(listing.sellerPublicId).padStart(6, "0")}`
+                      ? `${metaShort} #${formatPublicId(listing.sellerPublicId)}`
                       : metaShort
-                  const priceText = `${num(listing.price)} 金币`
+                  const priceText = t("desk.shop.priceCoins", { price: num(listing.price) })
                   return (
                     <article
                       className={`mk-item ${pendingBuy?.id === listing.id ? "is-pending" : ""}`}
@@ -541,20 +558,20 @@ export function MarketPanel({
                           <b>{num(listing.price)}</b>
                         </p>
                         {mine ? (
-                          <span className="mk-item__mine" title="自己挂的">
-                            我的
+                          <span className="mk-item__mine" title={t("desk.shop.listedByYou")}>
+                            {t("desk.shop.mine")}
                           </span>
                         ) : tradeLocked || !userId ? (
                           <button
                             type="button"
                             className="hud-btn hud-btn--sm mk-item__buy"
                             data-locked
-                            title={BIND_TO_BUY}
-                            aria-label={BIND_TO_BUY}
+                            title={bindToBuy()}
+                            aria-label={bindToBuy()}
                             onClick={() => askBuy(listing)}
                           >
                             <HudIcon name="lock" />
-                            绑定
+                            {t("desk.shop.linkBtn")}
                           </button>
                         ) : (
                           <button
@@ -564,15 +581,15 @@ export function MarketPanel({
                             disabled={busy !== null || refreshing || !afford}
                             title={
                               !afford
-                                ? `金币不足：${coins} / ${listing.price}`
+                                ? t("desk.shop.coinsShortOf", { coins: coins ?? 0, price: listing.price })
                                 : undefined
                             }
                           >
                             {busy === listing.id
-                              ? "购买中…"
+                              ? t("desk.shop.buying")
                               : !afford
-                                ? `差 ${num(listing.price - (coins ?? 0))}`
-                                : "购买"}
+                                ? t("desk.shop.shortBy", { num: num(listing.price - (coins ?? 0)) })
+                                : t("desk.shop.buy")}
                           </button>
                         )}
                       </div>
@@ -585,7 +602,7 @@ export function MarketPanel({
 
           {/* 分页栏：服务端算好的总数 */}
           {loaded && total > 0 && (
-            <nav className="mk-pager" aria-label="翻页">
+            <nav className="mk-pager" aria-label={t("desk.shop.pagerAria")}>
               <button
                 type="button"
                 className="hud-btn hud-btn--sm"
@@ -596,11 +613,11 @@ export function MarketPanel({
                 }}
               >
                 <HudIcon name="arrow-left" />
-                上一页
+                {t("desk.shop.prevPage")}
               </button>
               <span className="mk-pager__info" aria-live="polite">
-                第 <b>{Math.min(page + 1, pageCount)}</b> / {pageCount} 页 · 共{" "}
-                <b>{num(total)}</b> 条
+                {t("desk.shop.pageWord")} <b>{Math.min(page + 1, pageCount)}</b> {t("desk.shop.pageOfTotal", { pageCount })}
+                <b>{num(total)}</b> {t("desk.shop.listingsUnit")}
               </span>
               <button
                 type="button"
@@ -611,7 +628,7 @@ export function MarketPanel({
                   setPage((value) => value + 1)
                 }}
               >
-                下一页
+                {t("desk.shop.nextPage")}
                 <HudIcon name="arrow-right" />
               </button>
             </nav>
@@ -621,27 +638,23 @@ export function MarketPanel({
           {pendingBuy && pendingFace && (
             <div className="mk-buybar">
               <ConfirmBar
-                confirmLabel={`花 ${num(pendingBuy.price)} 金币买下`}
+                confirmLabel={t("desk.shop.buyFor", { price: num(pendingBuy.price) })}
                 confirmDisabled={!canAfford(pendingBuy)}
                 onCancel={() => setPendingBuy(null)}
                 onConfirm={() => void buy(pendingBuy)}
                 message={
                   <>
-                    买下 {isMirrorCard(pendingFace) ? "【镜像】" : ""}
-                    {pendingFace.name}（
-                    {rarityName(pendingFace.rarity, getLocale())}
-                    {pendingFace.foil ? " · 闪" : ""} · Lv.{pendingFace.level}
-                    ）？将花费{" "}
-                    <b className="hud-num">{num(pendingBuy.price)}</b> 金币
+                    {t("desk.shop.confirmBuyHead", { isMirrorCard: isMirrorCard(pendingFace) ? t("desk.shop.mirrorTag") : "", name: pendingFace.name, rarity: rarityName(pendingFace.rarity, getLocale()), foil: pendingFace.foil ? t("desk.shop.foilSuffix") : "", level: pendingFace.level })}
+                    <b className="hud-num">{num(pendingBuy.price)}</b> {t("desk.shop.coinsUnit")}
                     {coins != null && (
                       <>
-                        ，余额 <span className="hud-num">{num(coins)}</span> →{" "}
+                        {t("desk.shop.balance")} <span className="hud-num">{num(coins)}</span> →{" "}
                         <span className="hud-num">
                           {num(coins - pendingBuy.price)}
                         </span>
                       </>
                     )}
-                    。买下后不能退款。
+                    {t("desk.shop.noRefund")}
                   </>
                 }
               />
@@ -649,7 +662,7 @@ export function MarketPanel({
           )}
         </section>
 
-        <aside className="mk-side" aria-label="交易台">
+        <aside className="mk-side" aria-label={t("desk.shop.tradeDesk")}>
           {notice && (
             <p
               className={`mk-aside__msg ${notice.error ? "is-error" : "is-ok"}`}
@@ -661,24 +674,23 @@ export function MarketPanel({
           )}
 
           {readOnly ? (
-            <section className="mk-bindcard" aria-label="市场交易需要绑定">
+            <section className="mk-bindcard" aria-label={t("desk.shop.bindCardAria")}>
               <span className="mk-bindcard__icon" aria-hidden>
                 <HudIcon name="lock" />
               </span>
-              <b>市场交易需绑定 osu! 账号</b>
+              <b>{t("desk.shop.bindCardTitle")}</b>
               <p>
-                现在可以随便逛、搜、翻页。买卖要先绑定 osu!
-                账号：一个真人对应一个账号，防止开小号刷卡砸盘，价格才靠得住。
+                {t("desk.shop.bindCardBody")}
               </p>
               <p className="mk-bindcard__sub">
-                绑定后进度保留，还会补发神秘卡包，开出你的本体卡。
+                {t("desk.shop.bindCardPerk")}
               </p>
               <button
                 type="button"
                 className="hud-btn hud-btn--primary hud-btn--block"
                 onClick={onBindAccount}
               >
-                去绑定 osu!
+                {t("desk.shop.goLinkOsu")}
                 <HudIcon name="arrow-right" />
               </button>
             </section>
@@ -701,13 +713,13 @@ export function MarketPanel({
                 onOpenAlbum={() => panel.open("album")}
               />
 
-              <section className="mk-own" aria-label="我的上架">
+              <section className="mk-own" aria-label={t("desk.shop.myListings")}>
                 <HudSection
                   icon="market"
-                  title="我的上架"
+                  title={t("desk.shop.myListings")}
                   aside={
                     <>
-                      <b>{ownListings.length}</b> 张
+                      <b>{ownListings.length}</b> {t("desk.shop.unitCards")}
                     </>
                   }
                 />
@@ -720,12 +732,12 @@ export function MarketPanel({
                       className="hud-btn hud-btn--sm"
                       onClick={reload}
                     >
-                      重试
+                      {t("desk.shop.retry")}
                     </button>
                   </div>
                 ) : ownListings.length === 0 ? (
                   <p className="mk-aside__note">
-                    还没有在卖的卡。挂单 7 天没人买会自动下架、退押金。
+                    {t("desk.shop.noOwnListings")}
                   </p>
                 ) : (
                   <ul className="mk-own__list">
@@ -736,11 +748,11 @@ export function MarketPanel({
                         </div>
                         <div className="mk-own__text">
                           <b>
-                            {isMirrorCard(listing.card) ? "【镜像】" : ""}
+                            {isMirrorCard(listing.card) ? t("desk.shop.mirrorTag") : ""}
                             {listing.card.name}
                           </b>
                           <span className="hud-num">
-                            {num(listing.price)} 金币
+                            {t("desk.shop.priceCoins", { price: num(listing.price) })}
                           </span>
                         </div>
                         <button
@@ -750,7 +762,7 @@ export function MarketPanel({
                           disabled={tradeLocked || busy !== null}
                           title={tradeLocked ? (lockHintOf("market", progress) ?? undefined) : undefined}
                         >
-                          {busy === listing.id ? "下架中…" : "下架"}
+                          {busy === listing.id ? t("desk.shop.unlisting") : t("desk.shop.unlist")}
                         </button>
                       </li>
                     ))}
@@ -759,7 +771,7 @@ export function MarketPanel({
               </section>
             </>
           ) : (
-            <HudReason>登录后才能买卖，现在可以先逛逛。</HudReason>
+            <HudReason>{t("desk.shop.loginToTrade")}</HudReason>
           )}
         </aside>
       </div>

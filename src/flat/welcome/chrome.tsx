@@ -1,5 +1,6 @@
 import { LuMoon, LuSun } from "react-icons/lu"
 
+import { HoverTip } from "@/components/HoverTip"
 import { useTheme } from "@/components/theme-provider"
 import { useT } from "@/i18n/messages"
 
@@ -22,14 +23,15 @@ export function ThemeToggle() {
   const light = resolvedTheme === "light"
   const label = light ? t("chrome.toDark") : t("chrome.toLight")
   return (
-    <button
-      type="button"
-      className="wl-theme"
-      aria-label={label}
-      title={label}
-      onClick={() => setTheme(light ? "dark" : "light")}
-    >
-      {light ? <LuMoon aria-hidden /> : <LuSun aria-hidden />}
-    </button>
+    <HoverTip tip={label} side="bottom" align="end">
+      <button
+        type="button"
+        className="wl-theme"
+        aria-label={label}
+        onClick={() => setTheme(light ? "dark" : "light")}
+      >
+        {light ? <LuMoon aria-hidden /> : <LuSun aria-hidden />}
+      </button>
+    </HoverTip>
   )
 }

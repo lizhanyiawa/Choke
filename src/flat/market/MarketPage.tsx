@@ -41,6 +41,7 @@ import {
 import { jobName } from "@/i18n/labels"
 import { useLocale } from "@/i18n/locale"
 import { useT } from "@/i18n/messages"
+import { formatPublicId } from "@/lib/publicId"
 import { rarityName } from "@/i18n/rarity"
 import { featureLockHint, featureLockTag } from "@/tutorial/unlocks"
 
@@ -1217,7 +1218,7 @@ function ListingDialog({
             <p className="market-note">
               {t("market.seller", { name: publicListing.sellerName })}
               {publicListing.sellerPublicId !== null &&
-                ` #${String(publicListing.sellerPublicId).padStart(6, "0")}`}
+                ` #${formatPublicId(publicListing.sellerPublicId)}`}
             </p>
           )}
           {Number.isFinite(expiry) && (

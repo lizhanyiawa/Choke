@@ -17,6 +17,8 @@ import { bpColor } from "@/card/data"
 import { HoverTip } from "@/components/HoverTip"
 
 import "./card-stats-bars.css"
+import { useT, translate } from "@/i18n/messages"
+import { getLocale } from "@/i18n/locale"
 
 interface Props {
   face: CardFaceData
@@ -30,10 +32,18 @@ interface Props {
 }
 
 const STAT_ROWS = [
-  { key: "hpContribution", label: "生命", short: "HP", bpKey: "hp", color: "#4fa86a" },
-  { key: "atk", label: "攻击", short: "ATK", bpKey: "atk", color: "#d4574a" },
-  { key: "def", label: "防御", short: "DEF", bpKey: "def", color: "#5e7a8c" },
-  { key: "int", label: "智力", short: "INT", bpKey: "int", color: "#8a5bc0" },
+  { key: "hpContribution", get label() {
+    return translate(getLocale(), "desk.cards.statHealth")
+  }, short: "HP", bpKey: "hp", color: "#4fa86a" },
+  { key: "atk", get label() {
+    return translate(getLocale(), "desk.cards.statAttack")
+  }, short: "ATK", bpKey: "atk", color: "#d4574a" },
+  { key: "def", get label() {
+    return translate(getLocale(), "desk.cards.statDefense")
+  }, short: "DEF", bpKey: "def", color: "#5e7a8c" },
+  { key: "int", get label() {
+    return translate(getLocale(), "desk.cards.statIntelligence")
+  }, short: "INT", bpKey: "int", color: "#8a5bc0" },
 ] as const
 
 export function AnimatedNumber({
@@ -108,6 +118,7 @@ export function CardStatBarsList({
   calc: ReturnType<typeof useCardStatsCalc>
   mult?: number
 }) {
+  const t = useT()
   const bpWeights = JOB_BP_WEIGHTS[face.job]
   const maxBpWeight = Math.max(bpWeights.hp, bpWeights.atk, bpWeights.def, bpWeights.int)
 
@@ -136,10 +147,10 @@ export function CardStatBarsList({
             ? Math.round(((rawFinal - lvlBaseVal) / lvlBaseVal) * 100)
             : 0
         const hoverTitle = [
-          `等级基底 ${Math.round(lvlBaseVal * mult).toLocaleString("en-US")}`,
-          conDelta > 0 ? `命座 +${Math.round(conDelta * mult).toLocaleString("en-US")}` : "",
-          resDelta > 0 ? `共鸣 +${Math.round(resDelta * mult).toLocaleString("en-US")}` : "",
-          chipDelta > 0 ? `芯片 +${Math.round(chipDelta * mult).toLocaleString("en-US")}` : "",
+          t("desk.cards.levelBase", { toLocaleString: Math.round(lvlBaseVal * mult).toLocaleString("en-US") }),
+          conDelta > 0 ? t("desk.cards.conBonus", { toLocaleString: Math.round(conDelta * mult).toLocaleString("en-US") }) : "",
+          resDelta > 0 ? t("desk.cards.resBonus", { toLocaleString: Math.round(resDelta * mult).toLocaleString("en-US") }) : "",
+          chipDelta > 0 ? t("desk.cards.chipBonus", { toLocaleString: Math.round(chipDelta * mult).toLocaleString("en-US") }) : "",
         ]
           .filter(Boolean)
           .join(" · ")
@@ -201,6 +212,7 @@ export function CardStatBarsList({
 }
 
 export function CardStatsBars({ face, chips: chipsProp = [], compact = true, titleExtra, showBp = false }: Props) {
+  const t = useT()
   const [battleScale, setBattleScale] = useState(false)
   // 构成拆解默认收起，点击顶部「构成 ▾」按需展开
   const [showFormula, setShowFormula] = useState(false)
@@ -224,15 +236,15 @@ export function CardStatsBars({ face, chips: chipsProp = [], compact = true, tit
   const upkeepPct = Number((((hasHdMod ? 0.05 : 0) + (bd.subs.upkeep ?? 0)) * 100).toFixed(1))
   const interruptPct = Number(((bd.subs.interrupt ?? 0) * 100).toFixed(1))
   const extraParts = [
-    penPct > 0 ? `穿透 +${penPct}%` : "",
-    upkeepPct > 0 ? `维护 +${upkeepPct}%` : "",
-    interruptPct > 0 ? `打断 +${interruptPct}%` : "",
+    penPct > 0 ? t("desk.cards.penBonus", { penPct }) : "",
+    upkeepPct > 0 ? t("desk.cards.upkeepBonus", { upkeepPct }) : "",
+    interruptPct > 0 ? t("desk.cards.interruptBonus", { interruptPct }) : "",
   ].filter(Boolean)
 
   const skillScore = bd.skillKit.score
   const skillHints: string[] = []
-  if (bd.skillKit.summary.hasMismatch) skillHints.push("含跨属性伤害技")
-  if (bd.skillKit.summary.hasClunkyAp) skillHints.push("主动技均 ≥2 AP")
+  if (bd.skillKit.summary.hasMismatch) skillHints.push(t("desk.cards.hintMismatch"))
+  if (bd.skillKit.summary.hasClunkyAp) skillHints.push(t("desk.cards.hintClunkyAp"))
   const hasSkillWarn = skillScore < 0.98 || skillHints.length > 0
 
   const formulaBtn = (
@@ -241,8 +253,8 @@ export function CardStatsBars({ face, chips: chipsProp = [], compact = true, tit
       align="end"
       tip={
         hasSkillWarn
-          ? `技能评估偏低（×${skillScore.toFixed(2)}）${skillHints.length ? `：${skillHints.join("、")}` : ""}，点击查看构成`
-          : "展开或收起 BP 四段计算构成"
+          ? t("desk.cards.skillLowTitle", { toFixed: skillScore.toFixed(2), length: skillHints.length ? `：${skillHints.join("、")}` : "" })
+          : t("desk.cards.formulaToggleTitle")
       }
     >
       <button
@@ -251,35 +263,35 @@ export function CardStatsBars({ face, chips: chipsProp = [], compact = true, tit
         onClick={() => setShowFormula((v) => !v)}
         aria-expanded={showFormula}
       >
-        构成 {showFormula ? "▴" : "▾"}
+        {t("desk.cards.breakdownToggle", { showFormula: showFormula ? "▴" : "▾" })}
       </button>
     </HoverTip>
   )
 
   const utilityParts = [
-    bd.critHitFactor > 1.005 ? "暴击/命中" : "",
-    penPct > 0 ? "穿透" : "",
-    upkeepPct > 0 ? "维护" : "",
-    interruptPct > 0 ? "打断" : "",
+    bd.critHitFactor > 1.005 ? t("desk.cards.partCritHit") : "",
+    penPct > 0 ? t("desk.cards.partPierce") : "",
+    upkeepPct > 0 ? t("desk.cards.partUpkeep") : "",
+    interruptPct > 0 ? t("desk.cards.partInterrupt") : "",
   ].filter(Boolean)
-  const utilityDesc = utilityParts.length > 0 ? `已吃${utilityParts.join("/")}` : "未吃暴击/穿透/维护"
-  const skillDesc = skillHints.length > 0 ? skillHints.join("、") : skillScore >= 1.06 ? "配置优秀" : "配置均衡"
+  const utilityDesc = utilityParts.length > 0 ? t("desk.cards.utilityUsed", { join: utilityParts.join("/") }) : t("desk.cards.utilityNone")
+  const skillDesc = skillHints.length > 0 ? skillHints.join("、") : skillScore >= 1.06 ? t("desk.cards.setupGreat") : t("desk.cards.setupBalanced")
 
   const formulaPopover = showFormula && (
     <div className="card-stats-bars__popover">
       {compact ? (
         <>
           <span>
-            有效面板 <b>{Math.round(bd.effectiveStat).toLocaleString("en-US")}</b>
+            {t("desk.cards.effectiveStat")} <b>{Math.round(bd.effectiveStat).toLocaleString("en-US")}</b>
           </span>
-          <span>× 词条 <b>{bd.utilityFactor.toFixed(2)}</b></span>
+          <span>{t("desk.cards.timesAffix")} <b>{bd.utilityFactor.toFixed(2)}</b></span>
           <span>
-            × 技能 <b className={skillScore < 0.98 ? "is-warn" : skillScore >= 1.08 ? "is-good" : ""}>{skillScore.toFixed(2)}</b>
+            {t("desk.cards.timesSkill")} <b className={skillScore < 0.98 ? "is-warn" : skillScore >= 1.08 ? "is-good" : ""}>{skillScore.toFixed(2)}</b>
           </span>
-          {bd.traitFactor > 1 && <span>× 特质 <b>{bd.traitFactor.toFixed(2)}</b></span>}
+          {bd.traitFactor > 1 && <span>{t("desk.cards.timesTrait")} <b>{bd.traitFactor.toFixed(2)}</b></span>}
           <span>= BP <b>{bd.total.toLocaleString("en-US")}</b></span>
           <span className="card-stats-bars__popover-sep">·</span>
-          <span>职业系数 ×{ARCHETYPE_COEF[face.job]}</span>
+          <span>{t("desk.cards.jobCoef", { v: ARCHETYPE_COEF[face.job] })}</span>
           {skillHints.length > 0 && (
             <span className="is-warn">· {skillHints.join("、")}</span>
           )}
@@ -287,19 +299,19 @@ export function CardStatsBars({ face, chips: chipsProp = [], compact = true, tit
       ) : (
         <div className="card-stats-bars__formula-cards">
           <div className="card-stats-bars__fcard">
-            <span className="card-stats-bars__fcard-k">有效面板</span>
+            <span className="card-stats-bars__fcard-k">{t("desk.cards.effectiveStat")}</span>
             <b className="card-stats-bars__fcard-v">{Math.round(bd.effectiveStat).toLocaleString("en-US")}</b>
-            <small className="card-stats-bars__fcard-s">四维与职业加权 ×{ARCHETYPE_COEF[face.job]}</small>
+            <small className="card-stats-bars__fcard-s">{t("desk.cards.statsJobWeight", { v: ARCHETYPE_COEF[face.job] })}</small>
           </div>
           <span className="card-stats-bars__fop" aria-hidden>×</span>
           <div className="card-stats-bars__fcard">
-            <span className="card-stats-bars__fcard-k">词条效用</span>
+            <span className="card-stats-bars__fcard-k">{t("desk.cards.affixUtility")}</span>
             <b className="card-stats-bars__fcard-v">×{bd.utilityFactor.toFixed(2)}</b>
             <small className="card-stats-bars__fcard-s">{utilityDesc}</small>
           </div>
           <span className="card-stats-bars__fop" aria-hidden>×</span>
           <div className="card-stats-bars__fcard">
-            <span className="card-stats-bars__fcard-k">技能评估</span>
+            <span className="card-stats-bars__fcard-k">{t("desk.cards.skillRating")}</span>
             <b className={`card-stats-bars__fcard-v${skillScore < 0.98 ? " is-warn" : skillScore >= 1.08 ? " is-good" : ""}`}>
               ×{skillScore.toFixed(2)}
             </b>
@@ -307,9 +319,9 @@ export function CardStatsBars({ face, chips: chipsProp = [], compact = true, tit
           </div>
           <span className="card-stats-bars__fop" aria-hidden>×</span>
           <div className="card-stats-bars__fcard">
-            <span className="card-stats-bars__fcard-k">特质加成</span>
+            <span className="card-stats-bars__fcard-k">{t("desk.cards.traitBonus")}</span>
             <b className="card-stats-bars__fcard-v">×{bd.traitFactor.toFixed(2)}</b>
-            <small className="card-stats-bars__fcard-s">{bd.traitFactor > 1 ? "已生效" : "无额外加成"}</small>
+            <small className="card-stats-bars__fcard-s">{bd.traitFactor > 1 ? t("desk.cards.active") : t("desk.cards.noExtraBonus")}</small>
           </div>
         </div>
       )}
@@ -317,20 +329,20 @@ export function CardStatsBars({ face, chips: chipsProp = [], compact = true, tit
   )
 
   const segmentedControl = (
-    <div className="card-stats-bars__segmented" role="group" aria-label="面板倍率切换">
+    <div className="card-stats-bars__segmented" role="group" aria-label={t("desk.cards.multiplierAria")}>
       <button
         type="button"
         className={`card-stats-bars__seg-btn${!battleScale ? " is-active" : ""}`}
         onClick={() => setBattleScale(false)}
       >
-        原始 ×1
+        {t("desk.cards.rawX1")}
       </button>
       <button
         type="button"
         className={`card-stats-bars__seg-btn${battleScale ? " is-active" : ""}`}
         onClick={() => setBattleScale(true)}
       >
-        实战 ×5
+        {t("desk.cards.battleX5")}
       </button>
     </div>
   )
@@ -341,7 +353,7 @@ export function CardStatsBars({ face, chips: chipsProp = [], compact = true, tit
       <div className="card-stats-bars__head">
         <div className="card-stats-bars__title-wrap">
           <span className="card-stats-bars__title">
-            战斗属性
+            {t("desk.cards.battleStats")}
             {compact && titleExtra}
           </span>
           {compact && formulaBtn}
@@ -381,33 +393,33 @@ export function CardStatsBars({ face, chips: chipsProp = [], compact = true, tit
 
         <dl className="card-stats-bars__kv">
           <div>
-            <dt>个体值</dt>
+            <dt>{t("desk.cards.individualValue")}</dt>
             <dd className={rollTone}>
               <AnimatedNumber value={Number(rollPct)} format={(n) => n.toFixed(1)} />%
             </dd>
           </div>
           <div>
-            <dt>命中</dt>
+            <dt>{t("desk.cards.hit")}</dt>
             <dd className={hitVal > 95 ? "is-good" : ""}>
               <AnimatedNumber value={hitVal} format={(n) => String(Number(n.toFixed(1)))} />%
             </dd>
           </div>
           <div>
-            <dt>暴击</dt>
+            <dt>{t("desk.cards.crit")}</dt>
             <dd className={critVal > 5 ? "is-good" : ""}>
               <AnimatedNumber value={critVal} format={(n) => String(Number(n.toFixed(1)))} />%
             </dd>
           </div>
           <div>
-            <dt>暴击伤害</dt>
+            <dt>{t("desk.cards.critDamage")}</dt>
             <dd className={critDmgVal > 150 ? "is-good" : ""}>
               <AnimatedNumber value={critDmgVal} format={(n) => String(Math.round(n))} />%
             </dd>
           </div>
           <div>
-            <dt>额外增幅</dt>
+            <dt>{t("desk.cards.extraBoost")}</dt>
             <dd className={extraParts.length > 0 ? "is-good" : "is-dim"}>
-              {extraParts.length > 0 ? extraParts.join(" · ") : "无"}
+              {extraParts.length > 0 ? extraParts.join(" · ") : t("desk.cards.none")}
             </dd>
           </div>
         </dl>

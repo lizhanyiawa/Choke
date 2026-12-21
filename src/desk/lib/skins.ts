@@ -1,3 +1,5 @@
+import { translate } from "@/i18n/messages"
+import { getLocale } from "@/i18n/locale"
 export interface DeskSkin {
   id: string
   name: string
@@ -13,7 +15,9 @@ export interface DeskSkin {
 export const SKINS: DeskSkin[] = [
   {
     id: "plum",
-    name: "紫黑对战垫",
+    get name() {
+    return translate(getLocale(), "desk.lib.skinPurpleBlack")
+  },
     // 偏冷的灰紫布面：左上受光的线性明暗 + 两层细线叠成的布纹，不加光晕和印花
     background: [
       "linear-gradient(165deg, rgb(255 255 255 / 0.05), transparent 46%, rgb(0 0 0 / 0.14))",

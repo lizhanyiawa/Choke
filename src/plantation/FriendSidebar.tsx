@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react"
 import { LuDoorOpen, LuHouse, LuMapPin, LuUserPlus, LuX, LuZap } from "react-icons/lu"
 
+import { formatPublicId } from "@/lib/publicId"
+
 import type { FriendSummary } from "./social"
 
 interface FriendSidebarProps {
@@ -101,7 +103,7 @@ function FriendList({
                   />
                   <p className="text-sm font-black text-[#451a03] dark:text-white truncate">{friend.name}</p>
                 </div>
-                <p className="text-[11px] font-bold text-[#78350f]/75 dark:text-slate-400 font-num">#{friend.publicId}</p>
+                <p className="text-[11px] font-bold text-[#78350f]/75 dark:text-slate-400 font-num">#{formatPublicId(friend.publicId)}</p>
                 {friend.signature && (
                   <p className="mt-0.5 text-[11px] font-bold text-[#78350f]/85 dark:text-slate-300 truncate">{friend.signature}</p>
                 )}
@@ -134,7 +136,7 @@ function FriendList({
       })}
 
       <form onSubmit={submitSignature} className="pt-2 border-t-2 border-dashed border-[#c99762]/50 dark:border-white/10 space-y-2">
-        <p className="text-[11px] font-bold text-[#78350f]/80 dark:text-slate-300 font-num">我的编号 #{publicId ?? "—"}</p>
+        <p className="text-[11px] font-bold text-[#78350f]/80 dark:text-slate-300 font-num">我的编号 #{publicId != null ? formatPublicId(publicId) : "—"}</p>
         <div className="flex gap-2">
           <input
             value={signatureDraft}

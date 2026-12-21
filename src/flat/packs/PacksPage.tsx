@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi"
 
@@ -19,7 +19,6 @@ import { useFlat } from "@/flat/context"
 import { Link } from "@/flat/Link"
 import { refreshQuests } from "@/flat/quests/store"
 import { FLAT_ROUTES, navigate, useRouteSearch } from "@/flat/router"
-import { setPacksDealing } from "@/flat/tutorial/page-signals"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
 import { packName } from "@/flat/ui/Rewards"
 import { useResource } from "@/flat/ui/useResource"
@@ -164,14 +163,6 @@ export function PacksPage() {
       mounted.current = false
     }
   }, [])
-
-  // 新手引导的开包这一步：开够包也要等翻牌结算层关掉才算做完（打勾不被开包层盖住）。
-  // 从点开包到结算层关掉都算「正在开」：开包事件在回包时就发了，那时结算层还没出来
-  const dealing = busy !== null || settlement !== null || multi !== null
-  useEffect(() => {
-    setPacksDealing(dealing)
-  }, [dealing])
-  useEffect(() => () => setPacksDealing(false), [])
 
   const stock = (pool: PackPool) =>
     uncertainStock &&

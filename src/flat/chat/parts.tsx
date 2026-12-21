@@ -57,6 +57,7 @@ import {
 import { battlePower } from "@/card/data"
 import { ApiError, fetchCardByUuid, toFace } from "@/desk/session/api"
 import { useFlat, type Notify } from "@/flat/context"
+import { formatPublicId } from "@/lib/publicId"
 import { Link } from "@/flat/Link"
 import { FLAT_ROUTES } from "@/flat/router"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
@@ -1230,7 +1231,7 @@ export function Composer({
                   <Avatar name={row.username} osuId={row.osuId} />
                   <span title={row.username}>{row.username}</span>
                   <small>
-                    {row.relation.friend && "好友 · "}#{row.publicId}
+                    {row.relation.friend && "好友 · "}#{formatPublicId(row.publicId)}
                   </small>
                 </div>
               ))}

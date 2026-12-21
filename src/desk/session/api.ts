@@ -11,6 +11,8 @@ import type { ResonanceRecord, ResonanceSummary, ResonanceSummaryMap } from "@ch
 import type { SubJob } from "@choke/shared/sub-jobs"
 import type { ModChipListingView, ModChipView } from "@choke/shared/mod-chips/view"
 import type { ChipSnapshot } from "@choke/shared/mod-chips/rules"
+import { translate } from "@/i18n/messages"
+import { getLocale } from "@/i18n/locale"
 
 export type ItemWallet = Partial<Record<ItemId, number>>
 /** `/users/:id/cards` 和 `/users/:id/deck` 共用的卡行 */
@@ -146,19 +148,19 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
     res = await fetch(url, { credentials: "include", ...init, signal })
   } catch (err) {
     if (init?.signal?.aborted) throw err
-    if (timeout.aborted) throw new ApiError("请求超时，请稍后再试", "timeout")
-    throw new ApiError("网络不通，请检查连接", "network")
+    if (timeout.aborted) throw new ApiError(translate(getLocale(), "desk.session.timeout"), "timeout")
+    throw new ApiError(translate(getLocale(), "desk.session.networkDown"), "network")
   }
   let data: { ok?: boolean; data?: unknown; error?: ErrorBody }
   try {
     data = await res.json()
   } catch {
-    throw new ApiError(res.ok ? "服务器返回了无法识别的内容" : `服务暂时不可用（${res.status}）`, "bad_response")
+    throw new ApiError(res.ok ? translate(getLocale(), "desk.session.badResponse") : translate(getLocale(), "desk.session.serviceDown", { status: res.status }), "bad_response")
   }
   if (!res.ok || !data.ok) {
     const body: ErrorBody = data.error ?? {}
     const { message, code, ...extra } = body
-    throw new ApiError(message ?? "请求失败", code, extra)
+    throw new ApiError(message ?? translate(getLocale(), "desk.session.requestFailed"), code, extra)
   }
   return data.data as T
 }
@@ -547,6 +549,8 @@ export interface AccountMe {
   avatarUrl: string | null
   profileUrl: string | null
   onboarded: boolean
+  /** 服务端是否已记录「扔不掉的邀请函」（隐藏成就 ach-hidden-2） */
+  inviteTossed?: boolean
   essence: number
   /** 远征累计的自由经验池；旧后端没有这个字段 */
   expPool?: number

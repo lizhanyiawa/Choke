@@ -1,0 +1,94 @@
+import type { SectionDict } from "./types"
+
+/**
+ * 【扁平首页大厅】首页“今天能做什么”。
+ *
+ * 目录：
+ *    1. home.*  首页大厅
+ *
+ * 每条是 "key": { zh, en }，中英文紧挨着改；{name} 是插值占位符，两种语言必须写同样的占位符。
+ */
+export const flatHome = {
+  // ───── 1. 首页大厅（home.*）─────
+  "home.title": { zh: "Choke! 游戏大厅", en: "Choke! game lobby" },
+  "home.today.claimable": { zh: "项可以领取", en: "ready to claim" },
+  "home.today.allQuests": { zh: "全部任务与成就", en: "All quests & achievements" },
+  "home.supply.canClaim": { zh: "可以领取", en: "Ready to claim" },
+  "home.supply.gathering": { zh: "离线自动攒", en: "Gathering offline" },
+  "home.supply.none": { zh: "暂无可领", en: "Nothing to claim" },
+  "home.showcase.aria": { zh: "出战阵容展示", en: "Lineup showcase" },
+  "home.showcase.deck": { zh: "出战卡组", en: "Battle deck" },
+  "home.showcase.collection": { zh: "我的收藏", en: "My collection" },
+  "home.showcase.random": { zh: "随机轮播", en: "Random rotation" },
+  "home.showcase.deckDesc": { zh: "默认 · 展示当前上阵阵容", en: "Default · shows your current lineup" },
+  "home.showcase.collectionDesc": {
+    zh: "自选 · 展示卡册里点了星标的卡",
+    en: "Hand-picked · cards you starred in the album",
+  },
+  "home.showcase.randomDesc": { zh: "随机 · 从卡册抽取 7 张展示", en: "Random · 7 cards drawn from your album" },
+  "home.showcase.switch": { zh: "切换展示模式", en: "Switch showcase mode" },
+  "home.showcase.switchTitle": { zh: "切换展示内容", en: "Switch what's shown" },
+  "home.showcase.menu": { zh: "选择大厅展示内容", en: "Pick the lobby showcase" },
+  "home.showcase.cardAria": { zh: "{name}，点击前往编辑卡组", en: "{name}, click to edit the deck" },
+  "home.showcase.cardDetailAria": { zh: "{name}，点击查看卡牌详情", en: "{name}, click to view card details" },
+  "home.showcase.collectionEmpty": { zh: "还没有收藏的卡", en: "No favorite cards yet" },
+  "home.showcase.collectionLoading": { zh: "正在读取收藏…", en: "Loading favorites…" },
+  "home.showcase.collectionFailed": { zh: "收藏没读出来", en: "Couldn't load favorites" },
+  "home.showcase.collectionFailedBody": {
+    zh: "网络可能不稳，稍后回到首页会自动重试。",
+    en: "The connection may be unstable. It retries when you come back to the lobby.",
+  },
+  "home.showcase.collectionBody": {
+    zh: "在卡册里打开一张卡，点「收藏」点亮星标；稀有度最高的 7 张会摆在这里。",
+    en: "Open a card in the album and tap Favorite to star it. Your 7 rarest favorites show up here.",
+  },
+  "home.showcase.goAlbum": { zh: "去卡册", en: "Go to album" },
+  "home.showcase.randomLoading": { zh: "正在抽取展示卡牌…", en: "Drawing showcase cards…" },
+  "home.showcase.randomEmpty": { zh: "卡册里还没有卡牌", en: "No cards in your album yet" },
+  "home.showcase.randomBody": {
+    zh: "去开几包拿新卡，就能在这里随机轮播展示啦。",
+    en: "Open a few packs for new cards and they'll rotate here.",
+  },
+  "home.showcase.goPacks": { zh: "去开包", en: "Open packs" },
+  "home.showcase.deckEmpty": { zh: "还没排好出战卡组", en: "No battle deck yet" },
+  "home.showcase.deckLoading": { zh: "正在读取出战卡组…", en: "Loading your battle deck…" },
+  "home.showcase.deckBody": {
+    zh: "从卡册挑选喜欢的卡组成主卡组。远征时也可以重新选人。",
+    en: "Build a deck from your collection. You can pick a different team for each expedition.",
+  },
+  "home.showcase.goDeck": { zh: "去编队", en: "Build a team" },
+  "home.power": { zh: "总战力", en: "Total power" },
+  "home.console": { zh: "行动中心", en: "Action center" },
+  "home.banner.packsLoading": { zh: "正在读取卡包库存…", en: "Loading pack inventory…" },
+  "home.banner.packsCount": { zh: "待开启 · 当前共有 {count} 个卡包", en: "Ready to open · {count} packs in total" },
+  "home.banner.packsEmpty": { zh: "卡包仓库 · 前往抽卡或购包", en: "Pack vault · get cards or buy packs" },
+  "home.banner.packs": { zh: "开包抽卡", en: "Open packs" },
+  "home.banner.inProgress": { zh: "进行中 · {name}", en: "In progress · {name}" },
+  "home.banner.hp": { zh: " · HP {pct}%", en: " · HP {pct}%" },
+  "home.banner.lineup": { zh: "已编队 {count}/{total} · 选图出击", en: "Lineup {count}/{total} · pick a map" },
+  "home.banner.continue": { zh: "继续远征", en: "Continue expedition" },
+  "home.banner.start": { zh: "远征出击", en: "Start expedition" },
+  "home.tile.quests": { zh: "任务", en: "Quests" },
+  "home.tile.supplyReady": { zh: "补给已就绪，点击领取", en: "Supply is ready, click to claim" },
+  "home.tile.questsReady": { zh: "{count} 项奖励可领", en: "{count} rewards ready" },
+  "home.bounty.tag": { zh: "今日打歌悬赏", en: "Today's song bounty" },
+  "home.bounty.minAcc": { zh: "准度 ≥ {value}%", en: "Accuracy ≥ {value}%" },
+  "home.bounty.minRank": { zh: "评级 ≥ {value}", en: "Rank ≥ {value}" },
+  "home.bounty.play": { zh: "去 osu! 打", en: "Play on osu!" },
+  "home.bounty.claim": { zh: "领奖", en: "Claim" },
+  "home.bounty.claimed": { zh: "已领", en: "Claimed" },
+  "home.bounty.unlinked": { zh: "未绑", en: "Link" },
+  "home.bounty.check": { zh: "检查成绩", en: "Check score" },
+  "home.notify.passed": { zh: "通过了！奖励可以领了", en: "Passed! Reward is ready to claim" },
+  "home.notify.noScore": {
+    zh: "还没找到你今天在这张谱面上的成绩，打完后稍等一会儿再检查",
+    en: "No score found for this map today yet. Check again a bit after you play.",
+  },
+  "home.notify.notMet": { zh: "找到了成绩，但没达到条件", en: "Score found, but it doesn't meet the requirement" },
+  "home.notify.checkFail": { zh: "检查失败，请稍后再试", en: "Check failed, try again later" },
+  "home.notify.gained": { zh: "获得：{rewards}", en: "Received: {rewards}" },
+  "home.notify.claimed": { zh: "已领取", en: "Claimed" },
+  "home.notify.claimFail": { zh: "领取失败，请稍后再试", en: "Claim failed, try again later" },
+  "home.tile.claimingQuests": { zh: "领取中…", en: "Claiming…" },
+  "home.tile.claimingSupply": { zh: "领取中…", en: "Claiming…" },
+} satisfies SectionDict

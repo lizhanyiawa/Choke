@@ -28,6 +28,8 @@ import {
   type MailEnv,
 } from "./useMail"
 import "./mail-tray.css"
+import { useT, translate } from "@/i18n/messages"
+import { getLocale } from "@/i18n/locale"
 
 /** 附件的图标 */
 const GIFT_ICON: Record<MailAttachmentLine["kind"], HudIconName> = {
@@ -42,15 +44,25 @@ const GIFT_ICON: Record<MailAttachmentLine["kind"], HudIconName> = {
 type Filter = "all" | "unread" | "gift"
 
 const FILTERS: readonly { id: Filter; label: string }[] = [
-  { id: "all", label: "全部" },
-  { id: "unread", label: "未读" },
-  { id: "gift", label: "有附件" },
+  { id: "all", get label() {
+    return translate(getLocale(), "desk.mail.filterAll")
+  } },
+  { id: "unread", get label() {
+    return translate(getLocale(), "desk.mail.unread")
+  } },
+  { id: "gift", get label() {
+    return translate(getLocale(), "desk.mail.filterGift")
+  } },
 ]
 
 /** 筛选结果为空时说什么 */
 const FILTER_EMPTY: Record<Exclude<Filter, "all">, string> = {
-  unread: "没有未读的信",
-  gift: "没有待收的附件",
+  get unread() {
+    return translate(getLocale(), "desk.mail.emptyUnread")
+  },
+  get gift() {
+    return translate(getLocale(), "desk.mail.emptyGift")
+  },
 }
 
 const matches = (mail: MailView, filter: Filter) =>
@@ -71,14 +83,15 @@ export function MailTray({
   userId,
   ...env
 }: Omit<MailEnv, "userId"> & { userId: string | null }) {
+  const t = useT()
   if (!userId) {
     return (
-      <DeskStage tag="邮件" en="MAIL" subtitle="出征结算和奖励都会寄到这里">
+      <DeskStage tag={t("desk.mail.stageTag")} en="MAIL" subtitle={t("desk.mail.stageSubtitle")}>
         <div className="ds-card">
           <HudLogin
             icon="mail"
-            title="登录后才能收信"
-            text="用 osu! 或游客身份登录后，出征结算和奖励都会寄到这里。"
+            title={t("desk.mail.guestLockTitle")}
+            text={t("desk.mail.guestLockText")}
           />
         </div>
       </DeskStage>
@@ -88,6 +101,7 @@ export function MailTray({
 }
 
 function Tray({ userId, notify, onGranted }: MailEnv) {
+  const t = useT()
   const mail = useMail({ userId, notify, onGranted })
   const { load, data, mails, selected, summary, busy, now, pinLimit } = mail
   const [filter, setFilter] = useState<Filter>("all")
@@ -144,24 +158,24 @@ function Tray({ userId, notify, onGranted }: MailEnv) {
 
   return (
     <DeskStage
-      tag="邮件"
+      tag={t("desk.mail.stageTag")}
       en="MAIL"
       subtitle={
         <span className="mt-stats">
-          未读{" "}
+          {t("desk.mail.unread")}
           <b data-hot={summary.unread > 0 || undefined}>{summary.unread}</b>
-          {" · "}附件待收{" "}
+          {t("desk.mail.statGift")}
           <b data-hot={summary.claimable > 0 || undefined}>
             {summary.claimable}
           </b>
-          {" · "}置顶{" "}
+          {t("desk.mail.statPinned")}
           <b>
             {summary.pinned}/{pinLimit}
           </b>
         </span>
       }
       actions={
-        <div className="mt-filter" role="group" aria-label="筛选邮件">
+        <div className="mt-filter" role="group" aria-label={t("desk.mail.filterAria")}>
           {FILTERS.map((each) => (
             <button
               key={each.id}
@@ -178,7 +192,7 @@ function Tray({ userId, notify, onGranted }: MailEnv) {
     >
       {/* 两张台面之间的缝能拖动整块板 */}
       <div className="mt" data-window-grip>
-        <section className="mt-tray" aria-label="收件托盘">
+        <section className="mt-tray" aria-label={t("desk.mail.trayAria")}>
           <MailList
             mail={mail}
             shown={shown}
@@ -189,8 +203,7 @@ function Tray({ userId, notify, onGranted }: MailEnv) {
           <p className="mt-foot">
             <HudIcon name="info" />
             <span>
-              邮件保留 {MAIL_RETENTION_DAYS} 天；置顶的不过期（最多 {pinLimit}{" "}
-              封）。带附件的信到期会自动收下。
+              {t("desk.mail.trayRetention", { MAIL_RETENTION_DAYS, pinLimit })}
             </span>
           </p>
         </section>
@@ -213,21 +226,21 @@ function Tray({ userId, notify, onGranted }: MailEnv) {
           <section className="mt-letter mt-letter--empty">
             {data && filter !== "all" && shown.length === 0 ? (
               <HudEmpty icon="mail-open" title={FILTER_EMPTY[filter]}>
-                <p>换回全部邮件看看。</p>
+                <p>{t("desk.mail.switchToAllHint")}</p>
                 <button
                   type="button"
                   className="hud-btn hud-btn--sm"
                   onClick={() => pickFilter("all")}
                 >
-                  查看全部邮件
+                  {t("desk.mail.viewAll")}
                 </button>
               </HudEmpty>
             ) : (
               <HudEmpty
                 icon="mail-open"
-                title={mails.length > 0 ? "从左边挑一封信拆开" : "还没有邮件"}
+                title={mails.length > 0 ? t("desk.mail.pickLetter") : t("desk.mail.noMailYet")}
               >
-                <p>出征结算、系统奖励和补发的东西都会寄到这里。</p>
+                <p>{t("desk.mail.noMailDesc")}</p>
               </HudEmpty>
             )}
           </section>
@@ -251,6 +264,7 @@ function MailList({
   onOpen: (mail: MailView) => void
   onShowAll: () => void
 }) {
+  const t = useT()
   const { data, loadError, selected, now, load } = mail
   if (loadError && !data) {
     return (
@@ -261,7 +275,7 @@ function MailList({
           className="hud-btn hud-btn--sm"
           onClick={() => void load()}
         >
-          <HudIcon name="refresh" /> 再取一次
+          <HudIcon name="refresh" /> {t("desk.mail.fetchAgain")}
         </button>
       </div>
     )
@@ -269,7 +283,7 @@ function MailList({
   if (!data) {
     return (
       <div className="mt-list mt-list--note" role="status">
-        正在取信……
+        {t("desk.mail.fetching")}
       </div>
     )
   }
@@ -279,8 +293,8 @@ function MailList({
         <span className="mt-list__icon" aria-hidden>
           <HudIcon name="mail" />
         </span>
-        <b>托盘里还没有信</b>
-        <span>出征结算、系统奖励会寄到这里。</span>
+        <b>{t("desk.mail.trayEmpty")}</b>
+        <span>{t("desk.mail.trayEmptyDesc")}</span>
       </div>
     ) : (
       <div className="mt-list mt-list--note">
@@ -290,13 +304,13 @@ function MailList({
           className="hud-btn hud-btn--sm hud-btn--ghost"
           onClick={onShowAll}
         >
-          查看全部邮件
+          {t("desk.mail.viewAll")}
         </button>
       </div>
     )
   }
   return (
-    <ul className="mt-list" aria-label="邮件列表">
+    <ul className="mt-list" aria-label={t("desk.mail.listAria")}>
       {shown.map((each, index) => {
         const left = daysLeft(each, now)
         const on = each.id === selected?.id
@@ -320,7 +334,7 @@ function MailList({
               <span className="mt-row__text">
                 <b>
                   {each.title}
-                  {!each.read && <span className="sr-only">（未读）</span>}
+                  {!each.read && <span className="sr-only">{t("desk.mail.unreadSr")}</span>}
                 </b>
                 <small>
                   <em>{KIND_LABEL[each.kind]}</em>
@@ -328,25 +342,25 @@ function MailList({
                 </small>
                 {soon && each.claimable && (
                   <small className="mt-row__auto">
-                    {left} 天后到期，附件会自动收下
+                    {t("desk.mail.expiresAutoClaim", { left })}
                   </small>
                 )}
               </span>
               <span className="mt-row__side">
                 {each.claimable && (
-                  <span className="mt-row__gift" title="有附件没收">
+                  <span className="mt-row__gift" title={t("desk.mail.unclaimedGift")}>
                     <HudIcon name="box" />
-                    <span className="sr-only">有附件没收</span>
+                    <span className="sr-only">{t("desk.mail.unclaimedGift")}</span>
                   </span>
                 )}
                 {each.pinned ? (
-                  <span className="mt-row__pin" title="已置顶">
+                  <span className="mt-row__pin" title={t("desk.mail.pinnedAria")}>
                     <HudIcon name="pin" />
-                    <span className="sr-only">已置顶</span>
+                    <span className="sr-only">{t("desk.mail.pinnedAria")}</span>
                   </span>
                 ) : (
                   left !== null && (
-                    <small className={soon ? "is-soon" : ""}>{left} 天</small>
+                    <small className={soon ? "is-soon" : ""}>{t("desk.mail.daysShort", { left })}</small>
                   )
                 )}
               </span>
@@ -382,6 +396,7 @@ function Letter({
   onPin: () => void
   onDelete: () => void
 }) {
+  const t = useT()
   const left = daysLeft(mail, now)
   const blocker = deleteBlocker(mail)
   const pinFull = !mail.pinned && pinned >= pinLimit
@@ -401,16 +416,16 @@ function Letter({
         <p>
           {formatMailTime(mail.createdAt)}
           {mail.pinned ? (
-            " · 已置顶，不会过期"
+            t("desk.mail.pinnedNoExpire")
           ) : (
             <>
               {" · "}
               <span
                 className={left !== null && left <= SOON_DAYS ? "is-soon" : ""}
               >
-                还剩 {left ?? 0} 天过期
+                {t("desk.mail.detailExpiresIn", { left: left ?? 0 })}
               </span>
-              {mail.claimable && "，到期会自动收下附件"}
+              {mail.claimable && t("desk.mail.detailAutoClaim")}
             </>
           )}
         </p>
@@ -419,21 +434,21 @@ function Letter({
       {/* 正文和附件一起滚：信纸里只有这一个滚动区，操作栏钉在底下 */}
       <div className="mt-letter__scroll">
         <div className="mt-letter__text">
-          {mail.body || <span className="hud-faint">（这封信没有正文）</span>}
+          {mail.body || <span className="hud-faint">{t("desk.mail.noBody")}</span>}
         </div>
 
         {mail.lines.length > 0 && (
           <div className="mt-gifts-wrap">
             <HudSection
               icon="box"
-              title="附件"
+              title={t("desk.mail.attachments")}
               aside={
                 mail.claimed ? (
                   <span className="mt-done">
-                    <HudIcon name="check" /> 已收下
+                    <HudIcon name="check" /> {t("desk.mail.claimedBadge")}
                   </span>
                 ) : (
-                  `${mail.lines.length} 样`
+                  t("desk.mail.itemKinds", { length: mail.lines.length })
                 )
               }
             />
@@ -450,7 +465,7 @@ function Letter({
                     <HudIcon name={GIFT_ICON[line.kind]} />
                   </span>
                   <span className="mt-gift__label">
-                    {line.foil ? `${line.label}（闪）` : line.label}
+                    {line.foil ? t("desk.mail.lineFoil", { label: line.label }) : line.label}
                   </span>
                   <b>×{num(line.count)}</b>
                 </li>
@@ -474,7 +489,7 @@ function Letter({
               aria-busy={pending("claim") || undefined}
               data-sfx="none"
             >
-              <HudIcon name="box" /> {pending("claim") ? "收取中…" : "收下附件"}
+              <HudIcon name="box" /> {pending("claim") ? t("desk.mail.claimPending") : t("desk.mail.claimBtn")}
             </button>
           )}
           <button
@@ -490,7 +505,7 @@ function Letter({
             data-sfx="none"
           >
             <HudIcon name="pin" />{" "}
-            {pending("pin") ? "处理中…" : mail.pinned ? "取消置顶" : "置顶"}
+            {pending("pin") ? t("desk.mail.working") : mail.pinned ? t("desk.mail.unpin") : t("desk.mail.pinBtn")}
           </button>
           <button
             type="button"
@@ -504,7 +519,7 @@ function Letter({
             aria-describedby={blocker ? deleteReasonId : undefined}
             data-sfx="none"
           >
-            <HudIcon name="trash" /> {pending("delete") ? "删除中…" : "删除"}
+            <HudIcon name="trash" /> {pending("delete") ? t("desk.mail.deleting") : t("desk.mail.delete")}
           </button>
         </div>
         {/* 两条原因各说各的：置顶满了和删不掉可能同时成立 */}
@@ -512,7 +527,7 @@ function Letter({
           <div className="mt-letter__reasons">
             {pinFull && (
               <div id={pinReasonId}>
-                <HudReason>{`置顶已满 ${pinLimit} 封，先取消一封再置顶`}</HudReason>
+                <HudReason>{t("desk.mail.pinFull", { pinLimit })}</HudReason>
               </div>
             )}
             {blocker && (

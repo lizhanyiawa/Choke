@@ -20,6 +20,7 @@ import {
   type CardSort,
   type SortOrder,
 } from "@/desk/session/api"
+import { useT, translate } from "@/i18n/messages"
 
 /**
  * 卡册筛选：桌面卡册和扁平卡册 / 卡组共用的一套条件。
@@ -71,10 +72,18 @@ export function toggle<T>(list: readonly T[], item: T): T[] {
 }
 
 export const CARD_TYPE_LABEL: Record<CardTypeFilter, string> = {
-  all: "全部",
-  pool: "普通卡",
-  mirror: "镜像卡",
-  hero: "本体卡",
+  get all() {
+    return translate(getLocale(), "desk.cards.filterAll")
+  },
+  get pool() {
+    return translate(getLocale(), "desk.cards.typePool")
+  },
+  get mirror() {
+    return translate(getLocale(), "desk.cards.typeMirror")
+  },
+  get hero() {
+    return translate(getLocale(), "desk.cards.typeHero")
+  },
 }
 
 /** 收在"更多筛选"里的条件开了几个（桌面卡册的按钮角标） */
@@ -222,13 +231,13 @@ export function filterTags(
   for (const item of filter.element)
     tags.push({
       key: `element-${item}`,
-      label: `${ELEMENT_LABEL[item]}属性技能`,
+      label: translate(getLocale(), "desk.cards.elementSkills", { v: ELEMENT_LABEL[item] }),
       clear: () => onChange({ element: toggle(filter.element, item) }),
     })
   if (filter.skill)
     tags.push({
       key: "skill",
-      label: `技能：${SKILLS[filter.skill]?.name ?? filter.skill}`,
+      label: translate(getLocale(), "desk.cards.skillTag", { name: SKILLS[filter.skill]?.name ?? filter.skill }),
       clear: () => onChange({ skill: "" }),
     })
   if (filter.cardType !== "all")
@@ -240,13 +249,13 @@ export function filterTags(
   if (filter.foil)
     tags.push({
       key: "foil",
-      label: "闪卡",
+      label: translate(getLocale(), "desk.cards.foilLabel"),
       clear: () => onChange({ foil: false }),
     })
   for (const item of filter.country)
     tags.push({
       key: `country-${item}`,
-      label: `地区：${countryLabel(item)}`,
+      label: translate(getLocale(), "desk.cards.regionTag", { item: countryLabel(item) }),
       clear: () => onChange({ country: toggle(filter.country, item) }),
     })
   return tags
@@ -292,7 +301,7 @@ export function toCountryOptions(
   countries: readonly { code: string; total?: number }[] | undefined
 ): HudOption<string>[] {
   return [
-    { value: "", label: "全部国家 / 地区" },
+    { value: "", label: translate(getLocale(), "desk.cards.allCountries") },
     ...(countries ?? []).map((item) => {
       const flag = flagUrl(item.code)
       let english = ""
@@ -327,14 +336,15 @@ export function CountrySelect(
       }
   )
 ) {
+  const t = useT()
   const { countries, className, look = "book" } = props
   const options = useMemo(() => toCountryOptions(countries), [countries])
   const common = {
     className,
     look,
-    label: "国家或地区",
+    label: t("desk.cards.countryRegion"),
     searchable: true,
-    searchPlaceholder: "输入国家名或代码…",
+    searchPlaceholder: t("desk.cards.countrySearch"),
     minWidth: 260,
     options,
   } as const
@@ -371,7 +381,7 @@ export function useCardCountries() {
         if (alive)
           setState({
             data: null,
-            error: error instanceof Error ? error.message : "地区列表加载失败",
+            error: error instanceof Error ? error.message : translate(getLocale(), "desk.cards.countriesFail"),
           })
       }
     )
@@ -386,7 +396,9 @@ export function useCardCountries() {
 /* ---------- 职业、属性 ---------- */
 
 export const JOB_OPTIONS: HudOption<Job | "">[] = [
-  { value: "", label: "全部职业" },
+  { value: "", get label() {
+    return translate(getLocale(), "desk.cards.allJobs")
+  } },
   ...JOB_ORDER.map((job) => ({
     value: job,
     label: JOB_LABEL[job],
@@ -395,10 +407,12 @@ export const JOB_OPTIONS: HudOption<Job | "">[] = [
 ]
 
 export const ELEMENT_OPTIONS: HudOption<Element | "">[] = [
-  { value: "", label: "全部属性" },
+  { value: "", get label() {
+    return translate(getLocale(), "desk.cards.allElements")
+  } },
   ...ELEMENTS.map((element) => ({
     value: element,
-    label: `${ELEMENT_LABEL[element]}属性技能`,
+    label: translate(getLocale(), "desk.cards.elementSkills", { v: ELEMENT_LABEL[element] }),
     icon: (
       <span style={{ display: "contents", color: ELEMENT_COLOR[element] }}>
         <ElementGlyph element={element} />
@@ -411,9 +425,15 @@ export const ELEMENT_OPTIONS: HudOption<Element | "">[] = [
 
 type SkillKindFilter = "" | "active" | "passive"
 const SKILL_KINDS: { id: SkillKindFilter; label: string }[] = [
-  { id: "", label: "全部" },
-  { id: "active", label: "主动" },
-  { id: "passive", label: "被动" },
+  { id: "", get label() {
+    return translate(getLocale(), "desk.cards.filterAll")
+  } },
+  { id: "active", get label() {
+    return translate(getLocale(), "desk.cards.active2")
+  } },
+  { id: "passive", get label() {
+    return translate(getLocale(), "desk.cards.passive")
+  } },
 ]
 
 /** 技能下拉：按职业分组；选了职业 / 属性就只列对得上的，已选的那个始终留着 */
@@ -454,21 +474,22 @@ export function SkillSelect({
   className?: string
   look?: "hud" | "book"
 }) {
+  const t = useT()
   const options = useMemo<HudOption<string>[]>(
     () => [
-      { value: "", label: "任意技能" },
+      { value: "", label: t("desk.cards.anySkill") },
       ...skillGroups(filter).flatMap((group) =>
         group.skills.map((skill) => ({
           value: skill.id,
           label: skill.name,
-          hint: `${ELEMENT_LABEL[skill.element]}${skill.passive ? " · 被动" : ""}`,
+          hint: `${ELEMENT_LABEL[skill.element]}${skill.passive ? t("desk.cards.passiveHint") : ""}`,
           group: JOB_LABEL[group.job],
           // 中文名、英文名、技能 id、职业 / 属性（中英文）都能搜到，和扁平端一致
           keywords: `${skillName(skill.name, "en")} ${ELEMENT_LABEL[skill.element]} ${skill.element} ${JOB_LABEL[group.job]} ${group.job}`,
         }))
       ),
     ],
-    [filter]
+    [filter, t]
   )
   const [pickJob, setPickJob] = useState<Job | "">("")
   const [pickKind, setPickKind] = useState<SkillKindFilter>("")
@@ -491,7 +512,7 @@ export function SkillSelect({
       <div
         className="bk-chips album-skill-chips"
         role="group"
-        aria-label="技能职业"
+        aria-label={t("desk.cards.skillJob")}
       >
         <button
           type="button"
@@ -499,7 +520,7 @@ export function SkillSelect({
           aria-pressed={!pickJob}
           onClick={() => setPickJob("")}
         >
-          全部
+          {t("desk.cards.filterAll")}
         </button>
         {JOB_ORDER.map((job) => (
           <button
@@ -510,7 +531,7 @@ export function SkillSelect({
             disabled={allowed.length > 0 && !allowed.includes(job)}
             title={
               allowed.length > 0 && !allowed.includes(job)
-                ? `卡册正在只看${allowed.map((item) => JOB_LABEL[item]).join("、")}`
+                ? t("desk.cards.albumOnlyShowing", { join: allowed.map((item) => JOB_LABEL[item]).join("、") })
                 : undefined
             }
             onClick={() => setPickJob(job)}
@@ -522,7 +543,7 @@ export function SkillSelect({
       <div
         className="bk-chips album-skill-chips"
         role="group"
-        aria-label="主动或被动"
+        aria-label={t("desk.cards.activeOrPassive")}
       >
         {SKILL_KINDS.map((item) => (
           <button
@@ -542,7 +563,7 @@ export function SkillSelect({
     <HudSelect
       className={className}
       look={look}
-      label="技能"
+      label={t("desk.cards.skillLabel")}
       searchable
       minWidth={320}
       value={filter.skill}

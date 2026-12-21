@@ -8,6 +8,8 @@ import { TRAIT_IDS, type TraitId } from "@choke/shared/traits"
 import { HudIcon } from "@/desk/hud/HudIcon"
 import "@/desk/hud/hud.css"
 import "./mystery-questionnaire.css"
+import { useT, translate } from "@/i18n/messages"
+import { getLocale } from "@/i18n/locale"
 
 export interface HeroPrefs {
   job: "tank" | "warrior" | "mage" | "support"
@@ -25,33 +27,63 @@ interface Option {
 
 const QUESTIONS: { title: string; options: Option[] }[] = [
   {
-    title: "你的本体卡想站在哪个位置？",
+    get title() {
+    return translate(getLocale(), "desk.cards.qPosition")
+  },
     options: [
-      { value: "tank", label: "坦克" },
-      { value: "warrior", label: "战士" },
-      { value: "mage", label: "法师" },
-      { value: "support", label: "辅助" },
+      { value: "tank", get label() {
+    return translate(getLocale(), "desk.cards.jobTank")
+  } },
+      { value: "warrior", get label() {
+    return translate(getLocale(), "desk.cards.jobWarrior")
+  } },
+      { value: "mage", get label() {
+    return translate(getLocale(), "desk.cards.jobMage")
+  } },
+      { value: "support", get label() {
+    return translate(getLocale(), "desk.cards.jobSupport")
+  } },
     ],
   },
   {
-    title: "你希望技能主要做什么？",
+    get title() {
+    return translate(getLocale(), "desk.cards.qSkillRole")
+  },
     options: [
-      { value: "attack", label: "输出" },
-      { value: "defend", label: "稳守" },
-      { value: "support", label: "辅助队友" },
-      { value: "control", label: "控场拆支援" },
+      { value: "attack", get label() {
+    return translate(getLocale(), "desk.cards.roleDamage")
+  } },
+      { value: "defend", get label() {
+    return translate(getLocale(), "desk.cards.roleHold")
+  } },
+      { value: "support", get label() {
+    return translate(getLocale(), "desk.cards.roleSupport")
+  } },
+      { value: "control", get label() {
+    return translate(getLocale(), "desk.cards.roleControl")
+  } },
     ],
   },
   {
-    title: "你更想要哪种技能？",
+    get title() {
+    return translate(getLocale(), "desk.cards.qSkillKind")
+  },
     options: [
-      { value: "active", label: "以主动为主" },
-      { value: "balanced", label: "主动和被动均衡" },
-      { value: "passive", label: "以被动为主" },
+      { value: "active", get label() {
+    return translate(getLocale(), "desk.cards.kindActive")
+  } },
+      { value: "balanced", get label() {
+    return translate(getLocale(), "desk.cards.kindBalanced")
+  } },
+      { value: "passive", get label() {
+    return translate(getLocale(), "desk.cards.kindPassive")
+  } },
     ],
   },
   {
-    title: "你最像哪种玩家？（选择后将同步覆写全服所有你的卡牌特质）",
+    get title() {
+    return translate(getLocale(), "desk.cards.qPlayerType")
+  },
     options: TRAIT_IDS.map((id) => ({
       value: id,
       label: TRAITS[id].name,
@@ -71,6 +103,7 @@ interface Props {
 const FIELDS = ["job", "style", "mode", "trait"] as const
 
 export function MysteryQuestionnaire({ onSubmit, onClose, onError, hud = false }: Props) {
+  const t = useT()
   const [step, setStep] = useState(0)
   const [answers, setAnswers] = useState<Partial<Record<(typeof FIELDS)[number], string>>>({})
   const [opening, setOpening] = useState(false)
@@ -96,7 +129,7 @@ export function MysteryQuestionnaire({ onSubmit, onClose, onError, hud = false }
       if (mounted.current) onClose()
     } catch (reason) {
       if (!mounted.current) return
-      const message = reason instanceof Error ? reason.message : "开启神秘卡包失败"
+      const message = reason instanceof Error ? reason.message : t("desk.cards.openFailed")
       playSfx("error")
       setError(message)
       onError?.(message)
@@ -111,11 +144,11 @@ export function MysteryQuestionnaire({ onSubmit, onClose, onError, hud = false }
   const picked = answers[field]
   if (hud) {
     return createPortal(
-      <div className="backpack-modal hud is-hud" role="dialog" aria-modal="true" aria-label="神秘卡包问卷" ref={modalRef}>
+      <div className="backpack-modal hud is-hud" role="dialog" aria-modal="true" aria-label={t("desk.cards.dialogAria")} ref={modalRef}>
         <div className="backpack-modal__panel">
           <div className="backpack-modal__head">
-            <span className="backpack-modal__step">神秘卡包 · 第 {step + 1} / {QUESTIONS.length} 问</span>
-            <button type="button" className="hud-icon-btn hud-icon-btn--sm" onClick={onClose} disabled={opening} aria-label="关闭">
+            <span className="backpack-modal__step">{t("desk.cards.stepTitle", { step: step + 1, length: QUESTIONS.length })}</span>
+            <button type="button" className="hud-icon-btn hud-icon-btn--sm" onClick={onClose} disabled={opening} aria-label={t("desk.cards.close")}>
               <HudIcon name="close" />
             </button>
           </div>
@@ -141,12 +174,12 @@ export function MysteryQuestionnaire({ onSubmit, onClose, onError, hud = false }
           </div>
           {error && <p className="backpack-modal__error" role="alert">{error}</p>}
           <div className="backpack-modal__actions">
-            <button type="button" className="hud-btn hud-btn--ghost" onClick={() => setStep(step - 1)} disabled={step === 0 || opening}>上一步</button>
+            <button type="button" className="hud-btn hud-btn--ghost" onClick={() => setStep(step - 1)} disabled={step === 0 || opening}>{t("desk.cards.prevStep")}</button>
             {step < QUESTIONS.length - 1 ? (
-              <button type="button" className="hud-btn hud-btn--primary" onClick={() => setStep(step + 1)} disabled={!picked}>下一步</button>
+              <button type="button" className="hud-btn hud-btn--primary" onClick={() => setStep(step + 1)} disabled={!picked}>{t("desk.cards.nextStep")}</button>
             ) : (
               <button type="button" className="hud-btn hud-btn--primary" onClick={() => void submit()} disabled={opening || !picked}>
-                {opening ? "开启中…" : "开启卡包"}
+                {opening ? t("desk.cards.opening") : t("desk.cards.openPack")}
               </button>
             )}
           </div>
@@ -157,11 +190,11 @@ export function MysteryQuestionnaire({ onSubmit, onClose, onError, hud = false }
   }
 
   return createPortal(
-    <div className="backpack-modal" role="dialog" aria-modal="true" aria-label="神秘卡包问卷" ref={modalRef}>
+    <div className="backpack-modal" role="dialog" aria-modal="true" aria-label={t("desk.cards.dialogAria")} ref={modalRef}>
       <div className="backpack-modal__panel">
         <div className="backpack-modal__head">
-          <span className="bk-label">神秘卡包 · {step + 1} / {QUESTIONS.length}</span>
-          <button type="button" className="bk-btn bk-btn--ghost bk-btn--sm" onClick={onClose} disabled={opening} aria-label="关闭">×</button>
+          <span className="bk-label">{t("desk.cards.stepShort", { step: step + 1, length: QUESTIONS.length })}</span>
+          <button type="button" className="bk-btn bk-btn--ghost bk-btn--sm" onClick={onClose} disabled={opening} aria-label={t("desk.cards.close")}>×</button>
         </div>
         <div className="bk-bar" style={{ "--p": ((step + 1) / QUESTIONS.length) * 100 } as CSSProperties} aria-hidden><i /></div>
         <h3>{question.title}</h3>
@@ -184,12 +217,12 @@ export function MysteryQuestionnaire({ onSubmit, onClose, onError, hud = false }
         </div>
         {error && <p className="bk-note bk-error" role="alert">{error}</p>}
         <div className="backpack-modal__actions">
-          <button type="button" className="bk-btn bk-btn--ghost" onClick={() => setStep(step - 1)} disabled={step === 0 || opening}>上一步</button>
+          <button type="button" className="bk-btn bk-btn--ghost" onClick={() => setStep(step - 1)} disabled={step === 0 || opening}>{t("desk.cards.prevStep")}</button>
           {step < QUESTIONS.length - 1 ? (
-            <button type="button" className="bk-btn bk-btn--main" onClick={() => setStep(step + 1)} disabled={!picked}>下一步</button>
+            <button type="button" className="bk-btn bk-btn--main" onClick={() => setStep(step + 1)} disabled={!picked}>{t("desk.cards.nextStep")}</button>
           ) : (
             <button type="button" className="bk-btn bk-btn--main" onClick={() => void submit()} disabled={opening || !picked}>
-              {opening ? "开启中…" : "开启卡包"}
+              {opening ? t("desk.cards.opening") : t("desk.cards.openPack")}
             </button>
           )}
         </div>

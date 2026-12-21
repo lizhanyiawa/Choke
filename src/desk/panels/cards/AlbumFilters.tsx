@@ -30,6 +30,7 @@ import {
   type CardFilter,
   type CardTypeFilter,
 } from "@/desk/panels/cards/cardFilter"
+import { useT } from "@/i18n/messages"
 
 // 条件本身在 cardFilter.tsx（扁平卡册也用）；这里沿用旧名字
 export type AlbumFilter = CardFilter
@@ -60,6 +61,7 @@ export function AlbumFilters({
   onClearAll: () => void
   onMore: (open: boolean) => void
 }) {
+  const t = useT()
   const hidden = moreCount(filter)
   const countries = useCardCountries()
   const moreRef = useRef<HTMLDivElement>(null)
@@ -107,13 +109,13 @@ export function AlbumFilters({
 
   const active: { key: string; label: string; clear: () => void }[] = []
   if (query)
-    active.push({ key: "q", label: `搜索：${query}`, clear: onClearQuery })
+    active.push({ key: "q", label: t("desk.cards.tagSearch", { query }), clear: onClearQuery })
   active.push(...filterTags(filter, onChange))
 
   return (
     <div className="album-filter">
-      <div className="album-filter__row" role="group" aria-label="按稀有度筛选">
-        <span className="album-filter__label">稀有度</span>
+      <div className="album-filter__row" role="group" aria-label={t("desk.cards.filterRarityAria")}>
+        <span className="album-filter__label">{t("desk.cards.rarityLabel")}</span>
         <div className="bk-chips">
           {RARITIES.map((item) => (
             <button
@@ -135,8 +137,8 @@ export function AlbumFilters({
         </div>
       </div>
 
-      <div className="album-filter__row" role="group" aria-label="按职业筛选">
-        <span className="album-filter__label">职业</span>
+      <div className="album-filter__row" role="group" aria-label={t("desk.cards.filterJobAria")}>
+        <span className="album-filter__label">{t("desk.cards.jobLabel")}</span>
         <div className="bk-chips">
           {JOB_ORDER.map((job) => (
             <button
@@ -156,9 +158,9 @@ export function AlbumFilters({
       <div
         className="album-filter__row"
         role="group"
-        aria-label="按技能属性筛选"
+        aria-label={t("desk.cards.filterElementAria")}
       >
-        <span className="album-filter__label">属性</span>
+        <span className="album-filter__label">{t("desk.cards.elementLabel")}</span>
         <div className="bk-chips album-filter__elements">
           {ELEMENTS.map((element) => (
             <button
@@ -166,8 +168,8 @@ export function AlbumFilters({
               type="button"
               className="bk-chip album-filter__element"
               aria-pressed={filter.element.includes(element)}
-              aria-label={`${ELEMENT_LABEL[element]}属性技能`}
-              title={`带${ELEMENT_LABEL[element]}属性技能的卡`}
+              aria-label={t("desk.cards.elementSkillAria", { v: ELEMENT_LABEL[element] })}
+              title={t("desk.cards.elementSkillTitle", { v: ELEMENT_LABEL[element] })}
               style={
                 {
                   "--c": ELEMENT_COLOR[element],
@@ -193,7 +195,7 @@ export function AlbumFilters({
             aria-controls="album-filter-more"
             onClick={() => onMore(!more)}
           >
-            更多筛选
+            {t("desk.cards.moreFilters")}
             {hidden > 0 && <small>{hidden}</small>}
             <svg viewBox="0 0 12 12" aria-hidden>
               <path d="M3 4.5 6 7.5 9 4.5" />
@@ -204,15 +206,15 @@ export function AlbumFilters({
               id="album-filter-more"
               className="album-filter__pop"
               role="group"
-              aria-label="更多筛选"
+              aria-label={t("desk.cards.moreFilters")}
               style={popMax ? { maxHeight: popMax } : undefined}
             >
               <div
                 className="album-filter__row"
                 role="group"
-                aria-label="按卡牌类型筛选"
+                aria-label={t("desk.cards.filterTypeAria")}
               >
-                <span className="album-filter__label">类型</span>
+                <span className="album-filter__label">{t("desk.cards.typeLabel")}</span>
                 <div className="bk-chips">
                   {(Object.keys(CARD_TYPE_LABEL) as CardTypeFilter[]).map(
                     (type) => (
@@ -229,8 +231,8 @@ export function AlbumFilters({
                   )}
                 </div>
               </div>
-              <div className="album-filter__row" role="group" aria-label="闪卡">
-                <span className="album-filter__label">闪卡</span>
+              <div className="album-filter__row" role="group" aria-label={t("desk.cards.foilLabel")}>
+                <span className="album-filter__label">{t("desk.cards.foilLabel")}</span>
                 <div className="bk-chips">
                   <button
                     type="button"
@@ -238,13 +240,13 @@ export function AlbumFilters({
                     aria-pressed={filter.foil}
                     onClick={() => onChange({ foil: !filter.foil })}
                   >
-                    只看闪卡
+                    {t("desk.cards.foilOnly")}
                   </button>
                 </div>
               </div>
               <div className="album-filter__row">
                 <span className="album-filter__label" aria-hidden>
-                  技能
+                  {t("desk.cards.skillLabel")}
                 </span>
                 <SkillSelect
                   className="album-filter__skill"
@@ -254,7 +256,7 @@ export function AlbumFilters({
               </div>
               <div className="album-filter__row">
                 <span className="album-filter__label" aria-hidden>
-                  地区
+                  {t("desk.cards.regionLabel")}
                 </span>
                 <CountrySelect
                   className="album-filter__skill"
@@ -266,18 +268,18 @@ export function AlbumFilters({
               </div>
               {countries.error && (
                 <p className="album-filter__pop-note" role="alert">
-                  地区列表没读出来。
+                  {t("desk.cards.regionFailed")}
                   <button
                     type="button"
                     className="album-filter__clear"
                     onClick={countries.reload}
                   >
-                    重试
+                    {t("desk.cards.retry")}
                   </button>
                 </p>
               )}
               <p className="album-filter__pop-note">
-                选了职业或属性时，这里只列对得上的技能。
+                {t("desk.cards.skillListNote")}
               </p>
             </div>
           )}
@@ -286,14 +288,14 @@ export function AlbumFilters({
         {active.length > 0 ? (
           <div
             className="bk-chips album-filter__active"
-            aria-label="正在生效的筛选"
+            aria-label={t("desk.cards.activeFiltersAria")}
           >
             {active.map((item) => (
               <button
                 key={item.key}
                 type="button"
                 className="bk-chip is-on album-filter__tag"
-                aria-label={`去掉筛选：${item.label}`}
+                aria-label={t("desk.cards.removeFilterAria", { label: item.label })}
                 onClick={item.clear}
               >
                 {item.label}
@@ -308,11 +310,11 @@ export function AlbumFilters({
               className="album-filter__clear"
               onClick={onClearAll}
             >
-              清空筛选
+              {t("desk.cards.clearFilters")}
             </button>
           </div>
         ) : (
-          <span className="album-filter__none">没有筛选，显示全部卡</span>
+          <span className="album-filter__none">{t("desk.cards.noFilters")}</span>
         )}
       </div>
     </div>

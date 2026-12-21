@@ -15,6 +15,7 @@ import { CARD_POINTER_DROP_EVENT, type CardPointerDrop } from "@/desk/lib/drag"
 import { onDeskHover, type MarketOfferDetail } from "@/desk/session/events"
 import { HudIcon } from "@/desk/hud/HudIcon"
 import { HudReason, HudSection } from "@/desk/hud/HudParts"
+import { useT } from "@/i18n/messages"
 
 const num = (value: number) => value.toLocaleString("en-US")
 
@@ -43,6 +44,7 @@ export function ListingDesk({
   onListed: (text: string, coins: number) => void
   onOpenAlbum: () => void
 }) {
+  const t = useT()
   const [hover, setHover] = useState(false)
 
   useEffect(() => onDeskHover("market", setHover), [])
@@ -64,10 +66,10 @@ export function ListingDesk({
   )
 
   return (
-    <section className="mk-list" aria-label="上架台">
-      <HudSection icon="tag" title="上架台" />
+    <section className="mk-list" aria-label={t("desk.shop.listingDesk")}>
+      <HudSection icon="tag" title={t("desk.shop.listingDesk")} />
       {locked ? (
-        <HudReason>{locked}。现在只能浏览。</HudReason>
+        <HudReason>{t("desk.shop.lockedBrowseOnly", { locked })}</HudReason>
       ) : offer ? (
         <ListingForm
           key={offer.card.userCardId ?? offer.card.cardId}
@@ -85,15 +87,15 @@ export function ListingDesk({
           data-card-drop-any
         >
           <HudIcon name="tag" />
-          <b>把卡拖到这里上架</b>
-          <span>桌上的卡、卡册里的卡都行</span>
+          <b>{t("desk.shop.dragToList")}</b>
+          <span>{t("desk.shop.deskOrAlbum")}</span>
           <button
             type="button"
             className="hud-btn hud-btn--sm hud-btn--ghost"
             onClick={onOpenAlbum}
           >
             <HudIcon name="album" />
-            打开卡册
+            {t("desk.shop.openAlbum")}
           </button>
         </div>
       )}
@@ -114,6 +116,7 @@ function ListingForm({
   onClear: () => void
   onListed: (text: string, coins: number) => void
 }) {
+  const t = useT()
   const card = offer.card
   const [band, setBand] = useState<MarketPriceBand | null>(null)
   const [bandError, setBandError] = useState(false)
@@ -163,11 +166,11 @@ function ListingForm({
     try {
       const result = await listMarketCard(userId, card.userCardId, value)
       playSfx("coin")
-      onListed(`${card.name} 已上架 · ${num(result.price)} 金币`, result.coins)
+      onListed(t("desk.shop.listedMsg", { name: card.name, price: num(result.price) }), result.coins)
     } catch (reason) {
       playSfx("error")
       // 服务端的报错已经是给玩家看的中文（已在市场里、远征中、价格超出区间……）
-      setError(reason instanceof Error ? reason.message : "上架失败")
+      setError(reason instanceof Error ? reason.message : t("desk.shop.listFail"))
       setConfirming(false)
       setBandSeq((seq) => seq + 1)
     } finally {
@@ -189,7 +192,7 @@ function ListingForm({
           <b>{card.name}</b>
           <span>
             {rarityName(card.rarity, getLocale())}
-            {card.foil ? " · 闪" : ""} · Lv.{card.face?.level ?? 1}
+            {card.foil ? t("desk.shop.foilSuffix") : ""} · Lv.{card.face?.level ?? 1}
           </span>
           <button
             type="button"
@@ -197,37 +200,37 @@ function ListingForm({
             onClick={onClear}
             disabled={busy}
           >
-            {offer.from === "desk" ? "放回桌上" : "不卖了"}
+            {offer.from === "desk" ? t("desk.shop.putBack") : t("desk.shop.dontSell")}
           </button>
         </div>
       </div>
 
       {hero ? (
-        <HudReason tone="bad">本体卡绑定在你的账号上，不能上架</HudReason>
+        <HudReason tone="bad">{t("desk.shop.heroNoList")}</HudReason>
       ) : orphan ? (
         <HudReason tone="bad">
-          这张是本地的旧卡，不在账号的卡册里，卖不了
+          {t("desk.shop.localCardNoSell")}
         </HudReason>
       ) : (
         <>
           <p className="mk-list__band">
             {band ? (
               <>
-                参考均价 <b>{num(band.avgPrice)}</b>（自由定价）
+                {t("desk.shop.refAvg")} <b>{num(band.avgPrice)}</b>{t("desk.shop.freePricing")}
               </>
             ) : bandError ? (
               <>
-                参考价读取失败{" "}
+                {t("desk.shop.refFail")}
                 <button
                   type="button"
                   className="mk-list__link"
                   onClick={() => setBandSeq((seq) => seq + 1)}
                 >
-                  重试
+                  {t("desk.shop.retry")}
                 </button>
               </>
             ) : (
-              "还没有成交记录，价格自己定"
+              t("desk.shop.noSalesYet")
             )}
           </p>
           <label className="mk-list__price">
@@ -241,31 +244,29 @@ function ListingForm({
               step={1}
               value={price}
               disabled={busy}
-              aria-label="上架价格（金币）"
+              aria-label={t("desk.shop.listPriceAria")}
               onChange={(event) => {
                 setChosenPrice(event.target.value)
                 setConfirming(false)
                 setError(null)
               }}
             />
-            <span>金币</span>
+            <span>{t("desk.shop.coinsUnit")}</span>
           </label>
           {fees ? (
             <p className="mk-list__fees">
-              预扣 <b>{num(fees.upfrontTotal)}</b> 金币：上架税{" "}
-              {num(fees.listTax)}（不退）· 押金 {num(fees.deposit)}
-              （成交、下架或 7 天到期时退回）。成交时另扣 5% 成交税。
+              {t("desk.shop.upfront")} <b>{num(fees.upfrontTotal)}</b> {t("desk.shop.upfrontDetail", { listTax: num(fees.listTax), deposit: num(fees.deposit) })}
             </p>
           ) : (
             <HudReason>
               {!inRange
-                ? `价格要在 1–${num(MARKET_MAX_PRICE)} 金币之间`
-                : `这张卡现在只能挂 ${num(band!.minPrice)}–${num(band!.maxPrice)} 金币`}
+                ? t("desk.shop.priceRange", { MARKET_MAX_PRICE: num(MARKET_MAX_PRICE) })
+                : t("desk.shop.bandRange", { minPrice: num(band!.minPrice), maxPrice: num(band!.maxPrice) })}
             </HudReason>
           )}
           {short && fees && (
             <HudReason>
-              金币不够付预扣：还差 {num(fees.upfrontTotal - (coins ?? 0))}
+              {t("desk.shop.upfrontShort", { num: num(fees.upfrontTotal - (coins ?? 0)) })}
             </HudReason>
           )}
           {error && <HudReason tone="bad">{error}</HudReason>}
@@ -276,10 +277,10 @@ function ListingForm({
             onClick={() => void submit()}
           >
             {busy
-              ? "上架中…"
+              ? t("desk.shop.listing")
               : confirming
-                ? `再点一次：以 ${num(value)} 金币上架`
-                : "上架"}
+                ? t("desk.shop.confirmList", { value: num(value) })
+                : t("desk.shop.list")}
           </button>
         </>
       )}

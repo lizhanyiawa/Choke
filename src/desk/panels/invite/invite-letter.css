@@ -29,6 +29,10 @@
 .invite-env.is-rising {
   animation: invite-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) var(--rise-delay, 0ms) backwards;
 }
+/* 已经领过礼包、信常驻桌上时：和桌上其他物件一样从顶栏下落桌（desk-deal 在 desk-surface.css） */
+.invite-env.is-dealt {
+  animation: desk-deal 0.64s cubic-bezier(0.16, 0.84, 0.24, 1) var(--rise-delay, 0ms) backwards;
+}
 @keyframes invite-rise {
   from {
     translate: 0 var(--rise, 100vh);
@@ -601,6 +605,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .invite-env.is-rising,
+  .invite-env.is-dealt,
   .invite-env .invite-env__body,
   .invite-modal,
   .invite-paper {

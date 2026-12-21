@@ -15,8 +15,8 @@ import type { QuestEvent } from "@choke/shared/quests"
 
 import type { QuestResult } from "./actions"
 import { refreshQuests } from "./store"
+import { useT } from "@/i18n/messages"
 
-const UNKNOWN_ERROR = "出了点问题，请稍后再试"
 
 /** 推荐谱面的奖励挂在这个事件的任务上 */
 export const PASS_EVENT: QuestEvent = "osu-daily-pass"
@@ -62,6 +62,7 @@ export function useOsuDaily({
   notify,
   onGranted,
 }: OsuDailyEnv): OsuDaily {
+  const t = useT()
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [busy, setBusy] = useState<"check" | "claim" | null>(null)
   /** 最近一次读取失败的是谁的数据；读成功就清掉 */
@@ -115,17 +116,17 @@ export function useOsuDaily({
     try {
       const result = await checkOsuDaily(userId)
       if (result.passed) {
-        notify("通过了！奖励可以领了", "success")
+        notify(t("desk.quests.passedClaim"), "success")
         await refreshQuests()
       } else if (result.reason === "no-score") {
-        notify("还没找到你今天在这张谱面上的成绩，打完后稍等一会儿再检查")
+        notify(t("desk.quests.scoreNotFound"))
       } else {
-        notify("找到了成绩，但没达到条件")
+        notify(t("desk.quests.scoreNotEnough"))
       }
       // 通过了要换成「已通过」，没通过要拿新的冷却。等它回来再松开按钮，免得旧状态下又被点一次
       if (mounted.current) await load()
     } catch (error) {
-      notify(error instanceof Error ? error.message : UNKNOWN_ERROR, "error")
+      notify(error instanceof Error ? error.message : t("desk.quests.somethingWrong"), "error")
       if (
         mounted.current &&
         error instanceof ApiError &&
@@ -148,7 +149,7 @@ export function useOsuDaily({
     try {
       const { rewards } = await claimQuest(userId, questId)
       notify(
-        rewards.length > 0 ? `获得：${rewardText(rewards)}` : "已领取",
+        rewards.length > 0 ? t("desk.quests.received", { rewards: rewardText(rewards) }) : t("desk.quests.alreadyClaimed"),
         "success"
       )
       onGranted()
@@ -156,7 +157,7 @@ export function useOsuDaily({
       await refreshQuests()
       return rewards
     } catch (error) {
-      notify(error instanceof Error ? error.message : UNKNOWN_ERROR, "error")
+      notify(error instanceof Error ? error.message : t("desk.quests.somethingWrong"), "error")
       // 多半是在别处已经领过了：对一次表，这里才会换成「奖励已领」
       await refreshQuests()
       return null

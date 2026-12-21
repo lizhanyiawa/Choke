@@ -5,6 +5,8 @@ import { onIdle } from "@/lib/idle"
 
 import { OBJECT_META, OBJECT_ORDER, type DeskObjectId } from "@/desk/lib/objects"
 import type { CardData, DeskItem, DeskState } from "@/desk/lib/types"
+import { translate } from "@/i18n/messages"
+import { getLocale } from "@/i18n/locale"
 
 const KEY = "choke.desk.v2"
 
@@ -45,7 +47,7 @@ function defaultItems(): DeskItem[] {
       kind: "card",
       ...HERO_POSITION,
       z: OBJECT_ORDER.length + 1,
-      card: { name: "你的本体卡", mapper: "No.1", rarity: "Prismatic", isHero: true },
+      card: { name: translate(getLocale(), "desk.session.yourHeroCard"), mapper: "No.1", rarity: "Prismatic", isHero: true },
     },
   ]
 }

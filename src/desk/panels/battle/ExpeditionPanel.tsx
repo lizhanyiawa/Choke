@@ -69,7 +69,7 @@ import {
   type LineupFix,
 } from "@choke/shared/auto-lineup"
 import { HoverTip } from "@/components/HoverTip"
-import { useT } from "@/i18n/messages"
+import { useT, translate } from "@/i18n/messages"
 import {
   BASE_AP_MAX,
   BASE_SLOTS,
@@ -105,6 +105,7 @@ function splitName(name: string): [string, string] {
 
 /** 大厅复用章节卡；备战、铺开地图和结算由桌面管理。 */
 export function ExpeditionPanel({ userId, level, run, notify }: Props) {
+  const t = useT()
   const panel = usePanel()
   const [confirm, setConfirm] = useState<"settle" | "abandon" | null>(null)
   const [preparing, setPreparing] = useState<MapListing | null>(null)
@@ -118,12 +119,12 @@ export function ExpeditionPanel({ userId, level, run, notify }: Props) {
 
   if (!userId) {
     return (
-      <DeskStage tag="远征" en="EXPEDITION">
+      <DeskStage tag={t("desk.battle.stageTag")} en="EXPEDITION">
         <div className="ds-card">
           <HudLogin
             icon="battle"
-            title="登录后开始远征"
-            text="挑卡出征，走地图、连打几场战斗，奖励攒到最后一次结算。"
+            title={t("desk.battle.loginToStart")}
+            text={t("desk.battle.introText")}
           />
         </div>
       </DeskStage>
@@ -133,7 +134,7 @@ export function ExpeditionPanel({ userId, level, run, notify }: Props) {
   if (run.screen.name === "settled") {
     const { result, mapName, pool } = run.screen
     return (
-      <DeskStage tag="远征" en="EXPEDITION" title="远征结算">
+      <DeskStage tag={t("desk.battle.stageTag")} en="EXPEDITION" title={t("desk.battle.settleTitle")}>
         <Settlement
           result={result}
           mapName={mapName}
@@ -177,15 +178,15 @@ export function ExpeditionPanel({ userId, level, run, notify }: Props) {
 
   return (
     <DeskStage
-      tag="远征"
+      tag={t("desk.battle.stageTag")}
       en="EXPEDITION"
-      title="地图台"
+      title={t("desk.battle.mapTable")}
       extra={
         run.current
-          ? `进行中 · ${run.current.map.name}`
+          ? t("desk.battle.inProgress", { name: run.current.map.name })
           : maps
-            ? `${maps.length} 张地图`
-            : "读取中"
+            ? t("desk.battle.mapCount", { length: maps.length })
+            : t("desk.battle.loading")
       }
     >
       <div className="xd-lobby" data-tutorial-id="expedition-entry">
@@ -200,12 +201,12 @@ export function ExpeditionPanel({ userId, level, run, notify }: Props) {
             busy={run.busy}
             message={
               confirm === "abandon"
-                ? "放弃后拿不到任何奖励，攒下的战利品清空。"
+                ? t("desk.battle.abandonWarn")
                 : run.current.atEnd
-                  ? "通关结算，奖励一次发放。"
-                  : "还没走到终点，现在结算只拿已攒的奖励。"
+                  ? t("desk.battle.clearSettle")
+                  : t("desk.battle.earlySettle")
             }
-            confirmLabel={confirm === "abandon" ? "确认放弃" : "结算"}
+            confirmLabel={confirm === "abandon" ? t("desk.battle.confirmAbandon") : t("desk.battle.settle")}
             onCancel={() => setConfirm(null)}
             onConfirm={() => {
               setConfirm(null)
@@ -253,10 +254,10 @@ function lineupIds(rows: readonly Row[], size: number, fieldSize: number): numbe
 
 /** 这张卡为什么带不了：在售 / 出征中 / 超出稀有度权限；能带返回 undefined */
 function blockOf(r: Row, alloc: ExpeditionAllocation): string | undefined {
-  if (r.row.listed) return "在售"
-  if (r.row.locked) return "出征中"
+  if (r.row.listed) return translate(getLocale(), "desk.battle.statusListed")
+  if (r.row.locked) return translate(getLocale(), "desk.battle.statusOnExpedition")
   if (!cardAllowed(alloc, { rarity: r.row.rarity, isHero: r.isHero }))
-    return "超出稀有度权限"
+    return translate(getLocale(), "desk.battle.aboveRarityLimit")
   return undefined
 }
 
@@ -361,7 +362,7 @@ function Prepare({
     const removed = pickedIds.length - kept.filter((id) => id !== null).length
     if (removed > 0) {
       setPicked(kept)
-      notify(`权限降低，拿下了 ${removed} 张超出权限的卡`, "info")
+      notify(t("desk.battle.limitLowered", { removed }), "info")
     }
   }
 
@@ -417,10 +418,10 @@ function Prepare({
   const explainBlocked = (r: Row) =>
     notify(
       r.row.listed
-        ? "这张卡正在市场挂单，先下架再带出征"
+        ? t("desk.battle.cardListedWarn")
         : r.row.locked
-          ? "这张卡正在出征中"
-          : "超出稀有度权限：在右边上面提高权限再带它",
+          ? t("desk.battle.cardOnExpedition")
+          : t("desk.battle.raiseLimitHint"),
       "info"
     )
 
@@ -436,7 +437,7 @@ function Prepare({
     }
     if (blockedOf(r)) return explainBlocked(r)
     if (!picked.includes(null)) {
-      notify(`最多带 ${map.deckSize} 张：先拿下一张，或拖到槽上换下来`, "info")
+      notify(t("desk.battle.deckFullSwap", { deckSize: map.deckSize }), "info")
       return
     }
     setPicked((current) => placeCard(current, id, current.indexOf(null)))
@@ -450,14 +451,14 @@ function Prepare({
     if (teamLocked) return
     const r = byId.get(offer.userCardId)
     if (!r) {
-      notify("这张卡不在卡册里了", "info")
+      notify(t("desk.battle.cardNotInAlbum"), "info")
       return
     }
     if (blockedOf(r)) return explainBlocked(r)
     if (offer.slot === -1 && picked.includes(offer.userCardId)) return
     const to = offer.slot === -1 ? picked.indexOf(null) : offer.slot
     if (to < 0) {
-      notify(`最多带 ${map.deckSize} 张：拖到有卡的槽上换下来`, "info")
+      notify(t("desk.battle.deckFullDropSwap", { deckSize: map.deckSize }), "info")
       return
     }
     setPicked((current) => placeCard(current, offer.userCardId, to))
@@ -479,13 +480,13 @@ function Prepare({
     const candidates = shown.filter(canTake)
     if (candidates.length < want) {
       notify(
-        `当前可选只有 ${candidates.length} 张（需要 ${want} 张），试试放宽筛选或提高稀有度权限`,
+        t("desk.battle.notEnoughPicks", { length: candidates.length, want }),
         "info"
       )
       return
     }
     setPicked(makeCardSlots(want, lineupIds(candidates, want, alloc.slots)))
-    notify("已配好本次出征阵容", "success")
+    notify(t("desk.battle.lineupSet"), "success")
   }
 
   const totalPower = pickedRows.reduce((sum, r) => sum + r.power, 0)
@@ -566,7 +567,7 @@ function Prepare({
       onStarted(view)
     } catch (reason) {
       if (reason instanceof ApiError && reason.code === "expedition_open") {
-        notify("你在别处已经开了一局远征，先继续或结算它", "info")
+        notify(t("desk.battle.runElsewhere"), "info")
         onConflict()
         return
       }
@@ -579,10 +580,10 @@ function Prepare({
   const [head] = splitName(map.name)
 
   return (
-    <DeskStage tag="远征" en="EXPEDITION" title={head} subtitle="出征准备">
+    <DeskStage tag={t("desk.battle.stageTag")} en="EXPEDITION" title={head} subtitle={t("desk.battle.prepSubtitle")}>
       {/* 卡池和右栏之间的缝也能拖板子（data-window-grip 只认 .xd-prep 自己） */}
       <div ref={rootRef} className="xd-prep" data-window-grip>
-        <section className="xd-prep__pool hud-plate" aria-label="卡池">
+        <section className="xd-prep__pool hud-plate" aria-label={t("desk.battle.poolAria")}>
           <div className="xd-prep__head">
             <button
               type="button"
@@ -592,7 +593,7 @@ function Prepare({
               onClick={onBack}
             >
               <HudIcon name="arrow-left" />
-              地图台
+              {t("desk.battle.mapTable")}
             </button>
             <label className="hud-search xd-prep__search">
               <HudIcon name="search" />
@@ -603,12 +604,12 @@ function Prepare({
                 onChange={(event) =>
                   filterBy(() => setQuery(event.target.value))
                 }
-                placeholder="搜索玩家名"
-                aria-label="搜索玩家名"
+                placeholder={t("desk.battle.searchPlayer")}
+                aria-label={t("desk.battle.searchPlayer")}
               />
             </label>
             <HudSelect
-              label="排序方式"
+              label={t("desk.battle.sortBy")}
               minWidth={140}
               value={sortKey}
               options={POOL_SORT_OPTIONS}
@@ -619,10 +620,10 @@ function Prepare({
               className="hud-icon-btn hud-icon-btn--sm xd-prep__dir"
               aria-label={
                 sortDesc
-                  ? "当前从高到低，切换为从低到高"
-                  : "当前从低到高，切换为从高到低"
+                  ? t("desk.battle.sortToLowToHigh")
+                  : t("desk.battle.sortToHighToLow")
               }
-              title={sortDesc ? "从高到低" : "从低到高"}
+              title={sortDesc ? t("desk.battle.highToLow") : t("desk.battle.lowToHigh")}
               data-desc={sortDesc || undefined}
               onClick={() => filterBy(() => setSortDesc((value) => !value))}
             >
@@ -648,7 +649,7 @@ function Prepare({
             </div>
           ) : rows === null ? (
             <div className="hud-empty" role="status">
-              <span>正在翻卡册……</span>
+              <span>{t("desk.battle.flippingAlbum")}</span>
             </div>
           ) : (
             <div
@@ -657,7 +658,7 @@ function Prepare({
               data-pick-slot={-1}
             >
               {page.length === 0 && (
-                <p className="xd-prep__more hud-muted">没有符合条件的卡。</p>
+                <p className="xd-prep__more hud-muted">{t("desk.battle.noMatchingCards")}</p>
               )}
               {page.map((r) => {
                 const id = r.row.userCardId
@@ -670,7 +671,7 @@ function Prepare({
                     from={-1}
                     order={order}
                     dim={full}
-                    label={`${r.row.name}，战力 ${r.power}，HP ${r.hp}${order ? `，带在第 ${order} 格` : ""}`}
+                    label={t("desk.battle.memberAria", { name: r.row.name, power: r.power, hp: r.hp, order: order ? t("desk.battle.memberSlot", { order }) : "" })}
                     onClick={() => toggle(id)}
                   />
                 )
@@ -681,7 +682,7 @@ function Prepare({
                   className="hud-btn hud-btn--ghost xd-prep__more"
                   onClick={() => setLimit((value) => value + PICK_PAGE)}
                 >
-                  显示更多（{page.length} / {shown.length}）
+                  {t("desk.battle.showMore", { length: page.length, length2: shown.length })}
                 </button>
               )}
             </div>
@@ -693,9 +694,9 @@ function Prepare({
             <h2 className="xd-prep__map">{map.name}</h2>
 
             {/* 点数分配放最上面：它决定哪些卡能带 */}
-            <section className="xd-alloc" aria-label="分配点数">
+            <section className="xd-alloc" aria-label={t("desk.battle.allocPoints")}>
               <div className="xd-alloc__head">
-                <span>分配点数</span>
+                <span>{t("desk.battle.allocPoints")}</span>
                 <b className={`hud-num ${over ? "is-over" : ""}`}>
                   {cost} / {points}
                 </b>
@@ -703,7 +704,7 @@ function Prepare({
               <div
                 className={`hud-meter ${meterTone}`}
                 role="progressbar"
-                aria-label="点数花费"
+                aria-label={t("desk.battle.pointCosts")}
                 aria-valuemin={0}
                 aria-valuemax={points}
                 aria-valuenow={cost}
@@ -711,7 +712,7 @@ function Prepare({
                 <i style={{ width: `${costPct}%` }} />
               </div>
               <div className="xd-alloc__row">
-                <span>上场卡槽</span>
+                <span>{t("desk.battle.activeSlots")}</span>
                 <div className="hud-seg hud-seg--sm" data-sfx="tick">
                   {Array.from(
                     { length: maxSlots - minSlots + 1 },
@@ -723,7 +724,7 @@ function Prepare({
                       aria-pressed={alloc.slots === n}
                       disabled={teamLocked}
                       data-over={costOf({ slots: n }) > points || undefined}
-                      title={`选这档共 ${costOf({ slots: n })} 点`}
+                      title={t("desk.battle.tierCost", { costOf: costOf({ slots: n }) })}
                       onClick={() => changeAlloc({ slots: n })}
                     >
                       {n}
@@ -732,7 +733,7 @@ function Prepare({
                 </div>
               </div>
               <div className="xd-alloc__row">
-                <span>AP 上限</span>
+                <span>{t("desk.battle.apCap")}</span>
                 <div className="hud-seg hud-seg--sm" data-sfx="tick">
                   {[false, true].map((up) => (
                     <button
@@ -743,7 +744,7 @@ function Prepare({
                       data-over={
                         costOf({ apUpgrade: up }) > points || undefined
                       }
-                      title={`选这档共 ${costOf({ apUpgrade: up })} 点`}
+                      title={t("desk.battle.tierCost", { costOf: costOf({ apUpgrade: up }) })}
                       onClick={() => changeAlloc({ apUpgrade: up })}
                     >
                       {up ? UPGRADED_AP_MAX : BASE_AP_MAX}
@@ -752,7 +753,7 @@ function Prepare({
                 </div>
               </div>
               <div className="xd-alloc__row xd-alloc__row--wrap">
-                <span>稀有度权限</span>
+                <span>{t("desk.battle.rarityLimit")}</span>
                 <div className="hud-seg hud-seg--sm" data-sfx="tick">
                   {RARITY_STEPS.map((rarity) => (
                     <button
@@ -763,7 +764,7 @@ function Prepare({
                       data-over={
                         costOf({ maxRarity: rarity }) > points || undefined
                       }
-                      title={`${rarityName(rarity, getLocale())}：选这档共 ${costOf({ maxRarity: rarity })} 点`}
+                      title={t("desk.battle.rarityTierCost", { rarity: rarityName(rarity, getLocale()), costOf: costOf({ maxRarity: rarity }) })}
                       onClick={() => changeAlloc({ maxRarity: rarity })}
                     >
                       {RARITY_SHORT[rarity]}
@@ -773,9 +774,9 @@ function Prepare({
               </div>
             </section>
 
-            <section className="xd-team" aria-label="带的卡">
+            <section className="xd-team" aria-label={t("desk.battle.yourSquad")}>
               <div className="xd-alloc__head">
-                <span>带的卡</span>
+                <span>{t("desk.battle.yourSquad")}</span>
                 <b className="hud-num" aria-live="polite">
                   {pickedIds.length} / {map.deckSize}
                 </b>
@@ -790,14 +791,13 @@ function Prepare({
               />
               <p className="xd-prep__tip">
                 <HudIcon name="arrow-left" />
-                从左边卡池或桌上拖卡到格子里，拖到别的格子换位置
+                {t("desk.battle.dragTip")}
               </p>
               <p className="xd-prep__note">
-                总战力{" "}
-                <b className="hud-num">{totalPower.toLocaleString("en-US")}</b>{" "}
-                BP · 预计开场 HP{" "}
+                {t("desk.battle.totalPower")}
+                <b className="hud-num">{totalPower.toLocaleString("en-US")}</b>{t("desk.battle.bpEstHp")}
                 <b className="hud-num">{baseHp.toLocaleString("en-US")}</b>
-                （按战力前 {alloc.slots} 张估算，上场的卡每场战斗前再选）
+                {t("desk.battle.estimateNote", { slots: alloc.slots })}
               </p>
               {fieldReady && pickedIds.length > 0 && (
                 <div className="xd-check" aria-label={t("prep.check.title")}>
@@ -862,7 +862,7 @@ function Prepare({
                   onClick={oneClick}
                 >
                   <HudIcon name="sparkle" />
-                  一键配队
+                  {t("desk.battle.autoLineup")}
                 </button>
                 <button
                   type="button"
@@ -870,13 +870,13 @@ function Prepare({
                   disabled={teamLocked || pickedIds.length === 0}
                   onClick={() => setPicked(makeCardSlots(map.deckSize))}
                 >
-                  清空
+                  {t("desk.battle.clear")}
                 </button>
               </div>
             </section>
 
             <p className="xd-prep__note">
-              出征期间带去的卡锁定：不能出售或分解，强化不生效。
+              {t("desk.battle.lockNote")}
             </p>
           </div>
           {/* 出征按钮钉在底部：上面内容再多也不会被挤出去 */}
@@ -884,16 +884,14 @@ function Prepare({
             {short && (
               <div className="xd-prep__short" role="note">
                 <p>
-                  这张图要带 <b className="hud-num">{map.deckSize}</b>{" "}
-                  张卡，你手上能带的只有 <b className="hud-num">{freeCount}</b>{" "}
-                  张。回桌面按发牌机再开一包，开出来的卡直接进卡册。
+                  {t("desk.battle.shortLead")} <b className="hud-num">{map.deckSize}</b>{t("desk.battle.shortMid")} <b className="hud-num">{freeCount}</b>{t("desk.battle.shortTail")}
                 </p>
                 <button
                   type="button"
                   className="hud-btn hud-btn--sm"
                   onClick={panel.close}
                 >
-                  回桌面开包
+                  {t("desk.battle.backToOpen")}
                 </button>
               </div>
             )}
@@ -916,12 +914,12 @@ function Prepare({
               onClick={() => void start()}
             >
               {busy
-                ? "正在出发……"
+                ? t("desk.battle.settingOut")
                 : over
-                  ? "点数超了"
+                  ? t("desk.battle.overPoints")
                   : full
-                    ? "出征"
-                    : `还差 ${map.deckSize - pickedIds.length} 张`}
+                    ? t("desk.battle.setOut")
+                    : t("desk.battle.needMore", { deckSize: map.deckSize - pickedIds.length })}
               {canStart && <HudIcon name="arrow-right" />}
             </button>
           </div>

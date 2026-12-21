@@ -12,6 +12,7 @@ import {
 import { chatPlainText } from "@choke/shared/chat-faces"
 
 import { ApiError } from "@/desk/session/api"
+import { formatPublicId } from "@/lib/publicId"
 import { cardLinkLabel } from "@/flat/chat/CardLink"
 import { getLocale } from "@/i18n/locale"
 
@@ -37,7 +38,7 @@ function formatTime(iso: string): string {
   return `${date.getMonth() + 1}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
-const who = (user: ChatUserBrief) => (user.publicId ? `${user.username} #${user.publicId}` : user.username)
+const who = (user: ChatUserBrief) => (user.publicId ? `${user.username} #${formatPublicId(user.publicId)}` : user.username)
 
 const MUTE_PRESETS = [
   { minutes: 10, label: "10 分钟" },
@@ -531,7 +532,7 @@ function Mutes() {
             {mutes.map((row, index) => (
               <li key={`${row.user?.publicId ?? "x"}-${index}`}>
                 <div className="admin-history__top">
-                  <strong>{row.user ? `${row.user.username} #${row.user.publicId}` : "已注销的玩家"}</strong>
+                  <strong>{row.user ? `${row.user.username} #${formatPublicId(row.user.publicId)}` : "已注销的玩家"}</strong>
                   <span className="bk-note">到 {formatTime(row.until)}</span>
                 </div>
                 <span className="bk-note">

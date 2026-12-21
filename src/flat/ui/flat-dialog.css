@@ -208,3 +208,14 @@
 .fl-policy p {
   margin: 0;
 }
+.fl-policy section {
+  display: grid;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--arc-panel-border);
+}
+.fl-policy h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}

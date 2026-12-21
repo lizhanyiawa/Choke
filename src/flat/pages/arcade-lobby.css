@@ -448,6 +448,9 @@
 .arc-top__right .desk-mail-button {
   animation: arc-enter-down 400ms cubic-bezier(0.22, 1, 0.36, 1) 310ms both;
 }
+.arc-top__right .desk-notice-button {
+  animation: arc-enter-down 400ms cubic-bezier(0.22, 1, 0.36, 1) 285ms both;
+}
 .arc-top__right .arc-top__desk-btn {
   animation: arc-enter-down 400ms cubic-bezier(0.22, 1, 0.36, 1) 360ms both;
 }
@@ -902,6 +905,25 @@ a.arc-hud-chip:hover {
 .arc-top__desk-btn svg {
   color: var(--arc-good);
   font-size: 18px;
+}
+
+/* 公告键：沿用邮箱键的斜切底框和图标，只是未读标记换成不带数字的小圆点 */
+.arc-top .arc-top__tools .desk-notice-button .desk-notice-button__dot {
+  top: -2px;
+  right: -2px;
+  min-width: 0;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 0;
+  line-height: 0;
+}
+@media (max-width: 899px) {
+  .arc-top .arc-top__tools .desk-notice-button .desk-notice-button__dot {
+    top: 6px;
+    right: 6px;
+  }
 }
 
 /* 邮箱与流水：同色（紫青色）底线 + 同色 SVG，文字正立不斜体 */
@@ -2688,8 +2710,8 @@ a.arc-hud-chip:hover {
   }
 }
 
-/* ---------- 1280 级宽屏：顶栏胶囊只留图标 + 数值，保证单行不折 ---------- */
-@media (max-width: 1380px) {
+/* ---------- 1280 级宽屏：顶栏胶囊只留图标 + 数值，保证单行不折（多了一个「公告」键，收起的宽度从 1380 提到 1480） ---------- */
+@media (max-width: 1480px) {
   .arc-top__right {
     gap: 8px;
   }
@@ -2750,7 +2772,8 @@ a.arc-hud-chip:hover {
   }
 
   /* 手机用不了拟物桌面：顶栏不放「前往桌面」 */
-  .arc-top__desk-btn {
+  .arc-top__desk-btn,
+  .arc-top__tools .hover-tip:has(> .arc-top__desk-btn) {
     display: none;
   }
 
@@ -2974,7 +2997,8 @@ a.arc-hud-chip:hover {
       0 8px 24px rgb(19 27 46 / 0.08);
   }
   .arc-top .arc-top__left,
-  .arc-top .arc-theme-btn {
+  .arc-top .arc-theme-btn,
+  .arc-top .hover-tip:has(> .arc-theme-btn) {
     display: none;
   }
   .arc-top .arc-top__right {

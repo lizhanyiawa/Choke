@@ -1,11 +1,28 @@
 import { useEmailAuth } from "@/desk/login/useEmailAuth"
 import { useT } from "@/i18n/messages"
 
-/** 登录页里的邮箱表单：登录 / 注册切换 + 表单。逻辑在 useEmailAuth，和桌面的 EmailAuthForm 一样 */
-export function EmailForm() {
+/** 登录页里的邮箱表单：无外框大盒子包裹，原地平滑展开在操作区中。逻辑沿用 useEmailAuth */
+export function EmailForm({
+  onBeforeSubmit,
+}: {
+  /** 返回 false 时拦截提交（例如未勾选知情同意） */
+  onBeforeSubmit?: () => boolean
+}) {
   const t = useT()
-  const { mode, switchMode, email, setEmail, password, setPassword, username, setUsername, busy, error, errorSeq, submit } =
-    useEmailAuth()
+  const {
+    mode,
+    switchMode,
+    email,
+    setEmail,
+    password,
+    setPassword,
+    username,
+    setUsername,
+    busy,
+    error,
+    errorSeq,
+    submit,
+  } = useEmailAuth()
 
   return (
     <div className="lg-email">
@@ -28,6 +45,7 @@ export function EmailForm() {
         className="lg-form"
         onSubmit={(event) => {
           event.preventDefault()
+          if (onBeforeSubmit && !onBeforeSubmit()) return
           void submit()
         }}
       >
@@ -75,10 +93,9 @@ export function EmailForm() {
           </p>
         )}
 
-        {/* 成败各有专属音效，按下去这一下不再叠默认的按键音 */}
         <button
           type="submit"
-          className="bk-btn bk-btn--main lg-big"
+          className="lg-btn-primary lg-big"
           disabled={busy}
           aria-busy={busy || undefined}
           data-sfx="none"
@@ -95,4 +112,3 @@ export function EmailForm() {
     </div>
   )
 }
-

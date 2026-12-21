@@ -1,5 +1,8 @@
 import { getLocale } from "@/i18n/locale"
+import { useT, translate } from "@/i18n/messages"
 import { rarityName } from "@/i18n/rarity"
+import { formatPublicId } from "@/lib/publicId"
+import { openNotice, useNoticeState } from "@/notice/store"
 import { useEffect, useState } from "react"
 
 import { playSfx } from "@/audio/sfx"
@@ -32,16 +35,26 @@ import { AboutPanel } from "@/desk/panels/player/AboutPanel"
 import "@/desk/panels/player/account-panel.css"
 
 const KIND_TEXT: Record<AccountKind, string> = {
-  osu: "已连接 osu!",
-  email: "邮箱账号（未绑定 osu!）",
-  guest: "游客账户（未绑定 osu!）",
+  get osu() {
+    return translate(getLocale(), "desk.player.kindOsuLong")
+  },
+  get email() {
+    return translate(getLocale(), "desk.player.kindEmailLong")
+  },
+  get guest() {
+    return translate(getLocale(), "desk.player.kindGuestLong")
+  },
 }
 
 /** 工作证上的短签 */
 const KIND_SHORT: Record<AccountKind, string> = {
   osu: "osu!",
-  email: "邮箱号",
-  guest: "游客",
+  get email() {
+    return translate(getLocale(), "desk.player.kindEmail")
+  },
+  get guest() {
+    return translate(getLocale(), "desk.player.kindGuest")
+  },
 }
 
 function kindOf(me: AccountMe): AccountKind {
@@ -55,8 +68,12 @@ type Message = { text: string; error?: boolean }
 type AcctTab = "account" | "about"
 
 const TABS = [
-  { id: "account", label: "账号", icon: "account" },
-  { id: "about", label: "关于", icon: "info" },
+  { id: "account", get label() {
+    return translate(getLocale(), "desk.player.tabAccount")
+  }, icon: "account" },
+  { id: "about", get label() {
+    return translate(getLocale(), "desk.player.tabAbout")
+  }, icon: "info" },
 ] as const
 
 /**
@@ -77,6 +94,7 @@ export function AccountPanel({
   onLogout,
   onOpenBackpack,
   onBindResolved,
+  showNotice = false,
 }: {
   initialTab?: AcctTab
   userId: string | null
@@ -93,8 +111,11 @@ export function AccountPanel({
    * 桌面不传，行为不变。
    */
   onBindResolved?: (kept: "keep-current" | "keep-osu") => void
+  /** 桌面的工牌弹窗用：多一行「赛场通告 & 更新日志」。扁平版顶栏自带公告键，不传 */
+  showNotice?: boolean
 }) {
   /** 记下加载失败的那个地址：换了头像地址就自然不算失败 */
+  const t = useT()
   const [failedAvatar, setFailedAvatar] = useState<string | null>(null)
   const [confirmLogout, setConfirmLogout] = useState(false)
   const [tab, setTab] = useState<AcctTab>(initialTab)
@@ -109,8 +130,8 @@ export function AccountPanel({
   const pending = userId ? pendingState : null
   const kind = me ? kindOf(me) : null
   const loadFailedText = [
-    meLoadFailed && "账号资料",
-    pendingLoadFailed && "待确认绑定",
+    meLoadFailed && t("desk.player.failAccountProfile"),
+    pendingLoadFailed && t("desk.player.failPendingLink"),
   ]
     .filter(Boolean)
     .join("、")
@@ -119,7 +140,7 @@ export function AccountPanel({
   const [bindReturn] = useState(peekBindReturn)
   const [bindMessage, setBindMessage] = useState<Message | null>(() =>
     bindReturn?.result === "linked"
-      ? { text: "已绑定 osu! 账号。去背包开神秘卡包，领取你的本体卡。" }
+      ? { text: t("desk.player.linkedOpenPack") }
       : bindReturn?.result === "error"
         ? { text: bindErrorText(bindReturn.reason), error: true }
         : null
@@ -128,6 +149,25 @@ export function AccountPanel({
   const [emailBusy, setEmailBusy] = useState(false)
   /** 绑定邮箱的表单默认收起，点了「绑定」才展开 */
   const [emailOpen, setEmailOpen] = useState(false)
+  /** 复制用户 ID 的结果，几秒后自己消失 */
+  const [copied, setCopied] = useState<"ok" | "fail" | null>(null)
+  const notice = useNoticeState(showNotice ? userId : null)
+
+  useEffect(() => {
+    if (!copied) return
+    const timer = window.setTimeout(() => setCopied(null), 2200)
+    return () => window.clearTimeout(timer)
+  }, [copied])
+
+  const copyUserId = async () => {
+    if (!userId) return
+    try {
+      await navigator.clipboard.writeText(userId)
+      setCopied("ok")
+    } catch {
+      setCopied("fail")
+    }
+  }
 
   useEffect(() => {
     markBindReturnConsumed()
@@ -156,7 +196,7 @@ export function AccountPanel({
         setPending(data.pending)
         if (bindReturn?.result === "choose" && !data.pending) {
           setBindMessage({
-            text: "这次绑定的确认已经过期，请重新点一次绑定 osu!",
+            text: translate(getLocale(), "desk.player.linkExpired"),
             error: true,
           })
         }
@@ -179,12 +219,12 @@ export function AccountPanel({
       emitDeskData("user")
       playSfx("success")
       setBindMessage({
-        text: `已绑定邮箱 ${res.email}，之后可以用它登录这个账号。`,
+        text: t("desk.player.emailLinked", { email: res.email }),
       })
     } catch (reason) {
       playSfx("error")
       setBindMessage({
-        text: reason instanceof Error ? reason.message : "绑定邮箱失败",
+        text: reason instanceof Error ? reason.message : t("desk.player.emailLinkFailed"),
         error: true,
       })
     } finally {
@@ -201,7 +241,7 @@ export function AccountPanel({
           if (next !== tab) playSfx("tab")
           setTab(next)
         }}
-        label="账号页签"
+        label={t("desk.player.tabsAria")}
         idPrefix="acct"
       />
     </div>
@@ -209,7 +249,7 @@ export function AccountPanel({
 
   if (pending) {
     return (
-      <DeskStage tag="账号" en="ACCOUNT" subtitle="确认绑定 osu! 账号">
+      <DeskStage tag={t("desk.player.tabAccount")} en="ACCOUNT" subtitle={t("desk.player.confirmLinkSubtitle")}>
         <div className="ac-bind">
           <BindChoice
             pending={pending}
@@ -218,8 +258,8 @@ export function AccountPanel({
               setBindMessage({
                 text:
                   kept === "keep-current"
-                    ? "已绑定 osu! 账号，原来的 osu! 账号已封存。去背包开神秘卡包，领取你的本体卡。"
-                    : "已切换到 osu! 账号，刚才的账号已封存。",
+                    ? t("desk.player.linkedArchivedOpenPack")
+                    : t("desk.player.switchedArchived"),
               })
               emitDeskData("user")
               emitDeskData("packs")
@@ -248,17 +288,17 @@ export function AccountPanel({
   }
 
   const idText =
-    publicId != null ? `#${String(publicId).padStart(6, "0")}` : userId
+    publicId != null ? `#${formatPublicId(publicId)}` : userId
   const subtitle = !username
-    ? "未登录"
+    ? t("desk.player.notLoggedIn")
     : kind
       ? KIND_TEXT[kind]
       : meLoadFailed
-        ? "账号资料没读出来"
-        : "正在读取……"
+        ? t("desk.player.profileLoadFailed")
+        : t("desk.player.loadingProfile")
 
   return (
-    <DeskStage tag="账号" en="ACCOUNT" subtitle={subtitle} actions={tabsChip}>
+    <DeskStage tag={t("desk.player.tabAccount")} en="ACCOUNT" subtitle={subtitle} actions={tabsChip}>
       {tab === "about" ? (
         <div
           id="acct-about"
@@ -277,11 +317,11 @@ export function AccountPanel({
         >
           <HudLogin
             icon="account"
-            title="还没登录"
-            text="用 osu! 或邮箱登录后，抽到的卡都会绑定到你的账号。"
+            title={t("desk.player.notLoggedInYet")}
+            text={t("desk.player.needLoginText")}
           >
             <a className="hud-btn" href="/login">
-              用邮箱登录 / 注册
+              {t("desk.player.emailLoginSignup")}
             </a>
           </HudLogin>
         </div>
@@ -296,7 +336,7 @@ export function AccountPanel({
           {/* 左边：工作证和本体卡陈列在下凹的展示龛里；龛的空白处可以拖动整块板 */}
           <div className="ac-show" data-window-grip>
             {/* 挂绳工作证 */}
-            <figure className="acct-badge" aria-label="我的工作证">
+            <figure className="acct-badge" aria-label={t("desk.player.badgeAria")}>
               <span className="acct-badge__strap" aria-hidden />
               <span className="acct-badge__clip" aria-hidden />
               <div className="acct-badge__card">
@@ -325,13 +365,13 @@ export function AccountPanel({
                 </span>
                 <dl className="acct-badge__facts">
                   <div>
-                    <dt>等级</dt>
+                    <dt>{t("desk.player.level")}</dt>
                     <dd className="hud-num">
                       {level != null ? `Lv.${level}` : "—"}
                     </dd>
                   </div>
                   <div>
-                    <dt>账号</dt>
+                    <dt>{t("desk.player.tabAccount")}</dt>
                     <dd>
                       {kind ? KIND_SHORT[kind] : meLoadFailed ? "?" : "…"}
                     </dd>
@@ -345,11 +385,11 @@ export function AccountPanel({
                         target="_blank"
                         rel="noreferrer"
                       >
-                        osu! 主页
+                        {t("desk.player.osuProfile")}
                         <HudIcon name="external" />
                       </a>
                     )}
-                    {me?.hasEmail && <span>已绑定邮箱</span>}
+                    {me?.hasEmail && <span>{t("desk.player.emailLinkedTag")}</span>}
                   </footer>
                 )}
               </div>
@@ -357,7 +397,7 @@ export function AccountPanel({
 
             {/* 本体卡：立在展台上，说明落在一张实底小卡上（压在龛里也读得清） */}
             <figure className="acct-hero">
-              <figcaption className="acct-hero__label">我的本体卡</figcaption>
+              <figcaption className="acct-hero__label">{t("desk.player.heroLabel")}</figcaption>
               <div className="acct-hero__stand">
                 {hero ? (
                   <div className="acct-hero__face">
@@ -379,18 +419,18 @@ export function AccountPanel({
                       {rarityName(hero.rarity, getLocale())} · Lv.{hero.level}
                     </span>
                     <p className="acct-hero__note">
-                      本体卡已绑定，抽到自己的镜像卡会单独记进卡册。
+                      {t("desk.player.heroLinked")}
                     </p>
                   </>
                 ) : (
                   <>
                     <b className="acct-hero__name">
-                      {kind && kind !== "osu" ? "还没有本体卡" : "还没有获得"}
+                      {kind && kind !== "osu" ? t("desk.player.noHeroCard") : t("desk.player.notObtained")}
                     </b>
                     <p className="acct-hero__note">
                       {kind && kind !== "osu"
-                        ? "本体卡来自 osu! 账号数据。在右边绑定 osu! 后会补发神秘卡包，开启就能领到。"
-                        : "本体卡在背包的「神秘卡包」里。开启后才会进入卡册和桌面。"}
+                        ? t("desk.player.heroNeedLink")
+                        : t("desk.player.heroInBackpack")}
                     </p>
                     {kind === "osu" && (
                       <button
@@ -398,7 +438,7 @@ export function AccountPanel({
                         className="hud-btn hud-btn--primary hud-btn--sm"
                         onClick={onOpenBackpack}
                       >
-                        去背包开神秘卡包
+                        {t("desk.player.goOpenMystery")}
                       </button>
                     )}
                   </>
@@ -407,29 +447,98 @@ export function AccountPanel({
             </figure>
           </div>
 
-          <aside className="acct-aside ac-side" aria-label="账号详情">
+          <aside className="acct-aside ac-side" aria-label={t("desk.player.detailsAria")}>
             <div className="ac-side__scroll">
               {loadFailedText && (
                 <p className="acct-msg is-error" role="alert">
                   <HudIcon name="warn" />
                   <span>
-                    读取失败：{loadFailedText}。部分信息可能显示为空。
+                    {t("desk.player.loadFailedNote", { loadFailedText })}
                   </span>
                   <button
                     type="button"
                     className="hud-btn hud-btn--sm"
                     onClick={() => setReloadKey((key) => key + 1)}
                   >
-                    重试
+                    {t("desk.player.retry")}
                   </button>
                 </p>
               )}
 
               <section className="acct-sec">
-                <HudSection icon="link" title="登录与绑定" />
+                <HudSection icon="info" title={t("desk.player.accountInfo")} />
+                <dl className="acct-info">
+                  <div>
+                    <dt>{t("desk.player.publicId")}</dt>
+                    <dd className="hud-num">
+                      {publicId != null ? `#${formatPublicId(publicId)}` : "—"}
+                    </dd>
+                  </div>
+                  <div className="acct-info__uuid">
+                    <dt>{t("desk.player.userId")}</dt>
+                    <dd>
+                      <code>{userId}</code>
+                      <button
+                        type="button"
+                        className="hud-btn hud-btn--sm"
+                        onClick={() => void copyUserId()}
+                      >
+                        {copied === "ok" ? t("desk.player.copied") : t("desk.player.copy")}
+                      </button>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t("desk.player.accountType")}</dt>
+                    <dd>
+                      {kind ? KIND_TEXT[kind] : meLoadFailed ? t("desk.player.loadFailed") : t("desk.player.loadingShort")}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>osu! UID</dt>
+                    <dd className="hud-num">
+                      {me
+                        ? me.osuId != null
+                          ? me.osuId
+                          : t("desk.player.notLinked")
+                        : meLoadFailed
+                          ? t("desk.player.loadFailed")
+                          : t("desk.player.loadingShort")}
+                    </dd>
+                  </div>
+                </dl>
+                <p
+                  className={`acct-info__flash${copied === "fail" ? " is-error" : ""}`}
+                  role="status"
+                >
+                  {copied === "ok"
+                    ? t("desk.player.idCopied")
+                    : copied === "fail"
+                      ? t("desk.player.idCopyFailed")
+                      : ""}
+                </p>
+              </section>
+
+              {showNotice && (
+                <button
+                  type="button"
+                  className="acct-notice"
+                  onClick={() => openNotice("full", userId)}
+                >
+                  <span>{t("notice.deskEntry")}</span>
+                  {notice.unread && (
+                    <i className="acct-notice__dot" role="img" aria-label={t("desk.player.unreadAria")} />
+                  )}
+                  <span className="acct-notice__chev" aria-hidden>
+                    ›
+                  </span>
+                </button>
+              )}
+
+              <section className="acct-sec">
+                <HudSection icon="link" title={t("desk.player.loginAndLink")} />
                 {isGuest && (
                   <HudReason tone="bad">
-                    游客进度只存在这台设备上，绑定后换设备也能找回，进度保留。
+                    {t("desk.player.guestProgressNote")}
                   </HudReason>
                 )}
                 <ul className="acct-binds">
@@ -441,16 +550,16 @@ export function AccountPanel({
                       osu!
                     </span>
                     <span className="acct-bind__text">
-                      <b>osu! 账号</b>
+                      <b>{t("desk.player.osuAccount")}</b>
                       <small>
                         {kind === "osu"
-                          ? "已连接，市场可以买卖"
-                          : "绑定后可用市场，并领取本体卡"}
+                          ? t("desk.player.osuConnectedNote")
+                          : t("desk.player.osuLinkNote")}
                       </small>
                     </span>
                     {kind === "osu" ? (
                       <span className="acct-bind__ok">
-                        <HudIcon name="check" /> 已连接
+                        <HudIcon name="check" /> {t("desk.player.connected")}
                       </span>
                     ) : (
                       kind && (
@@ -458,7 +567,7 @@ export function AccountPanel({
                           className="hud-btn hud-btn--primary hud-btn--sm"
                           href="/auth/osu/bind"
                         >
-                          绑定
+                          {t("desk.player.linkBtn")}
                         </a>
                       )
                     )}
@@ -468,16 +577,16 @@ export function AccountPanel({
                       <HudIcon name="mail" />
                     </span>
                     <span className="acct-bind__text">
-                      <b>邮箱登录</b>
+                      <b>{t("desk.player.emailLogin")}</b>
                       <small>
                         {me?.hasEmail
-                          ? "已绑定：换设备也能用邮箱和密码登录"
-                          : "绑定后换设备也能用邮箱和密码登录"}
+                          ? t("desk.player.emailLinkedNote")
+                          : t("desk.player.emailLinkNote")}
                       </small>
                     </span>
                     {me?.hasEmail ? (
                       <span className="acct-bind__ok">
-                        <HudIcon name="check" /> 已绑定
+                        <HudIcon name="check" /> {t("desk.player.linked")}
                       </span>
                     ) : (
                       me && (
@@ -487,7 +596,7 @@ export function AccountPanel({
                           aria-expanded={emailOpen}
                           onClick={() => setEmailOpen((open) => !open)}
                         >
-                          {emailOpen ? "收起" : "绑定"}
+                          {emailOpen ? t("desk.player.collapse") : t("desk.player.linkBtn")}
                         </button>
                       )
                     )}
@@ -506,8 +615,8 @@ export function AccountPanel({
                       type="email"
                       autoComplete="email"
                       autoFocus
-                      placeholder="邮箱"
-                      aria-label="邮箱"
+                      placeholder={t("desk.player.email")}
+                      aria-label={t("desk.player.email")}
                       value={emailForm.email}
                       onChange={(event) =>
                         setEmailForm((f) => ({
@@ -520,8 +629,8 @@ export function AccountPanel({
                       className="hud-input"
                       type="password"
                       autoComplete="new-password"
-                      placeholder="密码（至少 8 位）"
-                      aria-label="密码"
+                      placeholder={t("desk.player.passwordHint")}
+                      aria-label={t("desk.player.password")}
                       value={emailForm.password}
                       onChange={(event) =>
                         setEmailForm((f) => ({
@@ -539,7 +648,7 @@ export function AccountPanel({
                         emailForm.password.length < 8
                       }
                     >
-                      {emailBusy ? "绑定中…" : "绑定邮箱"}
+                      {emailBusy ? t("desk.player.linking") : t("desk.player.linkEmail")}
                     </button>
                   </form>
                 )}
@@ -561,11 +670,11 @@ export function AccountPanel({
               {confirmLogout ? (
                 <ConfirmBar
                   danger
-                  confirmLabel="确认退出"
+                  confirmLabel={t("desk.player.confirmLogout")}
                   message={
                     isGuest
-                      ? "退出登录？游客账号没有绑定 osu! 或邮箱，退出后可能找回不了这里的卡册和进度。"
-                      : "退出登录？卡册和进度都保存在账号里，下次登录就能回来。"
+                      ? t("desk.player.logoutGuestAsk")
+                      : t("desk.player.logoutAsk")
                   }
                   onCancel={() => setConfirmLogout(false)}
                   onConfirm={() => {
@@ -581,7 +690,7 @@ export function AccountPanel({
                   onClick={() => setConfirmLogout(true)}
                 >
                   <HudIcon name="logout" />
-                  退出登录
+                  {t("desk.player.logout")}
                 </button>
               )}
             </div>

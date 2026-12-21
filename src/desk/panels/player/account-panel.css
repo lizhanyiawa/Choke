@@ -898,3 +898,89 @@
     animation: none;
   }
 }
+
+/* 账号信息：一行一项，细线分割，不套卡片；用户 ID 很长，自己换行 */
+.acct-info {
+  display: grid;
+  margin: 0;
+}
+.acct-info > div {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 38px;
+  padding: 6px 0;
+  border-top: 1px solid var(--hud-line);
+}
+.acct-info > div:first-child {
+  border-top: 0;
+}
+.acct-info dt {
+  color: var(--hud-dim);
+  font-size: 12px;
+}
+.acct-info dd {
+  margin: 0;
+  min-width: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.acct-info__uuid dd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.acct-info__uuid code {
+  min-width: 0;
+  font: 500 12px/1.5 var(--hud-mono, ui-monospace, monospace);
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+.acct-info__uuid .hud-btn {
+  flex: none;
+}
+.acct-info__flash {
+  min-height: 18px;
+  margin: 0;
+  color: var(--hud-pink-text);
+  font-size: 12px;
+  line-height: 18px;
+}
+.acct-info__flash.is-error {
+  color: var(--hud-bad, #e5484d);
+}
+
+/* 桌面工牌弹窗里的入口：整行一个按钮，右边 ›，有没看过的通告时前面亮一个点 */
+.acct-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 2px;
+  border: 0;
+  border-block: 1px solid var(--hud-line);
+  background: transparent;
+  color: inherit;
+  font: 600 14px/1.4 var(--hud-body);
+  text-align: left;
+  cursor: pointer;
+  transition: color 160ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+.acct-notice:hover {
+  color: var(--hud-pink-text);
+}
+.acct-notice__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--hud-pink-fill);
+}
+.acct-notice__chev {
+  margin-left: auto;
+  color: var(--hud-dim);
+  font-size: 16px;
+  line-height: 1;
+}

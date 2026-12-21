@@ -14,7 +14,7 @@ import {
 import { playReveal, playSfx } from "@/audio/sfx"
 import { GameCardFace } from "@/card/GameCardFace"
 import { RARITIES } from "@/card/types"
-import { useLocale } from "@/i18n/locale"
+import { useLocale, getLocale } from "@/i18n/locale"
 import { translate, type MessageKey } from "@/i18n/messages"
 import { rarityName } from "@/i18n/rarity"
 import { useModal } from "@/ui/useModal"
@@ -987,8 +987,8 @@ export function PackOpener(props: Props) {
           className={`op__drop ${draggingCard ? "is-active" : ""}`}
           data-card-drop
         >
-          <b>拖到这里</b>
-          <span>单张放到桌面</span>
+          <b>{translate(getLocale(), "desk.opening.dropHere")}</b>
+          <span>{translate(getLocale(), "desk.opening.singleToDesk")}</span>
         </div>
       )}
 
@@ -1024,7 +1024,7 @@ export function PackOpener(props: Props) {
                 props.onQuick()
               }}
             >
-              存入卡册
+              {translate(getLocale(), "desk.opening.saveToAlbum")}
             </button>
           )
           const toDesk = (
@@ -1036,12 +1036,12 @@ export function PackOpener(props: Props) {
                 props.onDone()
               }}
             >
-              全部放到桌面
+              {translate(getLocale(), "desk.opening.allToDesk")}
             </button>
           )
           const next = lastPack ? (
             <button type="button" className="op__btn" disabled>
-              再开一包
+              {translate(getLocale(), "desk.opening.openAnother")}
             </button>
           ) : (
             <button
@@ -1052,7 +1052,7 @@ export function PackOpener(props: Props) {
                 onOpenNext()
               }}
             >
-              继续开包（剩余 {remaining} 包）
+              {translate(getLocale(), "desk.opening.keepOpening", { remaining })}
             </button>
           )
           return (

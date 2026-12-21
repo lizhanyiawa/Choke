@@ -15,6 +15,8 @@ import {
 import { rewardText } from "@/desk/ui/Rewards"
 
 import { adjustMailSummary, setMailSummary, useMailSummary } from "./mailStore"
+import { useT, translate } from "@/i18n/messages"
+import { getLocale } from "@/i18n/locale"
 
 /**
  * 邮件列表和对邮件的操作：扁平顶栏的邮箱弹层和桌面的邮件窗口共用。
@@ -25,9 +27,15 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const NO_MAILS: MailView[] = []
 
 export const KIND_LABEL: Readonly<Record<MailKind, string>> = {
-  system: "系统",
-  expedition: "出征",
-  reward: "奖励",
+  get system() {
+    return translate(getLocale(), "desk.mail.kindSystem")
+  },
+  get expedition() {
+    return translate(getLocale(), "desk.mail.kindExpedition")
+  },
+  get reward() {
+    return translate(getLocale(), "desk.mail.kindReward")
+  },
 }
 
 export function formatMailTime(iso: string): string {
@@ -47,8 +55,8 @@ export function daysLeft(mail: MailView, now: number): number | null {
 
 /** 删不掉的原因；能删返回 null */
 export function deleteBlocker(mail: MailView): string | null {
-  if (mail.claimable) return "先收下附件才能删除"
-  if (mail.pinned) return "先取消置顶才能删除"
+  if (mail.claimable) return translate(getLocale(), "desk.mail.deleteNeedClaim2")
+  if (mail.pinned) return translate(getLocale(), "desk.mail.deleteNeedUnpin")
   return null
 }
 
@@ -62,6 +70,7 @@ export interface MailEnv {
 }
 
 export function useMail({ userId, notify, onGranted }: MailEnv) {
+  const t = useT()
   const [data, setData] = useState<MailBoxData | null>(null)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
@@ -73,7 +82,7 @@ export function useMail({ userId, notify, onGranted }: MailEnv) {
   const fail = useCallback(
     (reason: unknown) => {
       playSfx("error")
-      notify(reason instanceof Error ? reason.message : "操作失败", "error")
+      notify(reason instanceof Error ? reason.message : translate(getLocale(), "desk.mail.actionFailed"), "error")
     },
     [notify]
   )
@@ -94,7 +103,7 @@ export function useMail({ userId, notify, onGranted }: MailEnv) {
       )
     } catch (reason) {
       if (mine !== seq.current) return
-      setLoadError(reason instanceof Error ? reason.message : "邮件加载失败")
+      setLoadError(reason instanceof Error ? reason.message : translate(getLocale(), "desk.mail.loadFailed"))
     }
   }, [userId])
 
@@ -157,8 +166,8 @@ export function useMail({ userId, notify, onGranted }: MailEnv) {
       claimed?.()
       notify(
         mail.lines.length > 0
-          ? `收下了：${rewardText(mail.lines)}`
-          : "附件已领取",
+          ? t("desk.mail.claimedLines", { lines: rewardText(mail.lines) })
+          : t("desk.mail.claimedToast"),
         "success"
       )
       onGranted()
@@ -170,11 +179,11 @@ export function useMail({ userId, notify, onGranted }: MailEnv) {
       const { claimed, failed } = await claimAllMails(userId)
       playSfx(claimed > 0 ? "claim" : "deny")
       const failNote =
-        failed && failed.length > 0 ? `（${failed.length} 封跳过）` : ""
+        failed && failed.length > 0 ? t("desk.mail.skippedNote", { length: failed.length }) : ""
       notify(
         claimed > 0
-          ? `已领取 ${claimed} 封邮件的附件${failNote}`
-          : `没有可领取的附件${failNote}`,
+          ? t("desk.mail.claimAllDone", { claimed, failNote })
+          : t("desk.mail.claimAllNone", { failNote }),
         claimed > 0 ? "success" : "info"
       )
       if (claimed > 0) onGranted()

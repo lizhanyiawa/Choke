@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
+
+import { formatPublicId } from "@/lib/publicId"
 import { LuEllipsis, LuUserMinus, LuUserPlus } from "react-icons/lu"
 
 import {
@@ -208,7 +210,7 @@ export function PlayersView({
               <span className="chat-row__main">
                 <span className="chat-row__name">{player.username}</span>
                 <span className="chat-row__sub">
-                  Lv.{player.level} · #{player.publicId}
+                  Lv.{player.level} · #{formatPublicId(player.publicId)}
                 </span>
               </span>
               <button
@@ -241,7 +243,7 @@ export function PlayersView({
                 <span className="chat-row__main">
                   <span className="chat-row__name">{row.username}</span>
                   <span className="chat-row__sub">
-                    Lv.{row.level} · #{row.publicId} ·{" "}
+                    Lv.{row.level} · #{formatPublicId(row.publicId)} ·{" "}
                     {row.online ? "在线" : "离线"}
                   </span>
                 </span>

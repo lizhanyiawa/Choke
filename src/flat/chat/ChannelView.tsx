@@ -1,3 +1,4 @@
+import { formatPublicId } from "@/lib/publicId"
 import {
   useCallback,
   useEffect,
@@ -600,7 +601,7 @@ export function Conversation({
         <div className="chat-thread-head__who">
           <b title={title}>{title}</b>
           <small>
-            {dm ? `私聊 · #${room}` : pulls ? "系统播报 · 只读" : "公共频道"}
+            {dm ? `私聊 · #${formatPublicId(room)}` : pulls ? "系统播报 · 只读" : "公共频道"}
           </small>
         </div>
         {connection}

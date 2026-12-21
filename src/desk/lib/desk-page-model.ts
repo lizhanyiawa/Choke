@@ -31,6 +31,7 @@ export interface DeskUser {
   items?: ItemWallet
   hero: ApiUserCard | null
   onboarded: boolean
+  inviteTossed?: boolean
   /** 只决定要不要显示后台和种植园入口（内测只对管理员开放）；真正的权限在服务端 */
   isAdmin?: boolean
 }

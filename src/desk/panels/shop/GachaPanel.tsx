@@ -38,6 +38,8 @@ import { HudIcon } from "@/desk/hud/HudIcon"
 import { HudLogin } from "@/desk/hud/HudLogin"
 import { usePanel } from "@/desk/hud/HudPanel"
 import { GachaRack, GachaRackLogin } from "@/desk/panels/shop/GachaRack"
+import { useT, translate } from "@/i18n/messages"
+import { getLocale } from "@/i18n/locale"
 
 /** 「跳过动画」：开出的卡直接摆在面板里，方便连抽 */
 const SKIP_KEY = "choke.gacha.skipAnim"
@@ -60,13 +62,27 @@ interface Pool {
 }
 
 const POOLS: Pool[] = [
-  { id: "starter", name: "新手", event: true },
-  { id: "normal", name: "普通" },
-  { id: "golden", name: "黄金" },
-  { id: "radiant", name: "璀璨" },
-  { id: "sky", name: "天穹" },
-  { id: "prism", name: "棱彩" },
-  { id: "bulk", name: "补给" },
+  { id: "starter", get name() {
+    return translate(getLocale(), "desk.shop.poolStarter")
+  }, event: true },
+  { id: "normal", get name() {
+    return translate(getLocale(), "desk.shop.poolNormal")
+  } },
+  { id: "golden", get name() {
+    return translate(getLocale(), "desk.shop.poolGolden")
+  } },
+  { id: "radiant", get name() {
+    return translate(getLocale(), "desk.shop.poolRadiant")
+  } },
+  { id: "sky", get name() {
+    return translate(getLocale(), "desk.shop.poolSky")
+  } },
+  { id: "prism", get name() {
+    return translate(getLocale(), "desk.shop.poolPrism")
+  } },
+  { id: "bulk", get name() {
+    return translate(getLocale(), "desk.shop.poolSupply")
+  } },
 ]
 
 /** 把服务端结果解析成卡面，详情拿不到的卡用结果里的字段兜底 */
@@ -93,6 +109,7 @@ export function GachaPanel({
   userId: string | null
   initialPool?: PoolId
 }) {
+  const t = useT()
   const panel = usePanel()
   /** null = 还没手动选过：有活动包时默认停在活动包上 */
   const [picked, setPool] = useState<PoolId | null>(
@@ -235,7 +252,7 @@ export function GachaPanel({
         if (code === "no_packs" || code === "timeout" || code === "network") {
           loadPacks(() => ownerRef.current === owner)
         }
-        throw new Error(reason instanceof Error ? reason.message : "开包失败", {
+        throw new Error(reason instanceof Error ? reason.message : t("desk.shop.openFail"), {
           cause: reason,
         })
       }
@@ -307,10 +324,10 @@ export function GachaPanel({
     } catch (reason) {
       if (!isCurrent()) return
       playSfx("error")
-      const message = reason instanceof Error ? reason.message : "开包失败"
+      const message = reason instanceof Error ? reason.message : t("desk.shop.openFail")
       setError(
         consumed
-          ? `卡包已开启，卡牌已收入卡册；${message}。请到卡册查看。`
+          ? t("desk.shop.openedSavedMsg", { message })
           : message
       )
     } finally {
@@ -362,7 +379,7 @@ export function GachaPanel({
       if (requestRef.current !== request) return
       loadPacks(() => ownerRef.current === owner)
       if (repeating) playSfx("error")
-      setError(consumed ? "卡包已开启，卡牌已收入卡册，请到卡册查看。" : reason instanceof Error ? reason.message : "连开失败")
+      setError(consumed ? t("desk.shop.openedSaved") : reason instanceof Error ? reason.message : t("desk.shop.batchFail"))
     } finally {
       if (requestRef.current === request) {
         requestRef.current = null
@@ -410,8 +427,8 @@ export function GachaPanel({
       <GachaRackLogin>
         <HudLogin
           icon="packs"
-          title="登录后开包"
-          text="抽到的卡会直接写入你的账号。"
+          title={t("desk.shop.loginToOpen")}
+          text={t("desk.shop.cardsSavedToAccount")}
         />
       </GachaRackLogin>
     )
@@ -448,7 +465,7 @@ export function GachaPanel({
                     }
                   )
                 }
-                title="拖到桌面"
+                title={t("desk.shop.dragToDesk")}
               >
                 <GameCardFace card={card} />
               </div>
@@ -456,21 +473,21 @@ export function GachaPanel({
       </div>
       {!loading && (
         <div className="gacha-results__actions">
-          <p>已收入卡册。想摆到桌上，就把卡拖出去。</p>
+          <p>{t("desk.shop.inAlbumDragOut")}</p>
           <button
             type="button"
             className="hud-btn hud-btn--ghost"
             disabled={cards.length === 0}
             onClick={sendAllToDesk}
           >
-            全部发到桌面
+            {t("desk.shop.dealAllToDesk")}
           </button>
           {resultPool === pool && canOpen && (
             <button type="button" className="hud-btn hud-btn--primary" onClick={openLifted}>
-              再开一包
+              {t("desk.shop.openAnother")}
             </button>
           )}
-          <button type="button" className="hud-btn hud-btn--ghost" onClick={() => setCards([])}>完成</button>
+          <button type="button" className="hud-btn hud-btn--ghost" onClick={() => setCards([])}>{t("desk.shop.done")}</button>
         </div>
       )}
     </div>
@@ -492,11 +509,11 @@ export function GachaPanel({
         hint={
           canOpen
             ? skipAnim
-              ? "点一下卡包，直接拆开"
-              : "点一下卡包，拿到面前撕开"
+              ? t("desk.shop.clickToOpenNow")
+              : t("desk.shop.clickToTearFront")
             : inventoryUnknown
-              ? "库存没读出来"
-              : `没有${current.name}卡包了`
+              ? t("desk.shop.stockLoadFail")
+              : t("desk.shop.noPacksLeft", { name: current.name })
         }
         onOpen={openLifted}
         artRef={artRef}
@@ -516,7 +533,7 @@ export function GachaPanel({
               )}
               {packsFailed && currentPacks && (
                 <p className="gacha-info__error" role="alert">
-                  库存刷新失败，数量可能不是最新的。
+                  {t("desk.shop.stockRefreshFail")}
                 </p>
               )}
             </>
@@ -532,7 +549,7 @@ export function GachaPanel({
                 data-telemetry-meta={`pool=${pool}`}
                 onClick={openLifted}
               >
-                开 1 包
+                {t("desk.shop.open1")}
               </button>
               {packCount >= MULTI_OPEN && (
                 <button
@@ -542,11 +559,11 @@ export function GachaPanel({
                   data-telemetry-meta={`pool=${pool}`}
                   onClick={() => void drawMulti(pool)}
                 >
-                  开 {MULTI_OPEN} 包
+                  {t("desk.shop.openMulti", { MULTI_OPEN })}
                 </button>
               )}
             </>
-          ) : loading ? <p role="status">开包中……</p> : needsStarter ? (
+          ) : loading ? <p role="status">{t("desk.shop.opening")}</p> : needsStarter ? (
             <button
               type="button"
               className="hud-btn hud-btn--primary"
@@ -555,7 +572,7 @@ export function GachaPanel({
                 requestTutorialStarter()
               }}
             >
-              领取新手卡包
+              {t("desk.shop.claimStarter")}
             </button>
           ) : packsFailed ? (
             <button
@@ -564,7 +581,7 @@ export function GachaPanel({
               onClick={retryInventory}
             >
               <HudIcon name="refresh" />
-              重新读取库存
+              {t("desk.shop.reloadStock")}
             </button>
           ) : !canOpen && !loading ? (
             <button
@@ -572,7 +589,7 @@ export function GachaPanel({
               className="hud-btn hud-btn--ghost"
               onClick={() => panel.open("backpack")}
             >
-              去背包看看
+              {t("desk.shop.checkBackpack")}
               <HudIcon name="arrow-right" />
             </button>
           ) : null

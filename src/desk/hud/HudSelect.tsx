@@ -12,6 +12,7 @@ import { createPortal } from "react-dom"
 
 import { HudIcon } from "./HudIcon"
 import "./hud-select.css"
+import { useT } from "@/i18n/messages"
 
 /**
  * 面板里的下拉：替掉原生 <select>（原生弹出的列表没法上样式）。
@@ -117,12 +118,13 @@ interface HudSelectMultiple<T extends string> extends HudSelectBase<T> {
 export function HudSelect<T extends string>(
   props: HudSelectSingle<T> | HudSelectMultiple<T>
 ) {
+  const t = useT()
   const {
     options,
     label,
     className,
     searchable = false,
-    searchPlaceholder = "输入以查找…",
+    searchPlaceholder = t("desk.hud.searchPlaceholder"),
     minWidth = 200,
     toolbar,
     visible,
@@ -159,7 +161,7 @@ export function HudSelect<T extends string>(
       ? options.find((option) => option.value === "")
       : picked.length === 1
         ? picked[0]
-        : { ...picked[0]!, label: `${picked[0]!.label} 等 ${picked.length} 个` }
+        : { ...picked[0]!, label: t("desk.hud.pickedMany", { label: picked[0]!.label, length: picked.length }) }
 
   const pool = useMemo(
     () => (visible ? options.filter(visible) : options),
@@ -363,7 +365,7 @@ export function HudSelect<T extends string>(
                 className="hud-dd-pop__search"
                 value={query}
                 placeholder={searchPlaceholder}
-                aria-label={`查找${label}`}
+                aria-label={t("desk.hud.searchAria", { label })}
                 role="combobox"
                 aria-expanded
                 aria-controls={`${id}-list`}
@@ -392,7 +394,7 @@ export function HudSelect<T extends string>(
               onKeyDown={searchable ? undefined : onListKey}
             >
               {shown.length === 0 && (
-                <li className="hud-dd-pop__empty">没有找到</li>
+                <li className="hud-dd-pop__empty">{t("desk.hud.noResults")}</li>
               )}
               {shown.map((option, index) => {
                 const isSelected = isChecked(option)

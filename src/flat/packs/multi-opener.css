@@ -557,6 +557,9 @@
     opacity: 1;
   }
 }
+.mo-reveal .op__actions {
+  animation: none;
+}
 .mo-reveal[data-dealing] .mo-loot,
 .mo-reveal[data-dealing] .op__actions {
   animation: mo-rise 0.32s ease both;

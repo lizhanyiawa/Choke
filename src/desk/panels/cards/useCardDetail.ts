@@ -17,7 +17,7 @@ import { defaultListingPrice } from "@choke/shared/economy"
 import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import { ITEMS, shardItemId, type ItemStack } from "@choke/shared/items"
 import { skillById } from "@choke/shared/skills"
-import { useT } from "@/i18n/messages"
+import { useT, translate } from "@/i18n/messages"
 import { useModal } from "@/ui/useModal"
 
 import { emitTutorialEvent } from "@/tutorial/events"
@@ -45,6 +45,7 @@ import {
   type SkillRerollInfo,
 } from "@/desk/session/api"
 import { emitDeskData } from "@/desk/session/events"
+import { getLocale } from "@/i18n/locale"
 
 export interface CardDetailProps {
   card: ApiUserCard
@@ -117,9 +118,9 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
 
   const face = useMemo(() => toFace(current), [current])
   const loadFailures = [
-    meLoadFailed && "精华 / 经验池 / 金币",
-    fuelLoadFailed && "可熔卡",
-    rerollLoadFailed && "洗技能信息",
+    meLoadFailed && t("desk.cards.loadFailMe"),
+    fuelLoadFailed && t("desk.cards.loadFailFuel"),
+    rerollLoadFailed && t("desk.cards.loadFailReroll"),
   ].filter((item): item is string => Boolean(item))
 
   /** 玩家自己关掉（×、点外面、Esc）：先播一小段退场动画，再真正合上 */
@@ -205,7 +206,7 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
       .catch((reason: unknown) => {
         if (controller.signal.aborted) return
         setMessage({
-          text: reason instanceof Error ? `读取共鸣记录失败：${reason.message}` : "读取共鸣记录失败",
+          text: reason instanceof Error ? translate(getLocale(), "desk.cards.resonanceLoadFailedMsg", { message: reason.message }) : translate(getLocale(), "desk.cards.resonanceLoadFailed"),
           error: true,
         })
       })
@@ -235,7 +236,7 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
       } catch (reason: unknown) {
         if (controller.signal.aborted) return
         setMessage({
-          text: reason instanceof Error ? `读取镜像卡列表失败：${reason.message}` : "读取镜像卡列表失败",
+          text: reason instanceof Error ? translate(getLocale(), "desk.cards.mirrorLoadFailedMsg", { message: reason.message }) : translate(getLocale(), "desk.cards.mirrorLoadFailed"),
           error: true,
         })
       }
@@ -299,21 +300,21 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
       let text: string
       if (code === "card_listed") {
         setListed(true)
-        text = "这张卡正在市场上架，请先下架后再操作"
+        text = t("desk.cards.errListed")
       } else if (code === "in_expedition") {
-        text = "这张卡正在远征出征中，暂不能操作"
+        text = t("desk.cards.errInExpedition")
       } else if (code === "not_enough_coins") {
-        text = "金币不足"
+        text = t("desk.cards.errNoCoins")
       } else if (code === "not_enough_exp") {
-        text = "经验不足"
+        text = t("desk.cards.errNoExp")
       } else if (code === "not_enough_items") {
-        text = "材料不足"
+        text = t("desk.cards.errNoMaterials")
       } else if (code === "already_foil") {
-        text = "这张卡已经是闪卡了"
+        text = t("desk.cards.errAlreadyFoil")
       } else if (code === "feature_locked") {
-        text = error instanceof ApiError ? error.message : "功能暂未解锁"
+        text = error instanceof ApiError ? error.message : t("desk.cards.errLocked")
       } else {
-        text = error instanceof Error ? error.message : "操作失败"
+        text = error instanceof Error ? error.message : t("desk.cards.errActionFailed")
       }
       setMessage({ text, error: true })
     } finally {
@@ -326,7 +327,7 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
     return run(
       "level",
       () => levelUpCard(userId, current.userCardId),
-      (result) => `升级成功，消耗 ${result.spent} EXP`,
+      (result) => t("desk.cards.levelUpDone", { spent: result.spent }),
       () => {
         playSfx("levelup")
         emitTutorialEvent("card-upgraded")
@@ -337,7 +338,7 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
   const allocateExp = async (amount: number) => {
     if (!userId || readOnly || running.current || listed) return
     if (!Number.isInteger(amount) || amount <= 0) {
-      setMessage({ text: "请输入大于 0 的整数经验值", error: true })
+      setMessage({ text: t("desk.cards.expInvalid"), error: true })
       return
     }
     setBusy("exp-pool")
@@ -348,7 +349,7 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
       setCurrent(result.card)
       setExpPool(result.expPool)
       setExpAllocInput("")
-      setMessage({ text: `已从经验池分配 +${result.spent.toLocaleString("en-US")} EXP` })
+      setMessage({ text: t("desk.cards.expAllocated", { toLocaleString: result.spent.toLocaleString("en-US") }) })
       onChanged?.()
       emitDeskData("user")
     } catch (error) {
@@ -362,13 +363,13 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
       let text: string
       if (code === "card_listed") {
         setListed(true)
-        text = "挂在市场上的卡不能分配经验，请先下架"
+        text = t("desk.cards.expListedBlock")
       } else if (code === "max_level") {
-        text = "已经满级，不需要经验了"
+        text = t("desk.cards.expMaxLevel")
       } else if (code === "exp_over_cap" || code === "not_enough_exp_pool") {
-        text = error instanceof ApiError ? error.message : "经验分配失败"
+        text = error instanceof ApiError ? error.message : t("desk.cards.expAllocFailed")
       } else {
-        text = error instanceof Error ? error.message : "经验分配失败"
+        text = error instanceof Error ? error.message : t("desk.cards.expAllocFailed")
       }
       setMessage({ text, error: true })
     } finally {
@@ -392,10 +393,10 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
         setMirrorPickerOpen(false)
       }
       const resMsg = result.addedResonance
-        ? `命座 +1 · 共鸣 +${(result.addedResonance.valueBp / 100).toFixed(1)}% ${result.addedResonance.attribute}`
+        ? t("desk.cards.constellationResonance", { toFixed: (result.addedResonance.valueBp / 100).toFixed(1), attribute: result.addedResonance.attribute })
         : result.capped
-          ? "命座 +1（共鸣槽位已满）"
-          : "命座 +1"
+          ? t("desk.cards.constellationSlotsFull")
+          : t("desk.cards.constellationUp")
       setMessage({ text: resMsg })
       onChanged?.()
       reloadFuel()
@@ -403,12 +404,12 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
       playSfx("error")
       const code = error instanceof ApiError ? error.code : undefined
       let text: string
-      if (code === "duplicate_source") text = "该镜像卡已提供过共鸣，请换一张不同的镜像卡"
-      else if (code === "invalid_material") text = "只能消耗镜像卡为本体卡升命座"
-      else if (code === "in_expedition") text = "选中的镜像卡正在远征出征中，暂不能消耗"
-      else if (code === "max_constellation") text = "命座已达上限"
-      else if (code === "missing_material") text = "请先选择一张镜像卡"
-      else text = error instanceof Error ? error.message : "升命座失败"
+      if (code === "duplicate_source") text = t("desk.cards.errDuplicateSource")
+      else if (code === "invalid_material") text = t("desk.cards.errInvalidMaterial")
+      else if (code === "in_expedition") text = t("desk.cards.errMirrorInExpedition")
+      else if (code === "max_constellation") text = t("desk.cards.errMaxConstellation")
+      else if (code === "missing_material") text = t("desk.cards.errMissingMaterial")
+      else text = error instanceof Error ? error.message : t("desk.cards.constellationFailed")
       setMessage({ text, error: true })
     } finally {
       setBusy(null)
@@ -440,7 +441,7 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
       const prevName = skillById(result.previousSkillId)?.name ?? result.previousSkillId
       const nextName = skillById(result.newSkillId)?.name ?? result.newSkillId
       setMessage({
-        text: `${result.mode === "select" ? "自选洗技能" : "随机洗技能"}：${prevName} → ${nextName}`,
+        text: `${result.mode === "select" ? t("desk.cards.rerollSelect") : t("desk.cards.rerollRandom")}：${prevName} → ${nextName}`,
       })
       onChanged?.()
       reloadSkill()
@@ -450,19 +451,19 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
       if (code === "card_listed") {
         setListed(true)
         setSelectingSlot(null)
-        setMessage({ text: "这张卡正在市场上架，请先下架后再洗技能", error: true })
+        setMessage({ text: t("desk.cards.rerollListed"), error: true })
       } else if (code === "in_expedition") {
         setSelectingSlot(null)
-        setMessage({ text: "这张卡正在远征出征中，暂不能洗技能", error: true })
+        setMessage({ text: t("desk.cards.rerollInExpedition"), error: true })
       } else if (code === "select_not_ready" || code === "skill_id_required") {
         reloadSkill()
-        setMessage({ text: error instanceof Error ? error.message : "洗技能状态已变化，已刷新", error: true })
+        setMessage({ text: error instanceof Error ? error.message : t("desk.cards.rerollStateChanged"), error: true })
       } else if (code === "not_enough_coins") {
-        setMessage({ text: error instanceof Error ? error.message : "金币不足，无法洗技能", error: true })
+        setMessage({ text: error instanceof Error ? error.message : t("desk.cards.rerollNoCoins"), error: true })
       } else if (code === "not_enough_items") {
-        setMessage({ text: error instanceof Error ? error.message : "同品质碎片不足，无法洗技能", error: true })
+        setMessage({ text: error instanceof Error ? error.message : t("desk.cards.rerollNoShards"), error: true })
       } else {
-        setMessage({ text: error instanceof Error ? error.message : "洗技能失败", error: true })
+        setMessage({ text: error instanceof Error ? error.message : t("desk.cards.rerollFailed"), error: true })
       }
     } finally {
       setBusy(null)
@@ -474,7 +475,7 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
     return run(
       "foil",
       () => enhanceCard(userId, current.userCardId, "foil"),
-      () => "已镀闪，卡面获得闪卡外观",
+      () => t("desk.cards.foilDone"),
       () => playSfx("shine"),
     )
   }
@@ -484,7 +485,7 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
     return run(
       "foil-reroll",
       () => enhanceCard(userId, current.userCardId, "reroll"),
-      () => "已重抽，换了一种全息特效",
+      () => t("desk.cards.foilRerolled"),
       () => playSfx("shine"),
     )
   }
@@ -503,7 +504,7 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
       setExpPool(result.expPool)
       setItems(result.items)
       setMessage({
-        text: `已分解 · ${describeStacks(result.itemsGained)}${result.expGained > 0 ? ` · +${result.expGained.toLocaleString("en-US")} 经验池` : ""}${result.essenceGained > 0 ? ` · +${result.essenceGained} 精华` : ""}`,
+        text: t("desk.cards.dismantleDone", { itemsGained: describeStacks(result.itemsGained), expGained: result.expGained > 0 ? t("desk.cards.dismantleDoneExp", { toLocaleString: result.expGained.toLocaleString("en-US") }) : "", essenceGained: result.essenceGained > 0 ? t("desk.cards.dismantleDoneEssence", { essenceGained: result.essenceGained }) : "" }),
       })
       onDismantled?.(result.removedUserCardId)
       onChanged?.()
@@ -511,7 +512,7 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
       closeTimer.current = window.setTimeout(onClose, DISMANTLE_CLOSE_MS)
     } catch (error) {
       playSfx("error")
-      setMessage({ text: error instanceof Error ? error.message : "分解失败", error: true })
+      setMessage({ text: error instanceof Error ? error.message : t("desk.cards.dismantleFailed"), error: true })
     } finally {
       if (!ok) setBusy(null)
     }
@@ -520,13 +521,13 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
   const askList = () => {
     if (!userId || readOnly || running.current) return
     if (!marketUnlocked) {
-      setMessage({ text: `${lockHintOf("market", progress)}，现在不能上架`, error: true })
+      setMessage({ text: t("desk.cards.listLocked2", { progress: lockHintOf("market", progress) }), error: true })
       return
     }
     const value = Number(price)
     if (!Number.isInteger(value) || value <= 0 || value > MARKET_MAX_PRICE) {
       setMessage({
-        text: `价格必须是 1 – ${MARKET_MAX_PRICE.toLocaleString("en-US")} 的整数`,
+        text: t("desk.cards.listPriceInvalid", { toLocaleString: MARKET_MAX_PRICE.toLocaleString("en-US") }),
         error: true,
       })
       return
@@ -543,7 +544,7 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
       await listMarketCard(userId, current.userCardId, value)
       playSfx("coin")
       setListed(true)
-      setMessage({ text: `已上架市场 · ${value.toLocaleString("en-US")} 金币` })
+      setMessage({ text: t("desk.cards.listDone", { toLocaleString: value.toLocaleString("en-US") }) })
       onChanged?.()
       emitDeskData("packs")
     } catch (error) {
@@ -552,17 +553,17 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
       let text: string
       if (code === "already_listed") {
         setListed(true)
-        text = "这张卡已经在市场上架了"
+        text = t("desk.cards.listAlready")
       } else if (code === "in_deck") {
-        text = "这张卡正在卡组中，请先从卡组移出后再上架"
+        text = t("desk.cards.listInDeck")
       } else if (code === "in_expedition") {
-        text = "这张卡正在远征出征中，暂不能上架"
+        text = t("desk.cards.listInExpedition")
       } else if (code === "not_enough_coins") {
-        text = "金币不足以支付上架押金"
+        text = t("desk.cards.listNoDeposit")
       } else if (code === "price_out_of_band" || code === "feature_locked") {
-        text = error instanceof ApiError ? error.message : "无法上架"
+        text = error instanceof ApiError ? error.message : t("desk.cards.listCant")
       } else {
-        text = error instanceof Error ? error.message : "上架失败"
+        text = error instanceof Error ? error.message : t("desk.cards.listFailed")
       }
       setMessage({ text, error: true })
     } finally {
@@ -583,7 +584,7 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
   }
 
   return {
-    listingNote: MOD_SYSTEM_ENABLED && current.chips?.length ? t("market.chipsStay") : "上架后其他玩家可以购买；下架后继续留在卡册。",
+    listingNote: MOD_SYSTEM_ENABLED && current.chips?.length ? t("market.chipsStay") : t("desk.cards.listingNote"),
     progress, marketUnlocked, dialogRef, face, loadFailures, close, hero, cap, conCap,
     need, maxed, canLevel, btCoins, ownShardCount, sameCardFuel, resonatedSources,
     availableMirrors, canAscend, expPct, expRoom, dismantleEssence, dismantleExp, reroll, bp, levelUp, allocateExp,

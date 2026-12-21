@@ -15,19 +15,26 @@ import {
 import { ConfirmBar } from "@/desk/shell/ConfirmBar"
 import { HudIcon } from "@/desk/hud/HudIcon"
 import "@/desk/panels/player/account-panel.css"
+import { useT, translate } from "@/i18n/messages"
 
 type Choice = "keep-current" | "keep-osu"
 
 /** 这页看的那次授权已经被别的标签页顶掉：不做任何操作，提示后让上层重新拉对比 */
-const STALE_TEXT = "这次绑定已失效，请重新查看"
+const staleText = () => translate(getLocale(), "desk.player.bindStale")
 
 const isStale = (reason: unknown) =>
   reason instanceof ApiError && reason.code === "bind_attempt_stale"
 
 const KIND_LABEL: Record<AccountKind, string> = {
-  guest: "游客账号",
-  email: "邮箱账号",
-  osu: "osu! 账号",
+  get guest() {
+    return translate(getLocale(), "desk.player.kindGuest2")
+  },
+  get email() {
+    return translate(getLocale(), "desk.player.kindEmail2")
+  },
+  get osu() {
+    return translate(getLocale(), "desk.player.osuAccount")
+  },
 }
 
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString("zh-CN")
@@ -39,9 +46,10 @@ function SummaryBox({
   tag: string
   account: BindAccountSummary
 }) {
+  const t = useT()
   const rarity = account.bestRarity
     ? rarityName(account.bestRarity as Rarity, getLocale())
-    : "无"
+    : t("desk.player.none")
   return (
     <>
       <span className="hud-chip">{tag}</span>
@@ -49,30 +57,30 @@ function SummaryBox({
       <span className="bind-side__kind">{KIND_LABEL[account.kind]}</span>
       <dl className="hud-facts">
         <div>
-          <dt>玩家等级</dt>
+          <dt>{t("desk.player.playerLevel")}</dt>
           <dd>
             Lv.{account.level}
-            {account.tutorialDone ? "" : "（引导未完成）"}
+            {account.tutorialDone ? "" : t("desk.player.tutorialUnfinished")}
           </dd>
         </div>
         <div>
-          <dt>卡牌数量</dt>
-          <dd>{account.cardCount.toLocaleString("en-US")} 张</dd>
+          <dt>{t("desk.player.cardCount")}</dt>
+          <dd>{t("desk.player.cardCountValue", { toLocaleString: account.cardCount.toLocaleString("en-US") })}</dd>
         </div>
         <div>
-          <dt>最高品质</dt>
+          <dt>{t("desk.player.topRarity")}</dt>
           <dd>{rarity}</dd>
         </div>
         <div>
-          <dt>金币</dt>
+          <dt>{t("desk.player.coins")}</dt>
           <dd>{account.coins.toLocaleString("en-US")}</dd>
         </div>
         <div>
-          <dt>最后登录</dt>
+          <dt>{t("desk.player.lastLogin")}</dt>
           <dd>{formatDate(account.lastSeenAt)}</dd>
         </div>
         <div>
-          <dt>创建时间</dt>
+          <dt>{t("desk.player.createdAt")}</dt>
           <dd>{formatDate(account.createdAt)}</dd>
         </div>
       </dl>
@@ -98,6 +106,7 @@ export function BindChoice({
   /** 页面上这次授权已被新的授权覆盖：上层重新拉待确认，换成当前真实的对比 */
   onStale: (message: string) => void
 }) {
+  const t = useT()
   const [confirming, setConfirming] = useState<Choice | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -106,8 +115,8 @@ export function BindChoice({
   const stale = () => {
     playSfx("error")
     setConfirming(null)
-    setError(STALE_TEXT)
-    onStale(STALE_TEXT)
+    setError(staleText())
+    onStale(staleText())
   }
 
   const run = async (choice: Choice) => {
@@ -124,7 +133,7 @@ export function BindChoice({
         return
       }
       playSfx("error")
-      const message = reason instanceof Error ? reason.message : "操作失败"
+      const message = reason instanceof Error ? reason.message : t("desk.player.actionFailed")
       if (
         reason instanceof ApiError &&
         (reason.code === "no_pending_bind" || reason.code === "bind_stale")
@@ -164,13 +173,13 @@ export function BindChoice({
   ) => {
     const dropText =
       choice === "keep-current"
-        ? `保留当前账号「${keep.username}」，并把 osu! 账号「${pending.osuUsername}」挂过来。原来的 osu! 账号「${drop.username}」（Lv.${drop.level}，${drop.cardCount} 张卡）会被封存，之后无法找回，进度不会合并。`
-        : `保留 osu! 账号「${keep.username}」。当前账号「${drop.username}」（Lv.${drop.level}，${drop.cardCount} 张卡）会被封存，之后无法找回，进度不会合并。`
+        ? t("desk.player.keepCurrentWarn", { username: keep.username, osuUsername: pending.osuUsername, username2: drop.username, level: drop.level, cardCount: drop.cardCount })
+        : t("desk.player.keepOsuWarn", { username: keep.username, username2: drop.username, level: drop.level, cardCount: drop.cardCount })
     return confirming === choice ? (
       <ConfirmBar
         danger
         busy={busy}
-        confirmLabel="确认，另一边不要了"
+        confirmLabel={t("desk.player.confirmDiscardOther")}
         message={dropText}
         onCancel={() => setConfirming(null)}
         onConfirm={() => void run(choice)}
@@ -185,7 +194,7 @@ export function BindChoice({
           setConfirming(choice)
         }}
       >
-        保留这个账号
+        {t("desk.player.keepThisAccount")}
       </button>
     )
   }
@@ -195,20 +204,20 @@ export function BindChoice({
       <div className="bind-intro hud-plate">
         <HudIcon name="link" />
         <p>
-          osu! 账号「{pending.osuUsername}」已经有进度了。两个账号
-          <b>不能合并</b>，只能留一个，另一个会被封存。
+          {t("desk.player.bothHaveProgressA", { osuUsername: pending.osuUsername })}
+          <b>{t("desk.player.cantMerge")}</b>{t("desk.player.bothHaveProgressB")}
         </p>
       </div>
       <div className="bind-sides">
         <div className="bind-side hud-plate">
-          <SummaryBox tag="现在登录的账号" account={current} />
+          <SummaryBox tag={t("desk.player.currentAccountTag")} account={current} />
           {side("keep-current", current, osu)}
         </div>
         <span className="bind-sides__or" aria-hidden>
-          二选一
+          {t("desk.player.pickOne")}
         </span>
         <div className="bind-side hud-plate">
-          <SummaryBox tag="已有的 osu! 账号" account={osu} />
+          <SummaryBox tag={t("desk.player.existingOsuTag")} account={osu} />
           {side("keep-osu", osu, current)}
         </div>
       </div>
@@ -220,14 +229,10 @@ export function BindChoice({
           </p>
         )}
         <p>
-          封存：不会删除，只是登不上。邮箱和 osu!
-          号会释放出来，在售的挂单自动下架并退押金，进行中的出征会放弃。这次确认
-          10 分钟内有效（到{" "}
-          {new Date(pending.expiresAt).toLocaleTimeString("zh-CN", {
+          {t("desk.player.archiveNote", { toLocaleTimeString: new Date(pending.expiresAt).toLocaleTimeString("zh-CN", {
             hour: "2-digit",
             minute: "2-digit",
-          })}
-          ）。
+          }) })}
         </p>
         <button
           type="button"
@@ -235,7 +240,7 @@ export function BindChoice({
           disabled={busy}
           onClick={() => void cancel()}
         >
-          先不绑定了
+          {t("desk.player.skipLink")}
         </button>
       </footer>
     </section>

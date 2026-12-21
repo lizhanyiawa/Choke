@@ -29,6 +29,7 @@ import {
 } from "@/desk/session/api"
 import { useLocale } from "@/i18n/locale"
 import { useT, type MessageKey } from "@/i18n/messages"
+import { formatPublicId } from "@/lib/publicId"
 import { rarityName } from "@/i18n/rarity"
 import {
   MARKET_MAX_PRICE,
@@ -280,7 +281,7 @@ function PlayerTag({ name, publicId }: { name: string; publicId: number }) {
   return (
     <span className="trade-who">
       <b>{name}</b>
-      <small>#{publicId}</small>
+      <small>#{formatPublicId(publicId)}</small>
     </span>
   )
 }

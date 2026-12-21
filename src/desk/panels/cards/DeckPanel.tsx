@@ -60,6 +60,8 @@ import { DECK_SIZE } from "@choke/shared/config"
 import { deckSaves, readDeck } from "./deckSession"
 
 import "./deck-panel.css"
+import { useT, translate } from "@/i18n/messages"
+import { getLocale } from "@/i18n/locale"
 
 type Notify = (text: string, kind?: "info" | "success" | "error") => void
 
@@ -68,8 +70,8 @@ const PAGE = 24
 
 /** 这张卡为什么放不进卡组：在售 / 出征中（服务端存卡组时也查这两样）；能放返回 undefined */
 function blockOf(r: PoolRow): string | undefined {
-  if (r.row.listed) return "在售"
-  if (r.row.locked) return "出征中"
+  if (r.row.listed) return translate(getLocale(), "desk.cards.onSale")
+  if (r.row.locked) return translate(getLocale(), "desk.cards.onExpedition")
   return undefined
 }
 
@@ -97,14 +99,15 @@ export function DeckPanel({
   userId: string | null
   notify: Notify
 }) {
+  const t = useT()
   if (!userId) {
     return (
-      <DeskStage tag="配队" en="DECK" subtitle={`从卡册里挑选最多 ${DECK_SIZE} 张卡`}>
+      <DeskStage tag={t("desk.cards.deckTag")} en="DECK" subtitle={t("desk.cards.deckSubtitle", { DECK_SIZE })}>
         <div className="ds-card">
           <HudLogin
             icon="deck"
-            title="登录后配队"
-            text="登录后可以保存主卡组。出征时也能直接从卡册选人。"
+            title={t("desk.cards.loginToDeck")}
+            text={t("desk.cards.loginToDeckText")}
           />
         </div>
       </DeskStage>
@@ -114,6 +117,7 @@ export function DeckPanel({
 }
 
 function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
+  const t = useT()
   const panel = usePanel()
   const rootRef = useRef<HTMLDivElement>(null)
   const [rows, setRows] = useState<ReturnType<typeof toPoolRow>[] | null>(null)
@@ -122,7 +126,7 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
   const subscribe = useCallback(
     (listener: () => void) =>
       deckSaves.watch(userId, listener, (reason) =>
-        notify(`卡组没存上：${errorText(reason)}。重开配队可重试。`, "error")
+        notify(translate(getLocale(), "desk.cards.deckSaveFail", { reason: errorText(reason) }), "error")
       ),
     [userId, notify]
   )
@@ -196,7 +200,7 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
   const edit = (next: CardSlots | ((current: CardSlots) => CardSlots)) => {
     if (!rows) return false
     if (frozen) {
-      notify("卡组里有卡正在出征，远征结束后再改", "info")
+      notify(t("desk.cards.deckOnExpedition"), "info")
       return false
     }
     return deckSaves.forUser(userId)?.edit(next) ?? false
@@ -245,8 +249,8 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
   const explainBlocked = (r: PoolRow) =>
     notify(
       r.row.listed
-        ? "这张卡正在市场挂单，先下架再放进卡组"
-        : "这张卡正在出征中，远征结束后才能放进卡组",
+        ? t("desk.cards.blockListed")
+        : t("desk.cards.blockLocked"),
       "info"
     )
 
@@ -260,7 +264,7 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
     }
     if (blockOf(r)) return explainBlocked(r)
     if (full) {
-      notify(`卡组最多 ${DECK_SIZE} 张：先拿下一张，或拖到格子上换下来`, "info")
+      notify(t("desk.cards.deckFullTake", { DECK_SIZE }), "info")
       return
     }
     if (edit((current) => placeCard(current, id, current.indexOf(null))))
@@ -274,7 +278,7 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
   const offerFromDesk = (offer: ExpeditionOfferDetail) => {
     const r = byId.get(offer.userCardId)
     if (!r) {
-      notify("这张卡不在卡册里了", "info")
+      notify(t("desk.cards.cardGone"), "info")
       return false
     }
     if (blockOf(r)) {
@@ -284,7 +288,7 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
     if (offer.slot === -1 && picked.includes(offer.userCardId)) return false
     const to = offer.slot === -1 ? picked.indexOf(null) : offer.slot
     if (to < 0) {
-      notify(`卡组最多 ${DECK_SIZE} 张：拖到有卡的格子上换下来`, "info")
+      notify(t("desk.cards.deckFullSwap", { DECK_SIZE }), "info")
       return false
     }
     if (picked[to] === offer.userCardId) return false
@@ -324,15 +328,15 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
       }))
     const chosen = autoLineup(pool, DECK_SIZE).map((pick) => pick.key)
     if (chosen.length === 0) {
-      notify("当前筛选下没有能放进卡组的卡", "info")
+      notify(t("desk.cards.noEligible"), "info")
       return
     }
     if (!edit(makeCardSlots(DECK_SIZE, chosen))) return
     playSfx("deal")
     notify(
       chosen.length < DECK_SIZE
-        ? `只找到 ${chosen.length} 张能放的卡，先配上这些`
-        : "已按当前筛选一键配队",
+        ? t("desk.cards.onlyFound", { length: chosen.length })
+        : t("desk.cards.autoApplied"),
       chosen.length < DECK_SIZE ? "info" : "success"
     )
   }
@@ -386,14 +390,14 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
 
   return (
     <DeskStage
-      tag="配队"
+      tag={t("desk.cards.deckTag")}
       en="DECK"
-      subtitle={`主卡组 ${pickedIds.length} / ${DECK_SIZE}`}
+      subtitle={t("desk.cards.mainDeckCount", { length: pickedIds.length, DECK_SIZE })}
       extra={
         frozen ? (
           <span className="dk-badge-lock">
             <HudIcon name="lock" />
-            出征中 · 锁定
+            {t("desk.cards.lockedOnExpedition")}
           </span>
         ) : undefined
       }
@@ -416,7 +420,7 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
         data-window-grip
         onContextMenu={onContextMenu}
       >
-        <section className="dk-pool" aria-label="卡池">
+        <section className="dk-pool" aria-label={t("desk.cards.cardPool")}>
           <div className="dk-pool__head">
             <label className="hud-search dk-pool__search">
               <HudIcon name="search" />
@@ -427,12 +431,12 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
                 onChange={(event) =>
                   filterBy(() => setQuery(event.target.value))
                 }
-                placeholder="搜索玩家名"
-                aria-label="搜索玩家名"
+                placeholder={t("desk.cards.searchPlayer")}
+                aria-label={t("desk.cards.searchPlayer")}
               />
             </label>
             <HudSelect
-              label="排序方式"
+              label={t("desk.cards.sortMethod")}
               minWidth={140}
               value={sortKey}
               options={POOL_SORT_OPTIONS}
@@ -443,10 +447,10 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
               className="hud-icon-btn hud-icon-btn--sm dk-pool__dir"
               aria-label={
                 sortDesc
-                  ? "当前从高到低，切换为从低到高"
-                  : "当前从低到高，切换为从高到低"
+                  ? t("desk.cards.sortDescToAsc")
+                  : t("desk.cards.sortAscToDesc")
               }
-              title={sortDesc ? "从高到低" : "从低到高"}
+              title={sortDesc ? t("desk.cards.highToLow") : t("desk.cards.lowToHigh")}
               data-desc={sortDesc || undefined}
               onClick={() => filterBy(() => setSortDesc((value) => !value))}
             >
@@ -459,8 +463,8 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
             rarities={rarities}
             countries={countries}
             onlyUsable={onlyUsable}
-            usableLabel="只看能放的"
-            usableTitle="藏起在售、出征中的卡"
+            usableLabel={t("desk.cards.eligibleOnly")}
+            usableTitle={t("desk.cards.eligibleOnlyTitle")}
             onChange={(patch) =>
               filterBy(() => setFilter((prev) => ({ ...prev, ...patch })))
             }
@@ -476,23 +480,23 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
                 className="hud-btn hud-btn--sm"
                 onClick={() => setReloadKey((key) => key + 1)}
               >
-                再取一次
+                {t("desk.cards.tryAgain")}
               </button>
             </div>
           ) : rows === null ? (
             <div className="hud-empty dk-pool__empty" role="status">
-              <span>正在翻卡册……</span>
+              <span>{t("desk.cards.flippingAlbum")}</span>
             </div>
           ) : rows.length === 0 ? (
             <div className="hud-empty dk-pool__empty" role="status">
               <HudIcon name="album" />
-              <span>卡册里还没有卡，先去抽卡开一包吧。</span>
+              <span>{t("desk.cards.albumEmpty")}</span>
               <button
                 type="button"
                 className="hud-btn hud-btn--primary hud-btn--sm"
                 onClick={() => panel.open("packs")}
               >
-                去抽卡
+                {t("desk.cards.goOpen")}
                 <HudIcon name="arrow-right" />
               </button>
             </div>
@@ -504,7 +508,7 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
               data-pick-slot={-1}
             >
               {page.length === 0 && (
-                <p className="dk-pool__more hud-muted">没有符合条件的卡。</p>
+                <p className="dk-pool__more hud-muted">{t("desk.cards.noCardsMatch")}</p>
               )}
               {page.map((r) => {
                 const id = r.row.userCardId
@@ -517,7 +521,7 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
                     from={-1}
                     order={order}
                     dim={full}
-                    label={`${r.row.name}，战力 ${r.power}${order ? `，在卡组第 ${order} 格` : ""}`}
+                    label={t("desk.cards.cardAria", { name: r.row.name, power: r.power, order: order ? t("desk.cards.deckSlot", { order }) : "" })}
                     onClick={() => toggle(id)}
                   />
                 )
@@ -528,22 +532,22 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
                   className="hud-btn hud-btn--ghost dk-pool__more"
                   onClick={() => setLimit((value) => value + PAGE)}
                 >
-                  显示更多（{page.length} / {shown.length}）
+                  {t("desk.cards.showMore", { length: page.length, length2: shown.length })}
                 </button>
               )}
             </div>
           )}
         </section>
 
-        <aside className="dk-mat" aria-label="主卡组">
+        <aside className="dk-mat" aria-label={t("desk.cards.mainDeck")}>
           <div className="dk-mat__body">
             <header className="dk-mat__head">
               <span className="dk-mat__icon" aria-hidden>
                 <HudIcon name="deck" />
               </span>
-              <h3>主卡组</h3>
+              <h3>{t("desk.cards.mainDeck")}</h3>
               <span className="dk-mat__sub">
-                出征只能从这 {DECK_SIZE} 张里带
+                {t("desk.cards.deckBringNote", { DECK_SIZE })}
               </span>
               <b className="hud-num dk-mat__count" aria-live="polite">
                 {pickedIds.length} / {DECK_SIZE}
@@ -562,23 +566,23 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
             </div>
             <p className="dk-tip">
               <HudIcon name="arrow-left" />
-              从左边卡池或桌上拖卡进格子，拖到别的格子换位置；右键卡看详情
+              {t("desk.cards.dragHint2")}
             </p>
 
             <div className="dk-stats">
               <p className="dk-power">
-                <span>总战力</span>
+                <span>{t("desk.cards.totalPower")}</span>
                 <b className="hud-num">{totalPower.toLocaleString("en-US")}</b>
                 <small>BP</small>
               </p>
-              <ul className="dk-jobs" aria-label="职业分布">
+              <ul className="dk-jobs" aria-label={t("desk.cards.jobMixAria")}>
                 {JOB_ORDER.map((job) => {
                   const count = jobCount.get(job) ?? 0
                   return (
                     <li
                       key={job}
                       data-empty={count === 0 || undefined}
-                      title={`${JOB_LABEL[job]} ${count} 张`}
+                      title={t("desk.cards.jobCount", { v: JOB_LABEL[job], count })}
                     >
                       <JobGlyph job={job} />
                       <span>{JOB_LABEL[job]}</span>
@@ -593,8 +597,7 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
               <p className="dk-lock" role="note">
                 <HudIcon name="lock" />
                 <span>
-                  卡组里有 <b>{marching}</b>{" "}
-                  张卡正在出征，远征结算后才能改卡组。现在只能看、能带这队继续远征。
+                  {t("desk.cards.marchingLead")} <b>{marching}</b>{t("desk.cards.marchingTail")}
                 </span>
               </p>
             ) : (
@@ -605,10 +608,10 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
                     className="hud-btn hud-btn--sm"
                     disabled={!rows || supplementing}
                     onClick={oneClick}
-                    title="按左边当前的筛选挑一队"
+                    title={t("desk.cards.autoLineupTitle")}
                   >
                     <HudIcon name="sparkle" />
-                    一键配队
+                    {t("desk.cards.autoLineup")}
                   </button>
                   <button
                     type="button"
@@ -616,13 +619,13 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
                     disabled={pickedIds.length === 0 || supplementing}
                     onClick={() => setConfirmClear(true)}
                   >
-                    清空
+                    {t("desk.cards.clearSelection")}
                   </button>
                 </div>
                 {confirmClear && (
                   <ConfirmBar
-                    message={`把 ${pickedIds.length} 张卡都拿出卡组？卡还在卡册里。`}
-                    confirmLabel="清空"
+                    message={t("desk.cards.clearConfirmMsg", { length: pickedIds.length })}
+                    confirmLabel={t("desk.cards.clearSelection")}
                     danger
                     onCancel={() => setConfirmClear(false)}
                     onConfirm={() => {
@@ -634,7 +637,7 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
                 <p className="dk-note">
                   <HudIcon name="info" />
                   <span>
-                    一键配队会按左侧筛选条件挑选卡牌。远征准备时可以重新选人。
+                    {t("desk.cards.autoLineupNote")}
                   </span>
                 </p>
               </>
@@ -654,7 +657,7 @@ function DeckBuilder({ userId, notify }: { userId: string; notify: Notify }) {
               }
               onClick={() => void goExpedition()}
             >
-              带这队去远征
+              {t("desk.cards.setOutWithTeam")}
               <HudIcon name="arrow-right" />
             </button>
           </div>
@@ -705,12 +708,13 @@ function SaveChip({
   onRetry: () => void
   onDiscard: () => void
 }) {
+  const t = useT()
   if (failure) {
     return (
       <div className="dk-chip" data-tone="bad" role="alert">
         <HudIcon name="warn" />
         <span className="dk-chip__text" title={failure}>
-          保存失败：{failure}
+          {t("desk.cards.saveFailed", { failure })}
         </span>
         {!conflicted && (
           <button
@@ -719,7 +723,7 @@ function SaveChip({
             disabled={frozen}
             onClick={onRetry}
           >
-            重试
+            {t("desk.cards.retry")}
           </button>
         )}
         <button
@@ -727,22 +731,22 @@ function SaveChip({
           className="dk-chip__btn"
           data-ghost
           title={
-            conflicted ? "放弃草稿，按服务端的卡组重新摆" : "放弃没存上的改动"
+            conflicted ? t("desk.cards.discardDraftConflict") : t("desk.cards.discardUnsaved")
           }
           onClick={onDiscard}
         >
-          {conflicted ? "放弃并刷新" : "放弃"}
+          {conflicted ? t("desk.cards.discardRefresh") : t("desk.cards.discard")}
         </button>
       </div>
     )
   }
   const [tone, icon, text] = frozen
-    ? (["lock", "lock", "出征中 · 暂不保存"] as const)
+    ? (["lock", "lock", t("desk.cards.statusLocked")] as const)
     : busy
-      ? (["busy", "refresh", "自动保存中…"] as const)
+      ? (["busy", "refresh", t("desk.cards.statusSaving")] as const)
       : savedTime
-        ? (["good", "check", `已自动保存 · ${savedTime}`] as const)
-        : (["idle", "check", "尚未保存"] as const)
+        ? (["good", "check", t("desk.cards.statusSaved", { savedTime })] as const)
+        : (["idle", "check", t("desk.cards.statusUnsaved")] as const)
   return (
     <p className="dk-chip" data-tone={tone} role="status">
       <HudIcon name={icon} />

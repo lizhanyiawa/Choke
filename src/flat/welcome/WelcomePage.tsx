@@ -4,7 +4,6 @@ import { GiArrowScope, GiCardPickup, GiTrophyCup } from "react-icons/gi"
 import { GameCardFace } from "@/card/GameCardFace"
 import { DEMO_CARDS } from "@/card/data"
 import { RARITY_COLOR } from "@/desk/lib/rarity"
-import { GuestLoginButton } from "@/desk/login/GuestLoginButton"
 import { useLocale, type Locale } from "@/i18n/locale"
 import { useT } from "@/i18n/messages"
 import { rarityName } from "@/i18n/rarity"
@@ -166,7 +165,7 @@ export function WelcomePage() {
               )}
               <div className="wl-actions">
                 <a className="bk-btn bk-btn--main wl-big" href="/auth/osu" data-sfx="send">{t("welcome.loginOsu")}</a>
-                <GuestLoginButton className="bk-btn bk-btn--ghost wl-big" label={t("welcome.guest")} />
+                <a className="bk-btn bk-btn--ghost wl-big" href="/login">{t("welcome.guest")}</a>
                 <a className="bk-btn bk-btn--ghost wl-big" href="/login">{t("welcome.loginEmail")}</a>
               </div>
               <p className="wl-hint">
@@ -266,7 +265,7 @@ export function WelcomePage() {
               </div>
               <div className="wl-actions">
                 <a className="bk-btn bk-btn--main wl-big" href="/auth/osu" data-sfx="send">{t("welcome.loginOsu")}</a>
-                <GuestLoginButton className="bk-btn bk-btn--ghost wl-big" label={t("welcome.guest")} />
+                <a className="bk-btn bk-btn--ghost wl-big" href="/login">{t("welcome.guest")}</a>
               </div>
             </div>
 

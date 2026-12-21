@@ -1,0 +1,146 @@
+import type { SectionDict } from "./types"
+
+/**
+ * 【背包与补给箱】物品、碎片、经验池与离线补给。
+ *
+ * 目录：
+ *    1. backpack.*  背包
+ *    2. supply.*  补给箱
+ *
+ * 每条是 "key": { zh, en }，中英文紧挨着改；{name} 是插值占位符，两种语言必须写同样的占位符。
+ */
+export const inventory = {
+  // ───── 1. 背包（backpack.*）─────
+  "backpack.title": { zh: "背包", en: "Backpack" },
+  "backpack.stockTitle": { zh: "卡包库存", en: "Pack stock" },
+  "backpack.lock.onboard": { zh: "请先领取新手礼包", en: "Claim the starter gift first" },
+  "backpack.lock.prologue": { zh: "通关序章后开启", en: "Clear the prologue to open" },
+  "backpack.lock.link": { zh: "绑定 osu! 后开启本体卡", en: "Link your osu! account to open the signature card" },
+  "backpack.claimed": { zh: "已领取本体卡", en: "Signature card claimed" },
+  "backpack.stockNow": { zh: "当前库存", en: "Current stock" },
+  "backpack.packUnit": { zh: "包", en: "packs" },
+  "backpack.onlyHero": { zh: "只开出你的本体卡", en: "Only yields your signature card" },
+  "backpack.viewHero": { zh: "查看本体卡", en: "View signature card" },
+  "backpack.noMystery": { zh: "没有神秘卡包", en: "No mystery packs" },
+  "backpack.openMystery": { zh: "开启神秘卡包", en: "Open mystery pack" },
+  "backpack.goOpen": { zh: "去开{name}", en: "Open {name}" },
+  "backpack.hero": { zh: "本体卡", en: "Signature card" },
+  "backpack.shardsUnavailable": { zh: "碎片库存暂不可用", en: "Shard stock unavailable" },
+  "backpack.shards": { zh: "碎片", en: "Shards" },
+  "backpack.shardKinds": { zh: "{n} 种碎片", en: "{n} shard types" },
+  "backpack.shardName": { zh: "{rarity}碎片", en: "{rarity} Shard" },
+  "backpack.shardHeld": { zh: "当前持有", en: "On hand" },
+  "backpack.shardUnit": { zh: "个", en: "shards" },
+  "backpack.shardUse": {
+    zh: "合成命座、洗技能时消耗同品质碎片；分解卡牌可以获得。",
+    en: "Spent on constellations and skill rerolls of the same rarity. Dismantle cards to get more.",
+  },
+  "backpack.goAlbum": { zh: "去卡册挑卡", en: "Pick cards in the album" },
+  "backpack.goMarket": { zh: "去市场", en: "Visit the market" },
+  "backpack.goSupply": { zh: "去补给领取", en: "Claim supply" },
+  "backpack.goShop": { zh: "去商店看看", en: "Visit the shop" },
+  "backpack.emptyHint": {
+    zh: "这种卡包用完了，去补给或商店再拿几包吧",
+    en: "Out of this pack. Grab more from Supply or the Shop",
+  },
+  "backpack.currency": { zh: "货币与经验", en: "Currency & EXP" },
+  "backpack.currencyKinds": { zh: "{n} 种", en: "{n} kinds" },
+  "backpack.held": { zh: "当前持有", en: "On hand" },
+  "backpack.coins": { zh: "金币", en: "Coins" },
+  "backpack.essence": { zh: "闪卡精华", en: "Foil essence" },
+  "backpack.exp": { zh: "经验池", en: "EXP pool" },
+  "backpack.coinsNote": {
+    zh: "来自成就、补给箱、远征和在市场卖卡；用于洗技能、突破、在市场买卡和商店。",
+    en: "Earned from achievements, supply crates, expeditions and selling cards on the market. Spent on skill rerolls, breakthroughs, market purchases and the shop.",
+  },
+  "backpack.essenceNote": {
+    zh: "只来自分解闪卡；在卡牌详情里给卡镀闪。",
+    en: "Only comes from dismantling foil cards. Spend it to foil a card in its detail view.",
+  },
+  "backpack.expNote": {
+    zh: "补给箱、远征和战斗攒下的经验先放进这里，在卡册里分给想升级的卡；不能交易或转赠。",
+    en: "EXP from supply crates, expeditions and battles is stored here. Hand it to any card in the album to level it up. It can't be traded or gifted.",
+  },
+  "backpack.mod": { zh: "MOD", en: "MOD" },
+  "backpack.modKinds": { zh: "{n} 种", en: "{n} kinds" },
+  "backpack.chips": { zh: "MOD 芯片", en: "MOD chips" },
+  "backpack.chipUnit": { zh: "颗", en: "chips" },
+  "backpack.chipsNote": {
+    zh: "来自远征宝箱、精英和 Boss 掉落，也能在芯片市场里买。芯片装在卡上，每张卡最多 3 个；强化到 Lv1 就绑定，不能再交易。",
+    en: "Dropped by expedition chests, elites and bosses, or bought on the chip market. Chips are fitted onto cards, up to 3 each. Upgrading one to Lv1 binds it, and bound chips can't be traded.",
+  },
+  "backpack.chipsSplit": {
+    zh: "已装备 {equipped} · 挂售 {listed} · 空闲 {free}",
+    en: "Fitted {equipped} · Listed {listed} · Free {free}",
+  },
+  "backpack.chipStars": { zh: "{n}★", en: "{n}★" },
+  "backpack.chipsLoadFail": { zh: "芯片暂时读不出来", en: "Couldn't load chips right now" },
+  "backpack.material": { zh: "升级素材", en: "Upgrade material" },
+  "backpack.materialNote": {
+    zh: "分解不要的芯片得到；升级芯片要消耗它和金币。",
+    en: "Comes from dismantling chips you don't need. Upgrading a chip costs it plus coins.",
+  },
+  "backpack.goChips": { zh: "去卡册装配芯片", en: "Fit chips in the album" },
+
+  // ───── 2. 补给箱（supply.*）─────
+  "supply.title": { zh: "补给箱", en: "Supply crates" },
+  "supply.intro": {
+    zh: "离线按小时自动累计，切换倾向不影响已攒存货。",
+    en: "Accrues hourly, even offline. Changing focus keeps stored stock.",
+  },
+  "supply.loading": { zh: "正在读取补给箱…", en: "Loading supply crates…" },
+  "supply.focus.aria": { zh: "产出倾向", en: "Output focus" },
+  "supply.focus.title": { zh: "产出倾向", en: "Output focus" },
+  "supply.focus.switching": { zh: "正在切换…", en: "Switching…" },
+  "supply.focus.share": { zh: "各舱占比 {r}%", en: "{r}% per crate" },
+  "supply.focus.shareHint": {
+    zh: "选定后，该资源在产它的舱里占约 {r}% 价值，其余资源仍保底产出；切换即时生效，已攒存货不变。",
+    en: "In each crate that yields it, the selected resource takes about {r}% of value; the rest still yields a base output. Changes apply immediately; stored stock is unchanged.",
+  },
+  "supply.focus.bays": { zh: "· {n} 舱", en: "· {n}" },
+  "supply.focus.group": { zh: "选择产出倾向", en: "Choose output focus" },
+  "supply.focus.balanced": { zh: "均衡", en: "Balanced" },
+  "supply.empty": { zh: "还没有可用的补给箱", en: "No supply crates yet" },
+  "supply.emptyHint": {
+    zh: "完成新手引导后，补给箱会陆续开放，离线也会自动攒。",
+    en: "Supply crates open up after onboarding and keep accruing while you're offline.",
+  },
+  "supply.fetchFailHint": {
+    zh: "可能是网络不稳，点重试再读一次。",
+    en: "The connection may be unstable. Tap retry to load again.",
+  },
+  "supply.locked": { zh: "尚未解锁", en: "Locked" },
+  "supply.perDay": { zh: "约 {n}/天", en: "~{n}/day" },
+  "supply.full": { zh: "已满，再攒也不会多", en: "Full. Stock won't grow further" },
+  "supply.stored": { zh: "已攒 {h} / {cap} 小时", en: "{h} / {cap} hours stored" },
+  "supply.eta": { zh: "约 {h} 小时满仓", en: "Full in ~{h} h" },
+  "supply.etaSoon": { zh: "不到 1 小时满仓", en: "Full within the hour" },
+  "supply.cap": { zh: "满仓上限 {cap} 小时", en: "Holds up to {cap} h" },
+  "supply.chip.focus": { zh: "倾向 {label} {p}%", en: "{label} focus {p}%" },
+  "supply.chip.excluded": { zh: "均衡 · 不含倾向", en: "Balanced · no focus here" },
+  "supply.none": { zh: "未满 1 个", en: "Less than 1" },
+  "supply.perDayShare": { zh: "约 {n}/天 · 占比 {p}%", en: "~{n}/day · {p}% share" },
+  "supply.gains.title": { zh: "已领取补给", en: "Supply claimed" },
+  "supply.gains.ok": { zh: "知道了", en: "Got it" },
+  "supply.toast.claimed": { zh: "已领取：{summary}", en: "Claimed: {summary}" },
+  "supply.toast.nothing": { zh: "还没攒到东西，过一会儿再来", en: "Nothing stored yet. Come back later" },
+  "supply.toast.claimFail": { zh: "领取失败，请稍后再试", en: "Claim failed. Please try again later" },
+  "supply.toast.focus": { zh: "已将倾向调整为「{label}」", en: "Focus set to \"{label}\"" },
+  "supply.toast.balanced": { zh: "已取消倾向，按均衡产出", en: "Focus cleared. Output is balanced" },
+  "supply.toast.focusFail": { zh: "切换倾向失败，请稍后再试", en: "Failed to change focus. Please try again later" },
+  "supply.overview.title": { zh: "补给总览", en: "Overview" },
+  "supply.overview.aria": { zh: "补给总览与一键收取", en: "Supply overview and claim all" },
+  "supply.overview.running": { zh: "运转 {n}/{m} 舱", en: "{n}/{m} running" },
+  "supply.overview.charge": { zh: "平均蓄能", en: "Avg. charge" },
+  "supply.overview.nextFull": { zh: "最早满仓", en: "Next full" },
+  "supply.overview.nextFullIn": { zh: "约 {h} 小时后", en: "In about {h} h" },
+  "supply.overview.nextFullSoon": { zh: "不到 1 小时", en: "Within the hour" },
+  "supply.overview.allFull": { zh: "全部满仓", en: "All full" },
+  "supply.overview.claimable": { zh: "可收", en: "Ready" },
+  "supply.overview.daily": { zh: "日产", en: "Daily" },
+  "supply.overview.resource": { zh: "资源", en: "Resource" },
+  "supply.boxes.title": { zh: "补给舱", en: "Crates" },
+  "supply.boxes.running": { zh: "{n} 舱运转中", en: "{n} running" },
+  "supply.state.full": { zh: "已满仓", en: "Full" },
+  "supply.fetchFail": { zh: "补给箱取不回来，请稍后再试", en: "Couldn't fetch the supply crate. Try again later." },
+} satisfies SectionDict

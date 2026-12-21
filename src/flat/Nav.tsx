@@ -33,7 +33,6 @@ import { useChatBadge } from "./chat/unread-store"
 import { useQuests } from "./quests/store"
 import { useSupply } from "./supply/store"
 import { useRoute, type FlatRouteId } from "./router"
-import { flatTutorialRoute } from "./tutorial/flat-script"
 
 export interface Badge {
   text: string
@@ -146,8 +145,6 @@ export function NavEntry({
     )
   }
   if (item.route) {
-    // 新手引导这一步要去的页面：入口上亮一圈，到了就灭
-    const beacon = flatTutorialRoute(progress)
     return (
       <Link
         to={hrefOf(item)}
@@ -155,9 +152,6 @@ export function NavEntry({
         aria-current={(current ?? item.route === route) ? "page" : undefined}
         data-sfx="tab"
         data-telemetry={`nav.${item.id}`}
-        data-flat-tutorial={
-          beacon === item.route && route !== beacon ? "" : undefined
-        }
       >
         {children}
       </Link>
@@ -262,9 +256,8 @@ export function BottomDock() {
   const { resolvedTheme } = useTheme()
   const route = useRoute()
   const badges = useBadges()
-  const { user, progress } = useFlat()
+  const { user } = useFlat()
   const isAdmin = !!user?.isAdmin
-  const beacon = flatTutorialRoute(progress)
   const items = RAIL_GROUPS.flat().filter((item) => isAdmin || item.id !== "plantation")
   const [expanded, setExpanded] = useState(false)
   const [closingFlash, setClosingFlash] = useState(false)
@@ -450,10 +443,6 @@ export function BottomDock() {
           aria-controls={drawerId}
           aria-label={expanded ? "收起导航栏" : "展开导航栏（可拖动位置）"}
           data-sfx="tab"
-          // 导航收着时新手引导要去的入口看不见，先让圆球亮起来
-          data-flat-tutorial={
-            !expanded && beacon && route !== beacon ? "" : undefined
-          }
           {...handlers}
         >
           <img

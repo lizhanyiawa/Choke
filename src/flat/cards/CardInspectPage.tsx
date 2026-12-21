@@ -1,4 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"
+
+import { formatPublicId } from "@/lib/publicId"
 import {
   LuArrowLeft,
   LuCheck,
@@ -843,7 +845,7 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                 <dt>持有者</dt>
                 <dd className="card-inspect__owner-val">
                   <b>{data.owner.username}</b>{" "}
-                  <span className="card-inspect__val-muted">#{data.owner.publicId}</span>
+                  <span className="card-inspect__val-muted">#{formatPublicId(data.owner.publicId)}</span>
                 </dd>
               </div>
               <div>
@@ -1290,7 +1292,8 @@ export function CardInspectPage({ guest = false }: { guest?: boolean }) {
                       {item.actorName && (
                         <small>
                           {" "}
-                          · {item.actorName} #{item.actorPublicId}
+                          · {item.actorName}
+                          {item.actorPublicId != null && ` #${formatPublicId(item.actorPublicId)}`}
                         </small>
                       )}
                     </div>

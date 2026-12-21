@@ -7,20 +7,35 @@ import { HudSection, HudStat, HudStats } from "@/desk/hud/HudParts"
 import { RARITY_COLOR } from "@/desk/lib/rarity"
 import type { PackPool } from "@/desk/lib/types"
 import { PackArt } from "@/desk/opening/PackArt"
-import { useLocale } from "@/i18n/locale"
+import { useLocale, getLocale } from "@/i18n/locale"
 import { rarityName } from "@/i18n/rarity"
 import "@/desk/hud/hud.css"
 import "@/desk/panels/shop/gacha-panel.css"
+import { useT, translate } from "@/i18n/messages"
 
 /** 卡池的一句话说明（信息栏标题下面那行） */
 export const GACHA_NOTE: Record<PackPool, string> = {
-  starter: "一次性 · 必出传奇",
-  normal: "日常主力",
-  golden: "任务产出",
-  radiant: "周常奖励",
-  sky: "月常奖励",
-  prism: "赛季牌面",
-  bulk: "补给箱产出",
+  get starter() {
+    return translate(getLocale(), "desk.shop.noteStarter")
+  },
+  get normal() {
+    return translate(getLocale(), "desk.shop.noteNormal")
+  },
+  get golden() {
+    return translate(getLocale(), "desk.shop.noteGolden")
+  },
+  get radiant() {
+    return translate(getLocale(), "desk.shop.noteRadiant")
+  },
+  get sky() {
+    return translate(getLocale(), "desk.shop.noteSky")
+  },
+  get prism() {
+    return translate(getLocale(), "desk.shop.notePrism")
+  },
+  get bulk() {
+    return translate(getLocale(), "desk.shop.noteSupply")
+  },
 }
 
 export interface GachaPoolItem {
@@ -78,7 +93,7 @@ export function GachaStage({
   packSize,
   weights,
   foilRate,
-  oddsTitle = "出卡概率",
+  oddsTitle = translate(getLocale(), "desk.shop.cardOdds"),
   flat,
   skip,
   onSkip,
@@ -117,6 +132,7 @@ export function GachaStage({
   /** 抬起的卡包后面的内容（扁平页放发牌动画） */
   lift?: ReactNode
 }) {
+  const t = useT()
   const locale = useLocale()
   const current = pools.find((item) => item.id === pool)
   const name = current?.name ?? ""
@@ -162,7 +178,7 @@ export function GachaStage({
           <div className="gacha-odds__foil">
             <dt>
               <HudIcon name="sparkle" />
-              {flat?.foil ?? "闪卡"}
+              {flat?.foil ?? t("desk.shop.foil")}
             </dt>
             <dd>{formatChance(foilRate ?? 0)}</dd>
           </div>
@@ -181,7 +197,7 @@ export function GachaStage({
               type="button"
               className="gacha-lift__pack"
               ref={artRef}
-              aria-label={flat?.open ?? `拆开${name}卡包`}
+              aria-label={flat?.open ?? t("desk.shop.tearOpenPack", { name })}
               disabled={!canOpen}
               data-sfx="none"
               onClick={onOpen}
@@ -192,7 +208,7 @@ export function GachaStage({
           </div>
         )}
 
-        <div className="gacha-fan" ref={fanRef} role="group" aria-label={flat?.picker ?? "卡池"}>
+        <div className="gacha-fan" ref={fanRef} role="group" aria-label={flat?.picker ?? t("desk.shop.packPicker")}>
           {pools.map((item, index) => {
             // 扇形按张数摊开：最外侧固定转 12°、下沉 14px，卡包多了也不会越排越歪
             const t = mid > 0 ? (index - mid) / mid : 0
@@ -202,7 +218,7 @@ export function GachaStage({
                 type="button"
                 className={`gacha-fan__pack ${item.count === 0 ? "is-zero" : ""}`}
                 aria-pressed={pool === item.id}
-                aria-label={flat?.poolLabel(item) ?? `${item.name}卡包，库存 ${item.count ?? "未知"}`}
+                aria-label={flat?.poolLabel(item) ?? translate(getLocale(), "desk.shop.packStockAria", { name: item.name, count: item.count ?? translate(getLocale(), "desk.shop.unknownCount") })}
                 disabled={selectDisabled}
                 data-sfx="none"
                 style={
@@ -228,7 +244,7 @@ export function GachaStage({
         {pager}
       </section>
 
-      <aside className="gacha-info" aria-label={flat?.title ?? "卡池信息"}>
+      <aside className="gacha-info" aria-label={flat?.title ?? t("desk.shop.packInfo")}>
         {flat ? (
           <>
             <h2 className="gacha-info__title">{flat.title}</h2>
@@ -274,16 +290,16 @@ export function GachaStage({
           </>
         ) : (
           <>
-            <h2>{`${name}卡包`}</h2>
+            <h2>{t("desk.shop.packName", { name })}</h2>
             <p className="gacha-info__sub">{GACHA_NOTE[pool]}</p>
             <HudStats>
-              <HudStat icon="packs" label="库存" tone="gold">
+              <HudStat icon="packs" label={t("desk.shop.stock")} tone="gold">
                 {count ?? "?"}
-                <small> 包</small>
+                <small> {t("desk.shop.unitPacks")}</small>
               </HudStat>
-              <HudStat icon="album" label="每包">
+              <HudStat icon="album" label={t("desk.shop.statPerPack")}>
                 {packSize}
-                <small> 张</small>
+                <small> {t("desk.shop.unitCards")}</small>
               </HudStat>
             </HudStats>
             {probabilities}
@@ -301,7 +317,7 @@ export function GachaStage({
               onChange={() => onSkip(!skip)}
             />
             <span className="gacha-skip__track" aria-hidden />
-            <span>{flat?.skip ?? "跳过开包动画"}</span>
+            <span>{flat?.skip ?? t("desk.shop.skipAnimation")}</span>
           </label>
           {actions}
         </div>

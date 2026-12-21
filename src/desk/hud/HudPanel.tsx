@@ -22,6 +22,7 @@ import { HudIcon, type HudIconName } from "./HudIcon"
 import "./hud.css"
 import "./hud-panel.css"
 import "./hud-compat.css"
+import { useT } from "@/i18n/messages"
 
 /** 面板外壳提供给面板内容的东西 */
 export interface PanelApi {
@@ -41,7 +42,7 @@ export const PanelContext = createContext<PanelApi | null>(null)
 
 export function usePanel(): PanelApi {
   const panel = use(PanelContext)
-  if (!panel) throw new Error("usePanel 只能用在 HudPanel 里面")
+  if (!panel) throw new Error("usePanel must be used inside HudPanel")
   return panel
 }
 
@@ -185,6 +186,7 @@ export function HudPanel({
   dock = "right",
   children,
 }: Props) {
+  const t = useT()
   const rootRef = useRef<HTMLDivElement>(null)
   const winRef = useRef<HTMLDivElement>(null)
   const [leaving, setLeaving] = useState(false)
@@ -454,7 +456,7 @@ export function HudPanel({
           <header
             className="hud-window__bar"
             onPointerDown={onBarPointerDown}
-            title="按住拖动"
+            title={t("desk.hud.dragHint")}
           >
             <HudIcon name={title.icon} />
             <b>{title.name}</b>
@@ -464,7 +466,7 @@ export function HudPanel({
             <button
               type="button"
               className="hud-window__close"
-              aria-label="关闭"
+              aria-label={t("desk.hud.closeAria")}
               data-sfx="none"
               data-tutorial-id="hud-close"
               onClick={close}

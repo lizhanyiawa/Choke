@@ -34,6 +34,8 @@ import {
 
 import "@/ui/book.css"
 import "@/desk/panels/mail/mail-box.css"
+import { useT, translate } from "@/i18n/messages"
+import { getLocale } from "@/i18n/locale"
 
 const SUMMARY_POLL_MS = 60_000
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -51,9 +53,15 @@ const ATTACHMENT_ICON = {
 } as const
 
 const KIND_LABEL: Readonly<Record<MailKind, string>> = {
-  system: "系统",
-  expedition: "出征",
-  reward: "奖励",
+  get system() {
+    return translate(getLocale(), "desk.mail.kindSystem")
+  },
+  get expedition() {
+    return translate(getLocale(), "desk.mail.kindExpedition")
+  },
+  get reward() {
+    return translate(getLocale(), "desk.mail.kindReward")
+  },
 }
 
 type Notify = (text: string, kind?: "info" | "success" | "error") => void
@@ -79,17 +87,19 @@ function daysLeft(mail: MailView, now: number): number | null {
 const badgeOf = (summary: MailSummary) => Math.max(summary.unread, summary.claimable)
 
 function AttachmentChip({ line }: { line: MailAttachmentLine }) {
+  const t = useT()
   const Icon = ATTACHMENT_ICON[line.kind]
   return (
     <span className={`mail-chip ${line.foil ? "is-foil" : ""}`} title={line.label}>
       <Icon className="mail-chip__icon" aria-hidden />
-      <span className="mail-chip__label">{line.foil ? `${line.label}（闪）` : line.label}</span>
+      <span className="mail-chip__label">{line.foil ? t("desk.mail.lineFoil", { label: line.label }) : line.label}</span>
       <span className="mail-chip__count">×{line.count.toLocaleString("en-US")}</span>
     </span>
   )
 }
 
 export function MailBox({ userId, onGranted, notify }: MailBoxProps) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const [data, setData] = useState<MailBoxData | null>(null)
   const [summary, setSummary] = useState<MailSummary>({ unread: 0, claimable: 0, pinned: 0 })
@@ -104,7 +114,7 @@ export function MailBox({ userId, onGranted, notify }: MailBoxProps) {
   const fail = useCallback(
     (reason: unknown) => {
       playSfx("error")
-      notify(reason instanceof Error ? reason.message : "操作失败", "error")
+      notify(reason instanceof Error ? reason.message : translate(getLocale(), "desk.mail.actionFailed"), "error")
     },
     [notify],
   )
@@ -121,7 +131,7 @@ export function MailBox({ userId, onGranted, notify }: MailBoxProps) {
       setSelectedId((current) => (current !== null && next.mails.some((m) => m.id === current) ? current : null))
     } catch (reason) {
       if (mine !== seq.current) return
-      setLoadError(reason instanceof Error ? reason.message : "邮件加载失败")
+      setLoadError(reason instanceof Error ? reason.message : translate(getLocale(), "desk.mail.loadFailed"))
     }
   }, [userId])
 
@@ -205,7 +215,7 @@ export function MailBox({ userId, onGranted, notify }: MailBoxProps) {
     run(async () => {
       await claimMail(userId, mail.id)
       playSfx("claim")
-      notify("附件已领取", "success")
+      notify(t("desk.mail.claimedToast"), "success")
       onGranted()
       await load()
     })
@@ -214,9 +224,9 @@ export function MailBox({ userId, onGranted, notify }: MailBoxProps) {
     run(async () => {
       const { claimed, failed } = await claimAllMails(userId)
       playSfx(claimed > 0 ? "claim" : "deny")
-      const failNote = failed && failed.length > 0 ? `（${failed.length} 封跳过）` : ""
+      const failNote = failed && failed.length > 0 ? t("desk.mail.skippedNote", { length: failed.length }) : ""
       notify(
-        claimed > 0 ? `已领取 ${claimed} 封邮件的附件${failNote}` : `没有可领取的附件${failNote}`,
+        claimed > 0 ? t("desk.mail.claimAllDone", { claimed, failNote }) : t("desk.mail.claimAllNone", { failNote }),
         claimed > 0 ? "success" : "info",
       )
       if (claimed > 0) onGranted()
@@ -249,10 +259,10 @@ export function MailBox({ userId, onGranted, notify }: MailBoxProps) {
         type="button"
         className="desk-button desk-mail-button"
         onClick={openPanel}
-        aria-label={badge > 0 ? `邮箱，${summary.unread} 封未读，${summary.claimable} 封有附件` : "邮箱"}
-        title="邮箱"
+        aria-label={badge > 0 ? t("desk.mail.mailboxAria", { unread: summary.unread, claimable: summary.claimable }) : t("desk.mail.mailbox")}
+        title={t("desk.mail.mailbox")}
       >
-        <LuMail className="desk-mail-button__icon" aria-hidden /> 邮箱
+        <LuMail className="desk-mail-button__icon" aria-hidden /> {t("desk.mail.mailbox")}
         {badge > 0 && (
           // key 用数字：数量一变就重新挂载，红点鼓一下
           <span key={badge} className="desk-mail-button__badge">
@@ -267,21 +277,21 @@ export function MailBox({ userId, onGranted, notify }: MailBoxProps) {
             className={`mail-backdrop ${leaving ? "is-leaving" : ""}`}
             onPointerDown={(event) => event.target === event.currentTarget && close()}
           >
-            <section ref={panelRef} className="mail-panel" role="dialog" aria-modal="true" aria-label="邮箱">
+            <section ref={panelRef} className="mail-panel" role="dialog" aria-modal="true" aria-label={t("desk.mail.mailbox")}>
               <header className="mail-panel__head">
                 <div>
                   <span className="bk-label">MAILBOX</span>
-                  <h2 className="mail-panel__title">邮箱</h2>
+                  <h2 className="mail-panel__title">{t("desk.mail.mailbox")}</h2>
                 </div>
                 <p className="mail-panel__counts bk-note" aria-live="polite">
                   <span>
-                    未读 <b>{summary.unread}</b>
+                    {t("desk.mail.unread")} <b>{summary.unread}</b>
                   </span>
                   <span>
-                    待领 <b>{summary.claimable}</b>
+                    {t("desk.mail.toClaim")} <b>{summary.claimable}</b>
                   </span>
                   <span>
-                    置顶 <b>{summary.pinned}</b>/{pinLimit}
+                    {t("desk.mail.pinnedLabel")} <b>{summary.pinned}</b>/{pinLimit}
                   </span>
                 </p>
                 <div className="mail-panel__actions">
@@ -292,34 +302,34 @@ export function MailBox({ userId, onGranted, notify }: MailBoxProps) {
                     disabled={busy || summary.claimable === 0}
                     data-sfx="none"
                   >
-                    一键领取{summary.claimable > 0 ? `（${summary.claimable}）` : ""}
+                    {summary.claimable > 0 ? t("desk.mail.claimAllN", { n: summary.claimable }) : t("desk.mail.claimAll")}
                   </button>
-                  <button type="button" className="bk-btn bk-btn--ghost bk-btn--sm" onClick={close} aria-label="关闭邮箱">
-                    关闭
+                  <button type="button" className="bk-btn bk-btn--ghost bk-btn--sm" onClick={close} aria-label={t("desk.mail.closeMailbox")}>
+                    {t("desk.mail.close")}
                   </button>
                 </div>
               </header>
 
               <div className="mail-panel__body">
-                <ul className="mail-list" aria-label="邮件列表">
+                <ul className="mail-list" aria-label={t("desk.mail.listAria")}>
                   {!data && !loadError && (
                     <li className="mail-empty bk-note" role="status">
                       <i className="mail-empty__spin" aria-hidden />
-                      加载中
+                      {t("desk.mail.loading")}
                     </li>
                   )}
                   {loadError && (
                     <li className="mail-empty bk-note">
                       {loadError}
                       <button type="button" className="bk-btn bk-btn--ghost bk-btn--sm" onClick={() => void load()}>
-                        重试
+                        {t("desk.mail.retry")}
                       </button>
                     </li>
                   )}
                   {data && mails.length === 0 && (
                     <li className="mail-empty bk-note">
                       <GiEnvelope className="mail-empty__icon" aria-hidden />
-                      邮箱是空的
+                      {t("desk.mail.emptyMailbox")}
                     </li>
                   )}
                   {mails.map((mail, index) => {
@@ -334,11 +344,11 @@ export function MailBox({ userId, onGranted, notify }: MailBoxProps) {
                           data-sfx="none"
                         >
                           <span className="mail-row__top">
-                            {!mail.read && <i className="mail-row__dot" aria-label="未读" />}
-                            {mail.pinned && <GiPin className="mail-row__pin" aria-label="已置顶" />}
+                            {!mail.read && <i className="mail-row__dot" aria-label={t("desk.mail.unread")} />}
+                            {mail.pinned && <GiPin className="mail-row__pin" aria-label={t("desk.mail.pinnedAria")} />}
                             <span className="mail-row__title">{mail.title}</span>
                             {mail.claimable && (
-                              <GiOpenTreasureChest className="mail-row__gift" aria-label="有未领取的附件" />
+                              <GiOpenTreasureChest className="mail-row__gift" aria-label={t("desk.mail.giftAria")} />
                             )}
                           </span>
                           <span className="mail-row__meta">
@@ -346,7 +356,7 @@ export function MailBox({ userId, onGranted, notify }: MailBoxProps) {
                               <em>{KIND_LABEL[mail.kind]}</em>
                               {formatTime(mail.createdAt)}
                             </span>
-                            {left !== null && <span className={left <= 3 ? "is-soon" : ""}>还剩 {left} 天</span>}
+                            {left !== null && <span className={left <= 3 ? "is-soon" : ""}>{t("desk.mail.daysLeft", { left })}</span>}
                           </span>
                         </button>
                       </li>
@@ -357,7 +367,7 @@ export function MailBox({ userId, onGranted, notify }: MailBoxProps) {
                 {!selected ? (
                   <article className="mail-detail mail-detail--empty">
                     <GiEnvelope className="mail-empty__icon" aria-hidden />
-                    <p className="bk-note">{mails.length > 0 ? "选一封邮件查看内容" : "有新邮件时会在这里显示"}</p>
+                    <p className="bk-note">{mails.length > 0 ? t("desk.mail.pickMail") : t("desk.mail.noMailHint")}</p>
                   </article>
                 ) : (
                   // key 用邮件 id：换一封信，正文重新浮上来
@@ -369,13 +379,13 @@ export function MailBox({ userId, onGranted, notify }: MailBoxProps) {
                     <p className="bk-note">
                       {formatTime(selected.createdAt)}
                       {selected.pinned
-                        ? " · 已置顶，不会过期"
-                        : ` · 还剩 ${selectedLeft ?? 0} 天过期${selected.claimable ? "，到期会自动领取附件" : ""}`}
+                        ? t("desk.mail.pinnedNoExpire")
+                        : t("desk.mail.expiresIn", { left: selectedLeft ?? 0 }) + (selected.claimable ? t("desk.mail.expiresAuto") : "")}
                     </p>
                     {selected.body && <div className="mail-detail__text">{selected.body}</div>}
                     {selected.lines.length > 0 && (
                       <div className="mail-detail__attachments">
-                        <span className="bk-label">附件</span>
+                        <span className="bk-label">{t("desk.mail.attachments")}</span>
                         <div className={`mail-chips ${selected.claimed ? "is-claimed" : ""}`}>
                           {selected.lines.map((line, index) => (
                             <AttachmentChip key={`${line.kind}-${line.label}-${index}`} line={line} />
@@ -383,7 +393,7 @@ export function MailBox({ userId, onGranted, notify }: MailBoxProps) {
                         </div>
                         {selected.claimed && (
                           <span className="mail-claimed">
-                            <GiCheckMark aria-hidden /> 已领取
+                            <GiCheckMark aria-hidden /> {t("desk.mail.claimed")}
                           </span>
                         )}
                       </div>
@@ -397,7 +407,7 @@ export function MailBox({ userId, onGranted, notify }: MailBoxProps) {
                           disabled={busy}
                           data-sfx="none"
                         >
-                          领取附件
+                          {t("desk.mail.claimAttachments")}
                         </button>
                       )}
                       <button
@@ -405,10 +415,10 @@ export function MailBox({ userId, onGranted, notify }: MailBoxProps) {
                         className="bk-btn"
                         onClick={() => togglePin(selected)}
                         disabled={busy}
-                        title={`最多置顶 ${pinLimit} 封（当前 ${summary.pinned} 封）`}
+                        title={t("desk.mail.pinLimitTitle", { pinLimit, pinned: summary.pinned })}
                         data-sfx="none"
                       >
-                        {selected.pinned ? "取消置顶" : "置顶"}
+                        {selected.pinned ? t("desk.mail.unpin") : t("desk.mail.pinBtn")}
                       </button>
                       <button
                         type="button"
@@ -417,21 +427,21 @@ export function MailBox({ userId, onGranted, notify }: MailBoxProps) {
                         disabled={busy || selected.claimable || selected.pinned}
                         title={
                           selected.claimable
-                            ? "先领取附件才能删除"
+                            ? t("desk.mail.deleteNeedClaim")
                             : selected.pinned
-                              ? "先取消置顶才能删除"
-                              : "删除这封邮件"
+                              ? t("desk.mail.deleteNeedUnpin")
+                              : t("desk.mail.deleteMail")
                         }
                         data-sfx="none"
                       >
-                        删除
+                        {t("desk.mail.delete")}
                       </button>
                     </div>
                   </article>
                 )}
               </div>
               <footer className="mail-panel__foot bk-note">
-                邮件保留 {MAIL_RETENTION_DAYS} 天，置顶的邮件不会过期（最多 {pinLimit} 封）。带附件的邮件到期时会自动领取。
+                {t("desk.mail.retentionNote", { MAIL_RETENTION_DAYS, pinLimit })}
               </footer>
             </section>
           </div>,

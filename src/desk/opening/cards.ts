@@ -2,6 +2,8 @@ import { JOB_ORDER, isCustomBanner } from "@/card/data"
 import type { CardFaceData } from "@/card/types"
 
 import { fetchCardDetail, toFace, type OpenPackResult } from "@/desk/session/api"
+import { translate } from "@/i18n/messages"
+import { getLocale } from "@/i18n/locale"
 
 type PulledCard = OpenPackResult["results"][number]
 
@@ -29,7 +31,7 @@ async function faceOfPulled(item: PulledCard): Promise<CardFaceData> {
     return toFace({
       ...instance,
       id: item.cardId,
-      name: "卡牌信息加载失败",
+      name: translate(getLocale(), "desk.opening.cardInfoFailed"),
       rarity: item.rarity ?? "C",
       job: JOB_ORDER[0],
       no: 0,

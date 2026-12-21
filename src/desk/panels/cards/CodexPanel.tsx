@@ -31,6 +31,7 @@ import { toCountryOptions } from "@/desk/panels/cards/cardFilter"
 import { usePageCache } from "@/desk/hud/usePageCache"
 import { BookSpread } from "@/desk/panels/cards/CardBook"
 import "@/desk/panels/cards/codex-panel.css"
+import { useT, translate } from "@/i18n/messages"
 
 /** 一个跨页 = 一次请求：左页筛选下面 2 排，右页整页 3 排，每排 4 张 */
 const COLS = 4
@@ -40,20 +41,30 @@ const LEFT_COUNT = COLS * LEFT_ROWS
 const PAGE_SIZE = COLS * (LEFT_ROWS + RIGHT_ROWS)
 
 const SORTS = [
-  { id: "rarity", label: "稀有度" },
+  { id: "rarity", get label() {
+    return translate(getLocale(), "desk.cards.rarityLabel")
+  } },
   { id: "pp", label: "pp" },
-  { id: "name", label: "名字" },
+  { id: "name", get label() {
+    return translate(getLocale(), "desk.cards.sortName")
+  } },
 ] as const
 const OWNED_FILTERS = [
-  { id: "all", label: "全部" },
-  { id: "owned", label: "已收集" },
-  { id: "unseen", label: "未见" },
+  { id: "all", get label() {
+    return translate(getLocale(), "desk.cards.filterAll")
+  } },
+  { id: "owned", get label() {
+    return translate(getLocale(), "desk.cards.filterOwned")
+  } },
+  { id: "unseen", get label() {
+    return translate(getLocale(), "desk.cards.filterUnseen")
+  } },
 ] as const
 
 type CodexSort = (typeof SORTS)[number]["id"]
 const SORT_OPTIONS: HudOption<CodexSort>[] = SORTS.map((item) => ({
   value: item.id,
-  label: `按${item.label}`,
+  label: translate(getLocale(), "desk.cards.sortBy", { label: item.label }),
 }))
 type OwnedFilter = (typeof OWNED_FILTERS)[number]["id"]
 /** 搜索词上限（与服务端一致） */
@@ -93,6 +104,7 @@ export const CodexPanel = memo(function CodexPanel({
 }: {
   userId: string | null
 }) {
+  const t = useT()
   const panel = usePanel()
   const [rarity, setRarity] = useState("")
   const [query, setQuery] = useState("")
@@ -116,7 +128,7 @@ export const CodexPanel = memo(function CodexPanel({
     const onDone = () => setStatsError(null)
     const onFail = (reason: unknown) => {
       if (controller.signal.aborted) return
-      setStatsError(reason instanceof Error ? reason.message : "加载统计失败")
+      setStatsError(reason instanceof Error ? reason.message : translate(getLocale(), "desk.cards.statsLoadFail"))
     }
 
     if (!userId) {
@@ -194,7 +206,7 @@ export const CodexPanel = memo(function CodexPanel({
           rows: [],
           total: 0,
           ownedTotal: 0,
-          error: reason instanceof Error ? reason.message : "加载图鉴失败",
+          error: reason instanceof Error ? reason.message : translate(getLocale(), "desk.cards.codexLoadFail"),
         }
       }
     },
@@ -221,7 +233,7 @@ export const CodexPanel = memo(function CodexPanel({
   }
   const filterLabel = rarity
     ? rarityName(rarity as Rarity, getLocale())
-    : "全部品质"
+    : t("desk.cards.allRarities")
   const progress = stats ? percent(stats.owned, stats.total) : 0
   const resetPage = () => setPage(0)
   /** 任意一项筛选 / 搜索词生效：工具条上就给「清空筛选」 */
@@ -321,20 +333,20 @@ export const CodexPanel = memo(function CodexPanel({
               >
                 <div className="codex-progress__line">
                   <span className="bk-label">
-                    {userId ? "收集进度" : "全部卡牌"}
+                    {userId ? t("desk.cards.collectionProgress") : t("desk.cards.allCards")}
                   </span>
                   <span className="bk-num">
                     {!stats
                       ? "—"
                       : userId
                         ? `${num(stats.owned)} / ${num(stats.total)} · ${progress}%`
-                        : `${num(stats.total)} 张`}
+                        : t("desk.cards.totalCards", { total: num(stats.total) })}
                   </span>
                 </div>
                 <div
                   className="bk-bar"
                   role="progressbar"
-                  aria-label="收集进度"
+                  aria-label={t("desk.cards.collectionProgress")}
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={progress}
@@ -344,7 +356,7 @@ export const CodexPanel = memo(function CodexPanel({
                 </div>
                 {statsError && (
                   <div className="codex-stats-error" role="alert">
-                    <span className="bk-error">统计加载失败：{statsError}</span>
+                    <span className="bk-error">{t("desk.cards.statsError", { statsError })}</span>
                     <button
                       type="button"
                       className="bk-btn bk-btn--sm"
@@ -353,7 +365,7 @@ export const CodexPanel = memo(function CodexPanel({
                         setStatsReload((value) => value + 1)
                       }}
                     >
-                      重试
+                      {t("desk.cards.retry")}
                     </button>
                   </div>
                 )}
@@ -362,9 +374,9 @@ export const CodexPanel = memo(function CodexPanel({
               <div
                 className="codex-rarity"
                 role="group"
-                aria-label="按稀有度筛选"
+                aria-label={t("desk.cards.filterRarityAria")}
               >
-                <span className="codex-rarity__label">稀有度</span>
+                <span className="codex-rarity__label">{t("desk.cards.rarityLabel")}</span>
                 <div className="bk-chips">
                   {RARITIES.map((item) => {
                     const tier = stats?.byRarity[item]
@@ -404,13 +416,13 @@ export const CodexPanel = memo(function CodexPanel({
                   value={query}
                   maxLength={QUERY_MAX}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="搜索玩家名"
-                  aria-label="搜索玩家名"
+                  placeholder={t("desk.cards.searchPlayer")}
+                  aria-label={t("desk.cards.searchPlayer")}
                 />
                 <HudSelect
                   className="codex-toolbar__country"
                   look="book"
-                  label="国家或地区"
+                  label={t("desk.cards.countryRegion")}
                   searchable
                   minWidth={260}
                   value={country}
@@ -422,7 +434,7 @@ export const CodexPanel = memo(function CodexPanel({
                 />
                 <HudSelect
                   look="book"
-                  label="排序"
+                  label={t("desk.cards.sort")}
                   minWidth={140}
                   value={sort}
                   options={SORT_OPTIONS}
@@ -435,7 +447,7 @@ export const CodexPanel = memo(function CodexPanel({
 
               <div className="codex-toolbar">
                 {userId && (
-                  <div className="bk-seg" role="group" aria-label="收集筛选">
+                  <div className="bk-seg" role="group" aria-label={t("desk.cards.collectFilterAria")}>
                     {OWNED_FILTERS.map((item) => (
                       <button
                         key={item.id}
@@ -457,9 +469,9 @@ export const CodexPanel = memo(function CodexPanel({
                     className="bk-chip"
                     aria-pressed={dimUnseen}
                     onClick={() => setDimUnseen((value) => !value)}
-                    title="未收集的卡以半透明暗化显示"
+                    title={t("desk.cards.dimUnseenTitle")}
                   >
-                    暗化未见
+                    {t("desk.cards.dimUnseen")}
                   </button>
                 )}
                 {filtered && (
@@ -468,15 +480,15 @@ export const CodexPanel = memo(function CodexPanel({
                     className="codex-clear"
                     onClick={clearAll}
                   >
-                    清空筛选
+                    {t("desk.cards.clearFilters")}
                   </button>
                 )}
                 <p className="bk-note codex-count">
                   {filterLabel}{" "}
-                  <b className="bk-num">{ready ? num(total) : "—"}</b> 张
+                  <b className="bk-num">{ready ? num(total) : "—"}</b> {t("desk.cards.cardsUnit")}
                   {userId && ready && total > 0 && (
                     <>
-                      {" · 已收集 "}
+                      {t("desk.cards.dotCollected")}
                       <span className="bk-num">
                         {effectiveOwned === "owned"
                           ? num(ownedTotal)
@@ -494,25 +506,25 @@ export const CodexPanel = memo(function CodexPanel({
         right={
           ready && result.error ? (
             <div className="bk-empty bk-error" role="alert">
-              <span>图鉴读取失败：{result.error}</span>
+              <span>{t("desk.cards.codexError", { error: result.error })}</span>
               <button
                 type="button"
                 className="bk-btn"
                 onClick={panel.invalidate}
               >
-                重试
+                {t("desk.cards.retry")}
               </button>
             </div>
           ) : ready && rows.length === 0 ? (
             <div className="bk-empty">
-              <span>当前筛选下没有符合条件的卡</span>
+              <span>{t("desk.cards.emptyFiltered")}</span>
               {filtered && (
                 <button
                   type="button"
                   className="bk-btn bk-btn--main"
                   onClick={clearAll}
                 >
-                  清空筛选
+                  {t("desk.cards.clearFilters")}
                 </button>
               )}
             </div>
@@ -559,6 +571,7 @@ const CodexSlot = memo(function CodexSlot({
   disabled: boolean
   onDetail: (row: ApiCardDef) => void
 }) {
+  const t = useT()
   const open = () => {
     if (!disabled) onDetail(row)
   }
@@ -567,7 +580,7 @@ const CodexSlot = memo(function CodexSlot({
       className={`codex-slot ${unseen ? "is-unseen" : ""} ${dimmed ? "is-dimmed" : ""}`}
       role="button"
       tabIndex={0}
-      aria-label={`${row.name}，${rarityName(row.rarity, getLocale())}${unseen ? "，未收集" : ""}，查看图鉴详情`}
+      aria-label={t("desk.cards.rowAria", { name: row.name, rarity: rarityName(row.rarity, getLocale()), unseen: unseen ? t("desk.cards.rowUnseen") : "" })}
       aria-disabled={disabled || undefined}
       onClick={open}
       onKeyDown={(event) => {

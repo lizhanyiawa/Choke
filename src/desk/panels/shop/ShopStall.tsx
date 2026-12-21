@@ -26,32 +26,64 @@ import { SHARD_ITEMS } from "@choke/shared/items"
 import type { MailAttachmentLine } from "@choke/shared/mail"
 
 import "./shop-stall.css"
+import { useT, translate } from "@/i18n/messages"
+import { getLocale } from "@/i18n/locale"
 
 /** 货架的顺序和标题。接口里没有商品的那一段整段不显示 */
 const SHELVES: readonly { id: ShopSection; title: string }[] = [
-  { id: "supply", title: "日常补给" },
-  { id: "gamble", title: "碎片博弈" },
-  { id: "pity", title: "碎片保底" },
+  { id: "supply", get title() {
+    return translate(getLocale(), "desk.shop.shelfSupply")
+  } },
+  { id: "gamble", get title() {
+    return translate(getLocale(), "desk.shop.shelfGamble")
+  } },
+  { id: "pity", get title() {
+    return translate(getLocale(), "desk.shop.shelfPity")
+  } },
 ]
 
 type Period = ShopItemView["period"]
 
 /** 限购什么时候重置（北京时间，服务端定的） */
 const RESET_RULE: Record<Period, string> = {
-  daily: "每天 4:00 重置",
-  weekly: "每周一 4:00 重置",
-  monthly: "每月 1 日 4:00 重置",
+  get daily() {
+    return translate(getLocale(), "desk.shop.resetDaily")
+  },
+  get weekly() {
+    return translate(getLocale(), "desk.shop.resetWeekly")
+  },
+  get monthly() {
+    return translate(getLocale(), "desk.shop.resetMonthly")
+  },
+}
+/** 买完之后「几点补货」：只说时间，不带「重置」二字 */
+const RESTOCK_RULE: Record<Period, string> = {
+  get daily() {
+    return translate(getLocale(), "desk.shop.restockDaily")
+  },
+  get weekly() {
+    return translate(getLocale(), "desk.shop.restockWeekly")
+  },
+  get monthly() {
+    return translate(getLocale(), "desk.shop.restockMonthly")
+  },
 }
 /** 限购前面的那个词：今日 1/2、本周 2/10 */
-const PERIOD_WORD: Record<Period, string> = { daily: "今日", weekly: "本周", monthly: "本月" }
+const PERIOD_WORD: Record<Period, string> = { get daily() {
+    return translate(getLocale(), "desk.shop.periodDaily")
+  }, get weekly() {
+    return translate(getLocale(), "desk.shop.periodWeekly")
+  }, get monthly() {
+    return translate(getLocale(), "desk.shop.periodMonthly")
+  } }
 
 /** 「L 碎片 ×2、普通卡包 ×1」：这次买到了什么 */
 function grantedText(granted: ShopBuyResult["granted"]): string {
   return [
     ...(granted.items.length > 0 ? [stackText(granted.items)] : []),
     ...granted.packs.map((pack) => `${packName(pack.pool)} ×${num(pack.count)}`),
-    ...(granted.expPool ? [`经验池 ×${num(granted.expPool)}`] : []),
-    ...(granted.essence ? [`闪卡精华 ×${num(granted.essence)}`] : []),
+    ...(granted.expPool ? [translate(getLocale(), "desk.shop.expPoolTimes", { expPool: num(granted.expPool) })] : []),
+    ...(granted.essence ? [translate(getLocale(), "desk.shop.essenceTimes", { essence: num(granted.essence) })] : []),
   ].join("、")
 }
 
@@ -72,7 +104,7 @@ function shardColor(itemId: string): string | null {
 /** 概率胶囊里写短名：碎片写「UC 碎片」，全名放在悬停提示里 */
 function shortName(itemId: string): string {
   const def = SHARD_ITEMS.find((each) => each.id === itemId)
-  return def ? `${RARITY_SHORT[def.rarity]} 碎片` : itemName(itemId)
+  return def ? translate(getLocale(), "desk.shop.rarityShards", { v: RARITY_SHORT[def.rarity] }) : itemName(itemId)
 }
 
 const isPool = (pool: string): pool is PackPool => pool in POOL_META
@@ -80,7 +112,7 @@ const isPool = (pool: string): pool is PackPool => pool in POOL_META
 /** 柜台上最多摆几笔；再早的挪走（东西早就在背包里了），底下留一条说明 */
 const COUNTER_MAX = 12
 
-const STALL_NOTE = "买到的都是绑定的，不进市场"
+const stallNote = () => translate(getLocale(), "desk.shop.stallNote")
 
 /** 买到的东西排成奖励行：飞进背包的纸条用 */
 function linesOf(granted: ShopBuyResult["granted"]): MailAttachmentLine[] {
@@ -99,7 +131,7 @@ function linesOf(granted: ShopBuyResult["granted"]): MailAttachmentLine[] {
       ? [
           {
             kind: "playerExp" as const,
-            label: "经验池",
+            label: translate(getLocale(), "desk.shop.expPool"),
             count: granted.expPool,
           },
         ]
@@ -108,7 +140,7 @@ function linesOf(granted: ShopBuyResult["granted"]): MailAttachmentLine[] {
       ? [
           {
             kind: "essence" as const,
-            label: "闪卡精华",
+            label: translate(getLocale(), "desk.shop.foilEssence"),
             count: granted.essence,
           },
         ]
@@ -131,7 +163,7 @@ interface Handover {
 function sealedNote(list: readonly Handover[]): string | null {
   const sealed = list.filter((each) => !each.opened)
   return sealed.length > 0
-    ? `没拆的盒子已放进背包：${sealed.map((each) => grantedText(each.result.granted)).join("、")}`
+    ? translate(getLocale(), "desk.shop.sealedInBackpack", { join: sealed.map((each) => grantedText(each.result.granted)).join("、") })
     : null
 }
 
@@ -150,12 +182,13 @@ export function ShopStall({
   coins: number
   notify: Notify
 }) {
+  const t = useT()
   if (!userId) {
     return (
-      <DeskStage tag="商店" en="SHOP" subtitle={STALL_NOTE}>
+      <DeskStage tag={t("desk.shop.shopTag")} en="SHOP" subtitle={stallNote()}>
         <div className="ds-card">
-          <HudEmpty icon="lock" title="登录后才能买东西">
-            用 osu! 或游客身份登录后，货架上的补给和碎片盲盒都能买。
+          <HudEmpty icon="lock" title={t("desk.shop.loginToShopTitle")}>
+            {t("desk.shop.loginToShopBody")}
           </HudEmpty>
         </div>
       </DeskStage>
@@ -173,13 +206,14 @@ function Stall({
   coins: number
   notify: Notify
 }) {
+  const t = useT()
   const { shop, buyingId, buy, reload, refetch, nextReset } = useShop({
     userId,
     notify,
     onCoins: () => emitDeskData("user"),
     onPacks: () => emitDeskData("packs"),
-    loadError: "货架取不回来，请稍后再试",
-    buyError: "出了点问题，请稍后再试",
+    loadError: t("desk.shop.shelvesLoadFail"),
+    buyError: t("desk.shop.buyError"),
   })
   const [counter, setCounterState] = useState<Handover[]>([])
   /** 柜台的最新一份：购买回包是异步的，挪走旧的那几笔要当场算清楚 */
@@ -206,7 +240,7 @@ function Stall({
     if (!result) return
     playSfx("coin")
     const gamble = item.reward.kind === "gamble"
-    if (!gamble) notify(`买到了：${grantedText(result.granted)}`, "success")
+    if (!gamble) notify(t("desk.shop.boughtGranted", { granted: grantedText(result.granted) }), "success")
     if (!gamble) flyRewards(from, linesOf({ ...result.granted, packs: [] }))
     const packs: Record<string, number> = {}
     for (const pack of result.granted.packs)
@@ -229,7 +263,7 @@ function Stall({
     const entry = counterRef.current.find((each) => each.key === key)
     if (!entry || entry.opened) return
     playSfx("shine")
-    notify(`开出：${grantedText(entry.result.granted)}`, "success")
+    notify(t("desk.shop.openedGranted", { granted: grantedText(entry.result.granted) }), "success")
     flyRewards(from, linesOf({ ...entry.result.granted, packs: [] }))
     setCounter((list) =>
       list.map((each) => (each.key === key ? { ...each, opened: true } : each))
@@ -264,9 +298,9 @@ function Stall({
 
   return (
     <DeskStage
-      tag="商店"
+      tag={t("desk.shop.shopTag")}
       en="SHOP"
-      subtitle={STALL_NOTE}
+      subtitle={stallNote()}
       actions={
         shop.status === "ready" ? (
           <Wallet items={shop.items} wallet={shop.wallet} coins={coins} />
@@ -278,26 +312,26 @@ function Stall({
       )}
       {/* 两张台面中间的缝能拖动整块板 */}
       <div className="ss" data-window-grip>
-        <section className="ss-stall" aria-label="货架">
+        <section className="ss-stall" aria-label={t("desk.shop.shelves")}>
           <div className="ss-awning" aria-hidden />
           <div className="ss-shelves">
             {shop.status === "loading" && (
-              <HudEmpty icon="shop" title="正在摆货架……" />
+              <HudEmpty icon="shop" title={t("desk.shop.stockingShelvesLoad")} />
             )}
             {shop.status === "error" && (
-              <HudEmpty icon="warn" title="货架取不回来">
+              <HudEmpty icon="warn" title={t("desk.shop.shelvesFailTitle")}>
                 {shop.message}
                 <button
                   type="button"
                   className="hud-btn hud-btn--sm"
                   onClick={reload}
                 >
-                  重试
+                  {t("desk.shop.retry")}
                 </button>
               </HudEmpty>
             )}
             {shop.status === "ready" && shelves.length === 0 && (
-              <HudEmpty icon="shop" title="货架上现在没有东西" />
+              <HudEmpty icon="shop" title={t("desk.shop.shelvesNone")} />
             )}
             {shop.status === "ready" &&
               shelves.map((shelf) => (
@@ -324,27 +358,27 @@ function Stall({
           </div>
         </section>
 
-        <aside className="ss-counter" aria-label="柜台">
+        <aside className="ss-counter" aria-label={t("desk.shop.counter")}>
           <header className="ss-counter__head">
             <span className="ss-counter__icon" aria-hidden>
               <HudIcon name="shop" />
             </span>
-            <h3>柜台</h3>
-            <span className="ss-counter__sub">买下的东西会递到这里</span>
+            <h3>{t("desk.shop.counter")}</h3>
+            <span className="ss-counter__sub">{t("desk.shop.counterSub")}</span>
             {(counter.some((each) => each.opened) || moved > 0) && (
               <button
                 type="button"
                 className="ss-counter__clear"
                 onClick={tidy}
               >
-                收拾柜台
+                {t("desk.shop.clearCounter")}
               </button>
             )}
           </header>
           <div className="ss-counter__well">
             {counter.length === 0 ? (
-              <HudEmpty icon="box" title="柜台上还空着">
-                碎片盲盒合着递过来，要自己点开；卡包能直接拖到桌上撕。
+              <HudEmpty icon="box" title={t("desk.shop.counterEmpty")}>
+                {t("desk.shop.counterHint")}
               </HudEmpty>
             ) : (
               <ul className="ss-counter__list">
@@ -362,7 +396,7 @@ function Stall({
           {moved > 0 && (
             <p className="ss-counter__moved" role="status">
               <HudIcon name="backpack" />
-              较早的 {moved} 件已直接存入背包
+              {t("desk.shop.movedToBackpack", { moved })}
             </p>
           )}
         </aside>
@@ -381,6 +415,7 @@ function Wallet({
   wallet: ItemWallet
   coins: number
 }) {
+  const t = useT()
   const priced = new Set(
     items.flatMap((item) => item.cost.items ?? []).map((stack) => stack.itemId)
   )
@@ -388,11 +423,11 @@ function Wallet({
     (def) => (wallet[def.id] ?? 0) > 0 || priced.has(def.id)
   )
   return (
-    <div className="ss-wallet" role="group" aria-label="手上的钱">
-      <span className="ss-wallet__coin" aria-label={`金币 ${num(coins)}`}>
+    <div className="ss-wallet" role="group" aria-label={t("desk.shop.walletAriaShop")}>
+      <span className="ss-wallet__coin" aria-label={t("desk.shop.coinsAmount", { coins: num(coins) })}>
         <HudIcon name="coin" />
         <b>{num(coins)}</b>
-        <small>金币</small>
+        <small>{t("desk.shop.coinsUnit")}</small>
       </span>
       {held.map((def) => (
         <span
@@ -415,12 +450,13 @@ function Wallet({
 
 /** 货架标题右边：什么时候补货、还有多久 */
 function ResetNote({ item }: { item: ShopItemView }) {
+  const t = useT()
   const now = useNow(1000)
   const left = item.nextResetAt - now
   return (
     <span>
       {RESET_RULE[item.period]} ·{" "}
-      {left >= 1000 ? `还有 ${formatLeft(left)}` : "正在补货"}
+      {left >= 1000 ? t("desk.shop.timeLeftShort", { left: formatLeft(left) }) : t("desk.shop.restocking")}
     </span>
   )
 }
@@ -439,6 +475,7 @@ function Goods({
   buyingId: string | null
   onBuy: (item: ShopItemView, count: number, from: DOMRect) => void
 }) {
+  const t = useT()
   const [picked, setPicked] = useState(1)
   // 买完或补货之后 remaining 会变：每次渲染把数量夹回买得到的范围
   const max = Math.min(MAX_PER_BUY, item.remaining)
@@ -456,11 +493,11 @@ function Goods({
   )
   // 买不了的原因：只说第一条，一行写完还差多少、去哪拿
   const blocked = soldOut
-    ? `${PERIOD_WORD[item.period]}的买完了，${RESET_RULE[item.period].replace(" 重置", "")}补货`
+    ? t("desk.shop.soldOutRestock", { period: PERIOD_WORD[item.period], rule: RESTOCK_RULE[item.period] })
     : coins < coinCost
-      ? `金币还差 ${num(coinCost - coins)}`
+      ? t("desk.shop.coinsNeedMore", { num: num(coinCost - coins) })
       : lacking
-        ? `还差 ${num(lacking.count - (wallet[lacking.itemId] ?? 0))} ${itemName(lacking.itemId)} · 分解卡牌可得`
+        ? t("desk.shop.itemNeedMore", { num: num(lacking.count - (wallet[lacking.itemId] ?? 0)), itemId: itemName(lacking.itemId) })
         : null
 
   return (
@@ -475,7 +512,7 @@ function Goods({
         {item.reward.kind === "gamble" ? (
           <Odds pool={item.reward.pool} />
         ) : (
-          <ul className="ss-gets" aria-label="买到">
+          <ul className="ss-gets" aria-label={t("desk.shop.gotBought")}>
             {item.reward.items?.map((stack) => (
               <Stack
                 key={stack.itemId}
@@ -493,14 +530,14 @@ function Goods({
             {item.reward.expPool ? (
               <li>
                 <HudIcon name="star" />
-                经验池
+                {t("desk.shop.expPool")}
                 <b>×{num(item.reward.expPool)}</b>
               </li>
             ) : null}
             {item.reward.essence ? (
               <li>
                 <HudIcon name="essence" />
-                闪卡精华
+                {t("desk.shop.foilEssence")}
                 <b>×{num(item.reward.essence)}</b>
               </li>
             ) : null}
@@ -538,7 +575,7 @@ function Goods({
             ))}
           </span>
           <span className="ss-tag__limit">
-            <small>{PERIOD_WORD[item.period]}还能买</small>
+            <small>{t("desk.shop.periodRemaining", { v: PERIOD_WORD[item.period] })}</small>
             <span>
               <b>{num(Math.max(0, item.remaining))}</b> / {num(item.limit)}
             </span>
@@ -547,10 +584,10 @@ function Goods({
         {!soldOut && (
           <div className="ss-buy">
             {max > 1 && (
-              <div className="ss-qty" role="group" aria-label="购买数量">
+              <div className="ss-qty" role="group" aria-label={t("desk.shop.qtyAria")}>
                 <button
                   type="button"
-                  aria-label="少买一个"
+                  aria-label={t("desk.shop.qtyLess")}
                   disabled={count <= 1}
                   onClick={() => setPicked(count - 1)}
                 >
@@ -559,7 +596,7 @@ function Goods({
                 <b aria-live="polite">{count}</b>
                 <button
                   type="button"
-                  aria-label="多买一个"
+                  aria-label={t("desk.shop.qtyMore")}
                   disabled={count >= max}
                   onClick={() => setPicked(count + 1)}
                 >
@@ -576,10 +613,10 @@ function Goods({
               }
             >
               {buyingId === item.id
-                ? "付钱中…"
+                ? t("desk.shop.paying")
                 : count > 1
-                  ? `买 ${count} 个`
-                  : "买下"}
+                  ? t("desk.shop.buyCount", { count })
+                  : t("desk.shop.buyOne")}
             </button>
           </div>
         )}
@@ -660,23 +697,24 @@ function Odds({
 }: {
   pool: Extract<ShopReward, { kind: "gamble" }>["pool"]
 }) {
+  const t = useT()
   const total = pool.reduce((sum, entry) => sum + entry.weight, 0)
   return (
-    <ul className="ss-odds" aria-label="随机开出其中一项">
+    <ul className="ss-odds" aria-label={t("desk.shop.oneOfThese")}>
       {pool.map((entry, index) => {
         const items = entry.items ?? []
         const first = items[0]
         const fullParts = [
           ...items.map((stack) => `${itemName(stack.itemId)} ×${stack.count}`),
           ...(entry.packs ?? []).map((pack) => `${packName(pack.pool)} ×${pack.count}`),
-          ...(entry.expPool ? [`经验池 ×${entry.expPool}`] : []),
-          ...(entry.essence ? [`闪卡精华 ×${entry.essence}`] : []),
+          ...(entry.expPool ? [t("desk.shop.expPoolTimes", { expPool: entry.expPool })] : []),
+          ...(entry.essence ? [t("desk.shop.essenceTimes", { essence: entry.essence })] : []),
         ]
         const shortParts = [
           ...items.map((stack) => `${shortName(stack.itemId)} ×${stack.count}`),
           ...(entry.packs ?? []).map((pack) => `${packName(pack.pool)} ×${pack.count}`),
-          ...(entry.expPool ? [`经验池 ×${entry.expPool}`] : []),
-          ...(entry.essence ? [`闪卡精华 ×${entry.essence}`] : []),
+          ...(entry.expPool ? [t("desk.shop.expPoolTimes", { expPool: entry.expPool })] : []),
+          ...(entry.essence ? [t("desk.shop.essenceTimes", { essence: entry.essence })] : []),
         ]
         return (
           <li key={index} title={fullParts.join(" + ")}>
@@ -709,6 +747,7 @@ function Handed({
   onOpen: (key: number, from: DOMRect) => void
   onTakePack: (key: number, pool: string) => void
 }) {
+  const t = useT()
   const [shaking, setShaking] = useState(false)
   const timer = useRef(0)
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -736,7 +775,7 @@ function Handed({
           </span>
           <span className="ss-sealed__text">
             <b>{item.name}</b>
-            <span>{shaking ? "拆开中…" : "点一下拆开"}</span>
+            <span>{shaking ? t("desk.shop.unboxing") : t("desk.shop.clickToOpen")}</span>
           </span>
         </button>
       </li>
@@ -750,7 +789,7 @@ function Handed({
     <li className="ss-handed is-open" data-kind={item.reward.kind}>
       <div className="ss-handed__head">
         <b>{item.name}</b>
-        <span>{item.reward.kind === "gamble" ? "开出" : "买到"}</span>
+        <span>{item.reward.kind === "gamble" ? t("desk.shop.gotOpened") : t("desk.shop.gotBought")}</span>
       </div>
       <ul className="ss-gets">
         {result.granted.items.map((stack) => (
@@ -765,7 +804,7 @@ function Handed({
               className="ss-pack"
               data-drag-face
               data-draggable
-              title="拖到桌上撕"
+              title={t("desk.shop.dragToTear")}
               onPointerDown={(event) =>
                 startCardPointerDrag(
                   event,
@@ -778,13 +817,13 @@ function Handed({
               <b>×{left}</b>
             </div>
           ))}
-          <span className="ss-handed__note">拖到桌上撕，不拿就留在背包里</span>
+          <span className="ss-handed__note">{t("desk.shop.dragToTearNote")}</span>
         </div>
       )}
       {result.granted.items.length > 0 && (
         <span className="ss-handed__note">
           <HudIcon name="backpack" />
-          碎片已放进背包
+          {t("desk.shop.shardsInBackpack")}
         </span>
       )}
     </li>

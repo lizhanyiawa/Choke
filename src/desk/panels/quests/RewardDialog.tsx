@@ -3,6 +3,7 @@ import { createPortal } from "react-dom"
 
 import { HudIcon, type HudIconName } from "@/desk/hud/HudIcon"
 import type { MailAttachmentLine } from "@choke/shared/mail"
+import { useT } from "@/i18n/messages"
 
 export const REWARD_ICON: Record<MailAttachmentLine["kind"], HudIconName> = {
   coins: "coin",
@@ -18,6 +19,7 @@ export function RewardDialog({ children, onClose }: {
   children: ReactNode
   onClose: () => void
 }) {
+  const t = useT()
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -44,10 +46,10 @@ export function RewardDialog({ children, onClose }: {
         onClose()
       }}
     >
-      <h2 id={titleId}><HudIcon name="check" />领取成功</h2>
+      <h2 id={titleId}><HudIcon name="check" />{t("desk.quests.claimed")}</h2>
       {children}
       <button type="button" className="hud-btn hud-btn--sm hud-btn--primary" onClick={onClose}>
-        确定
+        {t("desk.quests.ok")}
       </button>
     </dialog>,
     document.body,

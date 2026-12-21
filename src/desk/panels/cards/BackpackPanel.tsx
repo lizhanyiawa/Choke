@@ -50,6 +50,7 @@ import type { PoolId } from "@/desk/panels/shop/GachaPanel"
 import { MysteryQuestionnaire, type HeroPrefs } from "./MysteryQuestionnaire"
 import "@/desk/panels/cards/backpack-panel.css"
 import "@/desk/panels/player/ledger-box.css"
+import { useT, translate } from "@/i18n/messages"
 
 type SupplyFocusOption = { id: string; label: string }
 type SupplyOverview = SupplyView & {
@@ -111,21 +112,41 @@ const PACK_ORDER = [
 
 /** 卡包从哪来：和 content/quests.json、supply.json、rewards 里的产出对应 */
 const PACK_SOURCE: Record<PackPool, string> = {
-  normal: "任务、补给箱、远征奖励",
-  golden: "任务、补给箱、远征奖励",
-  radiant: "周常任务",
-  sky: "月常任务",
-  prism: "赛季奖励",
-  bulk: "补给箱",
-  starter: "新手礼包，只发一次",
+  get normal() {
+    return translate(getLocale(), "desk.cards.sourceNormal")
+  },
+  get golden() {
+    return translate(getLocale(), "desk.cards.sourceNormal")
+  },
+  get radiant() {
+    return translate(getLocale(), "desk.cards.sourceRadiant")
+  },
+  get sky() {
+    return translate(getLocale(), "desk.cards.sourceSky")
+  },
+  get prism() {
+    return translate(getLocale(), "desk.cards.sourcePrism")
+  },
+  get bulk() {
+    return translate(getLocale(), "desk.cards.sourceBulk")
+  },
+  get starter() {
+    return translate(getLocale(), "desk.cards.sourceStarter")
+  },
 }
 
 type Tab = "items" | "supply" | "ledger"
 
 const TABS = [
-  { id: "items", label: "物品", icon: "backpack" },
-  { id: "supply", label: "离线补给", icon: "packs" },
-  { id: "ledger", label: "流水", icon: "ledger" },
+  { id: "items", get label() {
+    return translate(getLocale(), "desk.cards.tabItems")
+  }, icon: "backpack" },
+  { id: "supply", get label() {
+    return translate(getLocale(), "desk.cards.tabSupply")
+  }, icon: "packs" },
+  { id: "ledger", get label() {
+    return translate(getLocale(), "desk.cards.tabLedger")
+  }, icon: "ledger" },
 ] as const
 
 type Group = "packs" | "shards" | "money"
@@ -143,9 +164,15 @@ function groupOf(slot: Slot): Group {
 }
 
 const GROUPS: { id: Group; title: string; icon: HudIconName }[] = [
-  { id: "packs", title: "卡包", icon: "packs" },
-  { id: "shards", title: "碎片", icon: "gem" },
-  { id: "money", title: "货币与经验", icon: "coin" },
+  { id: "packs", get title() {
+    return translate(getLocale(), "desk.cards.groupPacks")
+  }, icon: "packs" },
+  { id: "shards", get title() {
+    return translate(getLocale(), "desk.cards.groupShards")
+  }, icon: "gem" },
+  { id: "money", get title() {
+    return translate(getLocale(), "desk.cards.groupMoney")
+  }, icon: "coin" },
 ]
 
 function SlotArt({ slot, className }: { slot: Slot; className?: string }) {
@@ -189,6 +216,7 @@ export function BackpackPanel({
   onOpenGacha: (pool: PoolId) => void
   onHeroClaimed?: () => void
 }) {
+  const t = useT()
   const panel = usePanel()
   const [tab, setTab] = useState<Tab>("items")
   const [inventory, setInventory] = useState<PackInventory | null>(null)
@@ -236,7 +264,7 @@ export function BackpackPanel({
       .catch((reason: unknown) => {
         if (!cancelled)
           setLoadError(
-            reason instanceof Error ? reason.message : "加载背包失败"
+            reason instanceof Error ? reason.message : translate(getLocale(), "desk.cards.loadFailedBackpack")
           )
       })
     fetchMe()
@@ -249,7 +277,7 @@ export function BackpackPanel({
       .catch((reason: unknown) => {
         if (!cancelled)
           setMeError(
-            reason instanceof Error ? reason.message : "读取碎片和货币失败"
+            reason instanceof Error ? reason.message : translate(getLocale(), "desk.cards.loadFailedMe")
           )
       })
     return () => {
@@ -269,7 +297,7 @@ export function BackpackPanel({
       .catch((reason: unknown) => {
         if (!cancelled) {
           setSupplyError(
-            reason instanceof Error ? reason.message : "补给清单读取失败"
+            reason instanceof Error ? reason.message : translate(getLocale(), "desk.cards.loadFailedSupply")
           )
         }
       })
@@ -295,7 +323,7 @@ export function BackpackPanel({
       playSfx("success")
     } catch (reason) {
       setSupplyError(
-        reason instanceof Error ? reason.message : "领取补给失败，请稍后重试"
+        reason instanceof Error ? reason.message : t("desk.cards.claimFailed")
       )
     } finally {
       setClaimingBox(null)
@@ -311,7 +339,7 @@ export function BackpackPanel({
       playSfx("tick")
     } catch (reason) {
       setSupplyError(
-        reason instanceof Error ? reason.message : "调整产出倾向失败"
+        reason instanceof Error ? reason.message : t("desk.cards.focusFailed")
       )
     } finally {
       setFocusing(false)
@@ -338,24 +366,24 @@ export function BackpackPanel({
       list.push({
         kind: "pack",
         id,
-        label: meta?.name ?? `${id}卡包`,
+        label: meta?.name ?? t("desk.cards.packNameFallback", { id }),
         pool: id,
       })
     }
-    list.push({ kind: "mystery", id: MYSTERY_ID, label: "神秘卡包" })
+    list.push({ kind: "mystery", id: MYSTERY_ID, label: t("desk.cards.mysteryPack") })
     for (const rarity of RARITIES) {
       list.push({
         kind: "shard",
         id: shardItemId(rarity),
-        label: `${rarityName(rarity, getLocale())} 碎片`,
+        label: t("desk.cards.shardLabel", { rarity: rarityName(rarity, getLocale()) }),
         rarity,
       })
     }
-    list.push({ kind: "coins", id: "coins", label: "金币" })
-    list.push({ kind: "essence", id: "essence", label: "闪卡精华" })
-    list.push({ kind: "exp", id: "exp", label: "经验池" })
+    list.push({ kind: "coins", id: "coins", label: t("desk.cards.coins") })
+    list.push({ kind: "essence", id: "essence", label: t("desk.cards.essence") })
+    list.push({ kind: "exp", id: "exp", label: t("desk.cards.expPool") })
     return list
-  }, [config, inventory])
+  }, [config, inventory, t])
 
   const countOf = (slot: Slot): number | null => {
     switch (slot.kind) {
@@ -411,12 +439,12 @@ export function BackpackPanel({
 
   if (!userId) {
     return (
-      <DeskStage tag="背包" en="BACKPACK" subtitle="卡包、碎片和货币都收在这里">
+      <DeskStage tag={t("desk.cards.stageTag")} en="BACKPACK" subtitle={t("desk.cards.stageSubtitle")}>
         <div className="ds-card">
           <HudLogin
             icon="backpack"
-            title="登录后查看背包"
-            text="卡包库存、碎片、货币和你的本体卡都放在这里。"
+            title={t("desk.cards.loginToViewBag")}
+            text={t("desk.cards.loginText")}
           />
         </div>
       </DeskStage>
@@ -442,7 +470,7 @@ export function BackpackPanel({
       ? {
           ...each,
           badge: supplyReady,
-          ariaLabel: `${each.label}，${supplyReady} 箱可收`,
+          ariaLabel: t("desk.cards.supplyReadyAria", { label: each.label, supplyReady }),
         }
       : each
   )
@@ -457,8 +485,8 @@ export function BackpackPanel({
         key={slot.id}
         className={`bp-slot bp-slot--${slot.kind} ${on ? "is-selected" : ""} ${count === 0 ? "is-zero" : ""}`}
         aria-pressed={on}
-        aria-label={`${slot.label}，${count == null ? "读取中" : `数量 ${count.toLocaleString("en-US")}`}`}
-        title={draggable ? `${slot.label} · 拖到桌上就能撕` : slot.label}
+        aria-label={`${slot.label}，${count == null ? t("desk.cards.loading") : t("desk.cards.countAria", { toLocaleString: count.toLocaleString("en-US") })}`}
+        title={draggable ? t("desk.cards.dragToTear", { label: slot.label }) : slot.label}
         data-sfx="none"
         data-draggable={draggable || undefined}
         onPointerDown={
@@ -489,13 +517,13 @@ export function BackpackPanel({
     if (group === "packs")
       return inventory ? (
         <>
-          共 <b>{totalPacks.toLocaleString("en-US")}</b> 包
+          {t("desk.cards.totalLead")} <b>{totalPacks.toLocaleString("en-US")}</b> {t("desk.cards.unitPacks")}
         </>
       ) : null
     if (group === "shards")
       return me ? (
         <>
-          共 <b>{shardTotal.toLocaleString("en-US")}</b> 个
+          {t("desk.cards.totalLead")} <b>{shardTotal.toLocaleString("en-US")}</b> {t("desk.cards.unitShards")}
         </>
       ) : null
     return null
@@ -503,17 +531,17 @@ export function BackpackPanel({
 
   return (
     <DeskStage
-      tag="背包"
+      tag={t("desk.cards.stageTag")}
       en="BACKPACK"
       subtitle={
         inventory ? (
           <span className="bp-total">
-            共 <b>{totalPacks.toLocaleString("en-US")}</b> 包
+            {t("desk.cards.totalLead")} <b>{totalPacks.toLocaleString("en-US")}</b> {t("desk.cards.unitPacks")}
           </span>
         ) : loadError ? (
-          "卡包库存没读出来"
+          t("desk.cards.stockFailed")
         ) : (
-          "正在清点……"
+          t("desk.cards.counting")
         )
       }
       actions={
@@ -525,7 +553,7 @@ export function BackpackPanel({
               if (next !== tab) playSfx("tab")
               setTab(next)
             }}
-            label="背包页签"
+            label={t("desk.cards.tabsAria")}
             idPrefix="bp"
           />
         </div>
@@ -548,17 +576,17 @@ export function BackpackPanel({
                     <HudIcon name="warn" />
                     <span>
                       {loadError && meError
-                        ? `背包没读出来：${loadError}`
+                        ? t("desk.cards.bagFailed", { loadError })
                         : loadError
-                          ? `卡包库存没读出来：${loadError}`
-                          : `碎片和货币没读出来：${meError}`}
+                          ? t("desk.cards.stockFailedWith", { loadError: loadError ?? "" })
+                          : t("desk.cards.meFailedWith", { meError: meError ?? "" })}
                     </span>
                     <button
                       type="button"
                       className="hud-btn hud-btn--sm"
                       onClick={retry}
                     >
-                      重试
+                      {t("desk.cards.retry")}
                     </button>
                   </div>
                 )}
@@ -579,7 +607,7 @@ export function BackpackPanel({
               </div>
               <p className="bp-items__drop" aria-hidden={!dropHover}>
                 <HudIcon name="backpack" />
-                松手收进背包
+                {t("desk.cards.dropToStore")}
               </p>
             </section>
 
@@ -607,17 +635,17 @@ export function BackpackPanel({
                       disabled={!selectedCount}
                       onClick={() => onOpenGacha(selected.pool)}
                     >
-                      去抽卡
+                      {t("desk.cards.goOpen")}
                       <HudIcon name="arrow-right" />
                     </button>
                     {selectedCount ? (
                       <p className="bp-inspect__hint">
                         <HudIcon name="packs" />
-                        也可以把格子里的卡包直接拖到桌上撕
+                        {t("desk.cards.dragHint")}
                       </p>
                     ) : (
                       <HudReason>
-                        没有库存：{PACK_SOURCE[selected.pool]}能拿到
+                        {t("desk.cards.outOfStock", { v: PACK_SOURCE[selected.pool] })}
                       </HudReason>
                     )}
                   </>
@@ -626,7 +654,7 @@ export function BackpackPanel({
                   (heroClaimed ? (
                     <span className="hud-chip hud-chip--pink bp-inspect__done">
                       <HudIcon name="check" />
-                      本体卡已获得
+                      {t("desk.cards.signatureClaimed")}
                     </span>
                   ) : !onboarded ? (
                     <button
@@ -636,7 +664,7 @@ export function BackpackPanel({
                         window.dispatchEvent(new Event(INVITE_OPEN_EVENT))
                       }
                     >
-                      打开邀请函领新手礼包
+                      {t("desk.cards.openInvitation")}
                     </button>
                   ) : (
                     <>
@@ -656,15 +684,15 @@ export function BackpackPanel({
                           questionnaire
                         }
                       >
-                        开启神秘卡包
+                        {t("desk.cards.openMystery")}
                       </button>
                       {!selectedCount ? (
-                        <HudReason>背包里没有神秘卡包</HudReason>
+                        <HudReason>{t("desk.cards.noMystery")}</HudReason>
                       ) : !prologueDone ? (
-                        <HudReason>先通关远征序章</HudReason>
+                        <HudReason>{t("desk.cards.clearPrologue")}</HudReason>
                       ) : !linked ? (
                         <HudReason>
-                          先在账号里绑定 osu!，本体卡要用你的 osu! 数据
+                          {t("desk.cards.needLinkOsu")}
                         </HudReason>
                       ) : null}
                     </>
@@ -677,7 +705,7 @@ export function BackpackPanel({
                     className="hud-btn hud-btn--ghost hud-btn--block"
                     onClick={() => panel.open("album")}
                   >
-                    去卡册挑卡
+                    {t("desk.cards.goAlbum")}
                     <HudIcon name="arrow-right" />
                   </button>
                 )}
@@ -687,7 +715,7 @@ export function BackpackPanel({
                     className="hud-btn hud-btn--ghost hud-btn--block"
                     onClick={() => panel.open("market")}
                   >
-                    去市场
+                    {t("desk.cards.goMarket")}
                     <HudIcon name="arrow-right" />
                   </button>
                 )}
@@ -704,7 +732,7 @@ export function BackpackPanel({
             <div className="bp-desk__scroll">
               {supplyNotice && (
                 <p className="bp-supply__notice" role="status">
-                  本次已收下：{supplyNotice}
+                  {t("desk.cards.justClaimed", { supplyNotice })}
                 </p>
               )}
               {supplyError && (
@@ -716,12 +744,12 @@ export function BackpackPanel({
                 <>
                   <header className="bp-supply__head">
                     <div>
-                      <h2>离线补给</h2>
-                      <p>各箱按自己的进度累积，点开箱封签逐个收下。</p>
+                      <h2>{t("desk.cards.tabSupply")}</h2>
+                      <p>{t("desk.cards.supplyIntro")}</p>
                     </div>
                     {supply.focusOptions.length > 0 && (
                       <label className="bp-supply__focus">
-                        <span>之后的产出倾向</span>
+                        <span>{t("desk.cards.focusLabel")}</span>
                         <select
                           value={supply.focus ?? ""}
                           disabled={focusing || !!claimingBox}
@@ -729,14 +757,14 @@ export function BackpackPanel({
                             void changeSupplyFocus(event.target.value || null)
                           }
                         >
-                          <option value="">不偏（均衡）</option>
+                          <option value="">{t("desk.cards.focusNone")}</option>
                           {supply.focusOptions.map((option) => (
                             <option key={option.id} value={option.id}>
                               {option.label}
                             </option>
                           ))}
                         </select>
-                        <small>只影响之后的产出，已攒物资不变。</small>
+                        <small>{t("desk.cards.focusNote")}</small>
                       </label>
                     )}
                   </header>
@@ -761,8 +789,8 @@ export function BackpackPanel({
                               {box.locked
                                 ? box.lockedReason
                                 : box.full
-                                  ? "已满"
-                                  : `已攒 ${formatHours(box.hours)} / ${box.capHours} 小时`}
+                                  ? t("desk.cards.full")
+                                  : t("desk.cards.bankedHours", { hours: formatHours(box.hours), capHours: box.capHours })}
                             </span>
                           </header>
                           {box.summary && <p>{box.summary}</p>}
@@ -779,12 +807,12 @@ export function BackpackPanel({
                                   <span>
                                     <Icon aria-hidden />
                                     {resource.label}
-                                    {box.focus === resource.id && <em>倾向</em>}
+                                    {box.focus === resource.id && <em>{t("desk.cards.focusTag")}</em>}
                                   </span>
                                   <b>
                                     {resource.amount > 0
                                       ? `×${resource.amount.toLocaleString("en-US")}`
-                                      : `未满 1 个 · 约 ${formatPerDay(resource.perDay)} / 天`}
+                                      : t("desk.cards.underOne", { perDay: formatPerDay(resource.perDay) })}
                                   </b>
                                 </li>
                               )
@@ -798,10 +826,10 @@ export function BackpackPanel({
                               onClick={() => void claimOneBox(box.id)}
                             >
                               {claimingBox === box.id
-                                ? "收取中…"
+                                ? t("desk.cards.claiming")
                                 : claimable
-                                  ? "拆封收下"
-                                  : "还没攒到"}
+                                  ? t("desk.cards.unsealClaim")
+                                  : t("desk.cards.notReady")}
                             </button>
                           )}
                         </article>
@@ -813,8 +841,8 @@ export function BackpackPanel({
                 <div className="bp-supply__state" role="status">
                   <span>
                     {supplyError
-                      ? "补给清单暂时无法读取。"
-                      : "正在读取补给清单…"}
+                      ? t("desk.cards.supplyUnavailable")
+                      : t("desk.cards.supplyLoading")}
                   </span>
                   {supplyError && (
                     <button
@@ -822,7 +850,7 @@ export function BackpackPanel({
                       className="hud-btn hud-btn--sm"
                       onClick={retry}
                     >
-                      重试
+                      {t("desk.cards.retry")}
                     </button>
                   )}
                 </div>
@@ -837,7 +865,7 @@ export function BackpackPanel({
             className="bp-desk bp-ledger"
           >
             <LedgerList userId={userId} />
-            <p className="bp-ledger__foot">只记录上线之后的变化。</p>
+            <p className="bp-ledger__foot">{t("desk.cards.ledgerFoot")}</p>
           </section>
         )}
       </div>
@@ -865,47 +893,53 @@ function factsOf(slot: Slot, packSize: number): Facts {
   switch (slot.kind) {
     case "pack":
       return {
-        what: `一包 ${packSize} 张卡，撕开就写进卡册`,
+        what: translate(getLocale(), "desk.cards.packWhat", { packSize }),
         from: PACK_SOURCE[slot.pool],
-        use: "拖到桌上撕开，或者去抽卡面板开",
+        use: translate(getLocale(), "desk.cards.packUse"),
       }
     case "mystery":
       return {
-        what: "只有 1 张卡：用你的 osu! 数据做的本体卡",
-        from: "新手礼包",
-        use: "通关序章、绑定 osu! 后在这里开启",
+        what: translate(getLocale(), "desk.cards.mysteryWhat"),
+        from: translate(getLocale(), "desk.cards.mysteryFrom"),
+        use: translate(getLocale(), "desk.cards.mysteryUse"),
       }
     case "shard":
       return {
-        what: `${rarityName(slot.rarity, getLocale())} 品质的碎片`,
-        from: `分解同品质的卡，每张得 ${SHARDS_PER_DISMANTLE} 个`,
-        use: "卡牌详情里洗技能；商店里换碎片盲盒",
+        what: translate(getLocale(), "desk.cards.shardWhat", { rarity: rarityName(slot.rarity, getLocale()) }),
+        from: translate(getLocale(), "desk.cards.shardFrom", { SHARDS_PER_DISMANTLE }),
+        use: translate(getLocale(), "desk.cards.shardUse"),
       }
     case "coins":
       return {
-        what: "通用货币",
-        from: "任务、补给箱、远征、在市场卖卡",
-        use: "洗技能、在市场买卡、商店",
+        what: translate(getLocale(), "desk.cards.coinWhat"),
+        from: translate(getLocale(), "desk.cards.coinFrom"),
+        use: translate(getLocale(), "desk.cards.coinUse"),
       }
     case "essence":
       return {
-        what: "镀闪用的材料",
-        from: "分解闪卡",
-        use: "卡牌详情里给卡镀闪",
+        what: translate(getLocale(), "desk.cards.essenceWhat"),
+        from: translate(getLocale(), "desk.cards.essenceFrom"),
+        use: translate(getLocale(), "desk.cards.essenceUse"),
       }
     case "exp":
       return {
-        what: "全队共享的经验",
-        from: "远征攒下的经验先放进这里",
-        use: "卡牌详情里分给想升级的卡",
+        what: translate(getLocale(), "desk.cards.expWhat"),
+        from: translate(getLocale(), "desk.cards.expFrom"),
+        use: translate(getLocale(), "desk.cards.expUse"),
       }
   }
 }
 
 const FACT_ROWS: { key: keyof Facts; label: string; icon: HudIconName }[] = [
-  { key: "what", label: "是什么", icon: "info" },
-  { key: "from", label: "从哪来", icon: "map" },
-  { key: "use", label: "用在哪", icon: "sparkle" },
+  { key: "what", get label() {
+    return translate(getLocale(), "desk.cards.factWhat")
+  }, icon: "info" },
+  { key: "from", get label() {
+    return translate(getLocale(), "desk.cards.tabFrom")
+  }, icon: "map" },
+  { key: "use", get label() {
+    return translate(getLocale(), "desk.cards.tabUse")
+  }, icon: "sparkle" },
 ]
 
 /** 右侧说明的上半部分：选中物品的大图、名称、数量、三行说明 */
@@ -925,6 +959,7 @@ function Inspect({
   heroFace: ReturnType<typeof toFace> | null
   justOpened: boolean
 }) {
+  const t = useT()
   const shown =
     count == null ? (failed ? "?" : "…") : count.toLocaleString("en-US")
 
@@ -936,18 +971,18 @@ function Inspect({
         </div>
         <h2>{heroFace.name}</h2>
         <p className="bp-inspect__sub">
-          {justOpened ? "神秘卡包已开启" : "你的本体卡"}
+          {justOpened ? t("desk.cards.mysteryOpened") : t("desk.cards.yourHeroCard")}
         </p>
         <HudStats>
-          <HudStat label="品质">
+          <HudStat label={t("desk.cards.statRarity")}>
             {rarityName(heroFace.rarity, getLocale())}
           </HudStat>
-          <HudStat label="战力">
+          <HudStat label={t("desk.cards.statPower")}>
             {battlePower(heroFace).toLocaleString("en-US")}
           </HudStat>
         </HudStats>
         <p className="bp-inspect__note">
-          本体卡稀有度来自公开排行榜；osu! 数据只提供个人数值加成。
+          {t("desk.cards.heroRarityNote")}
         </p>
       </div>
     )
@@ -956,9 +991,9 @@ function Inspect({
   const facts = factsOf(slot, packSize)
   const unit =
     slot.kind === "pack" || slot.kind === "mystery"
-      ? "包"
+      ? t("desk.cards.unitPacks")
       : slot.kind === "shard"
-        ? "个"
+        ? t("desk.cards.unitShards")
         : ""
 
   return (

@@ -1,0 +1,158 @@
+import type { SectionDict } from "./types"
+
+/**
+ * 【卡包库与开包】卡包库存、开包动画与结算。
+ *
+ * 目录：
+ *    1. packs.*  卡包库
+ *    2. opening.*  开包
+ *
+ * 每条是 "key": { zh, en }，中英文紧挨着改；{name} 是插值占位符，两种语言必须写同样的占位符。
+ */
+export const pack = {
+  // ───── 1. 卡包库（packs.*）─────
+  "packs.title": { zh: "开包", en: "Open packs" },
+  "packs.backpackLink": { zh: "查看背包", en: "View backpack" },
+  "packs.noTypes": { zh: "没有可用的卡包类型", en: "No pack types available" },
+  "packs.loadingConfig": { zh: "加载卡包配置…", en: "Loading pack config…" },
+  "packs.pick": { zh: "选择卡包", en: "Choose pack" },
+  "packs.pagePrev": { zh: "上一页卡包", en: "Previous packs" },
+  "packs.pageNext": { zh: "下一页卡包", en: "Next packs" },
+  "packs.note.normal": {
+    zh: "日常主力的燃料包，主要出普通到史诗。",
+    en: "The everyday workhorse. Mostly Common through Epic.",
+  },
+  "packs.note.golden": {
+    zh: "抬档包，非凡、稀有、史诗密度高，偶尔出传说。",
+    en: "A step up: dense in Uncommon, Rare and Epic, with the odd Legendary.",
+  },
+  "packs.note.radiant": {
+    zh: "传说主供包，四分之一的卡是传说。",
+    en: "The main Legendary source. One card in four is Legendary.",
+  },
+  "packs.note.sky": {
+    zh: "月见资产包，神话和传说是常客。",
+    en: "Monthly asset pack. Mythic and Legendary show up often.",
+  },
+  "packs.note.prism": {
+    zh: "资产尾包，过半是神话，还有机会见到棱彩。",
+    en: "Top-end pack. Over half are Mythic, and Prismatic can drop.",
+  },
+  "packs.note.bulk": {
+    zh: "补给箱产出的走量包，不出镜像卡。",
+    en: "High-volume packs from Supply Crates. No mirror cards.",
+  },
+  "packs.note.starter": {
+    zh: "新手礼包。最后一包若之前没出过传说，会补一张传说。",
+    en: "Starter pack. If no Legendary showed up earlier, the last pack adds one.",
+  },
+  "packs.optionStock": { zh: "{name} · 库存 {n} 包", en: "{name} · {n} in stock" },
+  "packs.stockCount": { zh: "库存 {n} 包", en: "{n} packs in stock" },
+  "packs.stockFail": { zh: "库存读取失败", en: "Failed to load stock" },
+  "packs.stockLoading": { zh: "加载库存…", en: "Loading stock…" },
+  "packs.perPack": { zh: "每包 {n} 张", en: "{n} cards per pack" },
+  "packs.skip": { zh: "跳过动画", en: "Skip animation" },
+  "packs.opening": { zh: "开启中…", en: "Opening…" },
+  "packs.notReady": { zh: "库存未就绪", en: "Stock not ready" },
+  "packs.none": { zh: "没有卡包", en: "No packs" },
+  "packs.emptyTitle": { zh: "您目前没有卡包", en: "You have no packs" },
+  "packs.emptyDesc": { zh: "可以通过以下渠道获得：", en: "You can obtain packs from the following:" },
+  "packs.source.shop": { zh: "前往商店购买", en: "Buy in Shop" },
+  "packs.source.quests": { zh: "完成任务领取", en: "Complete Quests" },
+  "packs.source.expedition": { zh: "参与远征掉落", en: "Play Expeditions" },
+  "packs.source.supply": { zh: "开启每日补给", en: "Open Supply Crates" },
+  "packs.open1": { zh: "开 1 包", en: "Open 1 pack" },
+  "packs.batching": { zh: "连开中…", en: "Opening batch…" },
+  "packs.batch": { zh: "连开 {n} 包", en: "Open {n} packs" },
+  "packs.openFail": { zh: "开包失败", en: "Failed to open pack" },
+  "packs.batchFail": { zh: "连开失败", en: "Batch open failed" },
+  "packs.odds.aria": { zh: "单张概率", en: "Per-card odds" },
+  "packs.odds.button": { zh: "概率公示", en: "Odds" },
+  "packs.odds.eventTitle": { zh: "单张基础概率", en: "Base per-card odds" },
+  "packs.odds.title": { zh: "单张概率", en: "Per-card odds" },
+  "packs.foil": { zh: "闪卡", en: "Foil" },
+  "packs.mirrorRate": { zh: "{rate} 额外镜像卡", en: "{rate} bonus mirror" },
+  "packs.mirrorNone": { zh: "不含镜像卡", en: "No mirror cards" },
+  "packs.rules.button": { zh: "规则", en: "Rules" },
+  "packs.rules.aria": { zh: "查看开包规则", en: "View pack rules" },
+  "packs.rules.title": { zh: "开包规则说明", en: "Pack Rules" },
+  "packs.rules.foilTitle": { zh: "闪卡独立计算", en: "Independent Foil Roll" },
+  "packs.rules.foilBody": {
+    zh: "每张卡在决定稀有度后，会独立判定一次是否为闪卡（概率随卡包档位提升），不会挤占稀有度概率。",
+    en: "After a card's rarity is rolled, its foil chance is rolled independently (higher-tier packs have higher foil rates) and does not affect rarity odds.",
+  },
+  "packs.rules.mirrorTitle": { zh: "镜像卡机制", en: "Bonus Mirror Cards" },
+  "packs.rules.mirrorBody": {
+    zh: "除补给卡包外，每次开包有 {rate} 概率额外附赠第 6 张镜像卡（不占用原有卡位）。镜像卡可作为同名本体卡的共鸣材料，也可在市场单独交易。",
+    en: "Except for Supply Packs, each pack has a {rate} chance to include an extra 6th Mirror card without taking up a normal slot. Mirror cards can be used as resonance material for their base card or traded separately.",
+  },
+  "packs.rules.starterTitle": { zh: "新手包保底", en: "Starter Pack Pity" },
+  "packs.rules.starterBody": {
+    zh: "开启最后一包新手卡包时，若此前所有新手卡包均未出过传说卡，则必定补出 1 张传说卡。",
+    en: "If no Legendary card has dropped before your very last Starter Pack, that final pack is guaranteed to grant a Legendary card.",
+  },
+  "packs.list.total": { zh: "共 {n} 包", en: "{n} packs total" },
+  "packs.list.stock": { zh: "库存 {n} 包", en: "{n} packs in stock" },
+  "packs.list.bound": { zh: "绑定", en: "Bound" },
+  "packs.heroClaimed": { zh: "本体卡已获得", en: "Signature card claimed" },
+  "packs.haul.unit": { zh: "张", en: "cards" },
+  "packs.haul.mirror": { zh: "镜像", en: "Mirror" },
+  "packs.haul.foilTag": { zh: "闪", en: "Foil" },
+  "packs.haul.close": { zh: "完成", en: "Done" },
+  "packs.multi.title": { zh: "连开 {n} 包 · 共 {m} 张", en: "{n} packs · {m} cards" },
+  "packs.multi.packNo": { zh: "第 {n} 包", en: "Pack {n}" },
+  "packs.multi.slashHint": {
+    zh: "向右一划横斩 {n} 包 · 点击或按空格连撕",
+    en: "Swipe right to slash all {n} · tap or press Space to tear",
+  },
+  "packs.multi.slash": { zh: "一刀横斩 {n} 包", en: "Slash all {n}" },
+  "packs.multi.skip": { zh: "直接看结果", en: "Show results" },
+  "packs.multi.aces": { zh: "封面王牌", en: "Pack aces" },
+  "packs.multi.loot": { zh: "全部战利品", en: "All pulls" },
+  "packs.multi.viewAria": { zh: "战利品排列方式", en: "Sort pulls" },
+  "packs.multi.byPack": { zh: "按卡包", en: "By pack" },
+  "packs.multi.byRarity": { zh: "按稀有度", en: "By rarity" },
+  "packs.multi.again": { zh: "再来 {n} 包", en: "Open {n} more" },
+  "packs.multi.againShort": {
+    zh: "库存还剩 {m} 包，不够再连开 {n} 包",
+    en: "Only {m} left in stock, need {n} to open again",
+  },
+  "packs.multi.done": { zh: "收下完成", en: "Collect" },
+
+  // ───── 2. 开包（opening.*）─────
+  "opening.aria": { zh: "开包", en: "Open pack" },
+  "opening.settleAria": { zh: "开包结算", en: "Pack results" },
+  "opening.tearHint": {
+    zh: "拖住顶部的撕条往左撕开，也可以直接点一下卡包",
+    en: "Hold the tear strip along the top and pull left, or just tap the pack",
+  },
+  "opening.tearAria": { zh: "撕开卡包", en: "Tear open pack" },
+  "opening.busy": { zh: "开启中…", en: "Opening…" },
+  "opening.tapHold": { zh: "点击卡面或按空格收起", en: "Tap the card or press space to close" },
+  "opening.tapSkip": { zh: "点击或按空格跳过", en: "Tap or press space to skip" },
+  "opening.flipTop": { zh: "点最上面那张翻开 · 还剩 {n} 张", en: "Flip the top card · {n} left" },
+  "opening.inAlbum": { zh: "本包已收入卡册", en: "This pack is in your album" },
+  "opening.dragHint": {
+    zh: "把卡拖到下面的框里单张放到桌面，或者一次处理全部",
+    en: "Drag a card into the box below to put it on the desk, or handle them all at once",
+  },
+  "opening.bonusSay": { zh: "额外获得：{name} 的镜像，{rarity}", en: "Bonus: {name}'s mirror, {rarity}" },
+  "opening.saySimple": { zh: "{name}，{rarity}，还剩 {n} 张", en: "{name}, {rarity}, {n} left" },
+  "opening.bonusTitle": { zh: "额外获得：{name} 的镜像 · {rarity}", en: "Bonus: {name}'s mirror · {rarity}" },
+  "opening.flipAria": { zh: "翻开这张卡", en: "Flip this card" },
+  "opening.cardAria": { zh: "{name}，{rarity}", en: "{name}, {rarity}" },
+  "opening.bonusTag": { zh: "额外镜像", en: "Mirror" },
+  "opening.gotCards": { zh: "获得 {n} 张卡", en: "Got {n} cards" },
+  "opening.tallyAria": { zh: "本包稀有度汇总", en: "Rarity summary" },
+  "opening.close": { zh: "关闭", en: "Close" },
+  "opening.nextPack": { zh: "继续开包（剩余 {n} 包）", en: "Open next pack ({n} left)" },
+  "opening.flipAll": { zh: "全部翻开", en: "Flip all" },
+  "opening.closeAria": { zh: "关闭开包", en: "Close pack opening" },
+  "opening.closeKeepAria": { zh: "关闭开包，卡牌收进卡册", en: "Close pack opening, cards go to your album" },
+  "opening.skipConfirm": {
+    zh: "还有 {n} 张 E 及以上的卡没翻开，确定跳过？",
+    en: "{n} cards rated E or higher are still face down. Skip them?",
+  },
+  "opening.keepFlipping": { zh: "继续翻", en: "Keep flipping" },
+  "opening.skipAnyway": { zh: "确定跳过", en: "Skip anyway" },
+} satisfies SectionDict

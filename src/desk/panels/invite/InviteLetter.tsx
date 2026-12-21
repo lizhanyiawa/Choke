@@ -20,22 +20,20 @@ import { GuestLoginButton } from "@/desk/login/GuestLoginButton"
 import { EmailAuthForm } from "@/desk/login/EmailAuthForm"
 import {
   INVITE_OPEN_EVENT,
-  hasTossed,
-  isTossSynced,
   markInviteOpened,
-  markTossSynced,
-  markTossed,
   readInviteOpened,
   readInvitePos,
   saveInvitePos,
 } from "@/desk/lib/invite"
+import { emitTutorialEvent } from "@/tutorial/events"
 import { useCardStats, useGameConfig } from "@/desk/session/useGameConfig"
 import "@/desk/panels/invite/invite-letter.css"
+import { useT } from "@/i18n/messages"
 
 const ENV_W = 184
 const ENV_H = 120
-/** 默认放在卡册与发牌区之间，离开抽屉和按钮。 */
-const DEFAULT_POS = { x: 0.215, y: 0.395 }
+/** 默认放在桌面上方偏右空位，避开左侧卡册和 x=0.3/y=0.3 的发包落点。 */
+const DEFAULT_POS = { x: 0.56, y: 0.12 }
 /** 松手时信封露在桌面里的面积不到这个比例，就算扔出去了 */
 const KEEP_VISIBLE = 0.6
 /** 第一次弹出等桌上物件发完牌再上来 */
@@ -45,6 +43,7 @@ export interface InviteUser {
   id: string
   username: string
   onboarded: boolean
+  inviteTossed?: boolean
 }
 
 interface Props {
@@ -72,6 +71,7 @@ const clamp = (value: number, min: number, max: number) =>
 
 /** 信封本身：拆过就露出半截信纸、没有火漆 */
 function EnvelopeBody({ opened }: { opened: boolean }) {
+  const t = useT()
   return (
     <div className="invite-env__body">
       <i className="invite-env__back" />
@@ -84,14 +84,15 @@ function EnvelopeBody({ opened }: { opened: boolean }) {
       <i className="invite-env__flap" />
       {!opened && <i className="invite-env__seal" />}
       <span className="invite-env__label">
-        邀请函<em>INVITATION</em>
+        {t("tutorial.invite.letterTitle")}<em>INVITATION</em>
       </span>
     </div>
   )
 }
 
 /**
- * 桌上的邀请函。没登录或没领新手礼包时从桌面底边弹上来；拆过一次之后一直留在桌上（开封的样子）。
+ * 桌上的邀请函。没登录或没领新手礼包时从桌面底边弹上来；已经领过、常驻桌上时和其他物件一样从顶栏下落桌。
+ * 拆过一次之后一直留在桌上（开封的样子）。
  * 按住能拖，扔出桌面会重新从底边弹回来；登录用户第一次这么干会解锁一个本地成就，信的内容也跟着变。
  * 拖到桌沿的抽屉上就收进去，收着时不再自动弹出；在抽屉里点它照样拆开读，拖出来落在松手的地方。
  */
@@ -109,14 +110,16 @@ export function InviteLetter({
   drawerSlot,
   forceVisible = false,
 }: Props) {
-  const [opened, setOpened] = useState(readInviteOpened)
-  const [tossed, setTossed] = useState(hasTossed)
-  const [pos, setPos] = useState(() => readInvitePos() ?? DEFAULT_POS)
+  const t = useT()
+  const userId = user?.id
+  const [opened, setOpened] = useState(() => readInviteOpened(userId))
+  const [tossedLocal, setTossedLocal] = useState(false)
+  const tossed = Boolean(user?.inviteTossed || tossedLocal)
+  const [pos, setPos] = useState(() => readInvitePos(userId) ?? DEFAULT_POS)
   /** 每弹一次 +1，换 key 让上升动画重播 */
   const [pops, setPops] = useState(0)
   /** 从抽屉里拿出来的信直接摆在桌上，不再播从底边升上来的动画 */
   const [rise, setRise] = useState(true)
-  const [summoned, setSummoned] = useState(false)
   const [reading, setReading] = useState<{ sealed: boolean } | null>(null)
   const [dragging, setDragging] = useState(false)
   const [escaping, setEscaping] = useState(false)
@@ -126,33 +129,25 @@ export function InviteLetter({
     playSfx("paper")
     setReading({ sealed: !opened })
     if (!opened) {
-      markInviteOpened()
+      markInviteOpened(userId)
       setOpened(true)
     }
-  }, [opened])
+  }, [opened, userId])
 
-  /** 告诉服务端扔过了；失败了不记「已同步」，下次进桌面再补报。第一次解锁时弹成就通知条（音效由通知条自己放） */
-  const reportToss = useCallback((userId: string) => {
-    reportInviteToss(userId)
+  /** 告诉服务端扔过了；第一次解锁时弹成就通知条（音效由通知条自己放） */
+  const reportToss = useCallback((targetUserId: string) => {
+    reportInviteToss(targetUserId)
       .then((res) => {
-        markTossSynced(userId)
         if (res.achievement) showAchievementToast({ name: res.achievement, isHidden: true })
       })
-      .catch(() => {})
+      .catch(() => { })
   }, [])
-
-  // 以前扔过的（只记在本机的旧版成就）补报给服务端，拿上奖励
-  const userId = user?.id
-  useEffect(() => {
-    if (userId && hasTossed() && !isTossSynced(userId)) reportToss(userId)
-  }, [userId, reportToss])
 
   useEffect(() => {
     const onSummon = () => {
-      setSummoned(true)
       setRise(true)
       setPos(DEFAULT_POS)
-      saveInvitePos(null)
+      saveInvitePos(userId, null)
       setPops((value) => value + 1)
       // 收在抽屉里：取出来弹上桌面，顺手拆开
       if (stowed) {
@@ -162,15 +157,15 @@ export function InviteLetter({
     }
     window.addEventListener(INVITE_OPEN_EVENT, onSummon)
     return () => window.removeEventListener(INVITE_OPEN_EVENT, onSummon)
-  }, [stowed, onStow, openLetter])
+  }, [stowed, onStow, openLetter, userId])
 
   const needed = ready && (!user || !user.onboarded)
-  if (!stowed && (!ready || !(needed || opened || summoned || forceVisible)))
-    return null
+  if (!stowed && !ready && !forceVisible) return null
 
   const left = clamp(pos.x * stageSize.w, 8, stageSize.w - ENV_W - 8)
   const top = clamp(pos.y * stageSize.h, 8, stageSize.h - ENV_H - 22)
   const rising = rise && (needed || pops > 0 || forceVisible)
+  const dealt = rise && !rising
 
   // 开封翻盖向上伸出本体高度的 62%；留出旋转边距后，按完整外形缩进抽屉格子。
   const drawerFlap = opened ? ENV_H * 0.62 : 0
@@ -180,11 +175,10 @@ export function InviteLetter({
   const toss = () => {
     playSfx("paper")
     setPos(DEFAULT_POS)
-    saveInvitePos(null)
+    saveInvitePos(userId, null)
     setRise(true)
     if (user) {
-      markTossed()
-      setTossed(true)
+      setTossedLocal(true)
       reportToss(user.id)
     }
     setPops((value) => value + 1)
@@ -275,7 +269,7 @@ export function InviteLetter({
         onStow(true)
         drawer.current?.bump()
         playSfx("thud")
-        onToast("邀请函收进了抽屉")
+        onToast(t("tutorial.invite.letterStowed"))
         return
       }
       if (out && ev.type === "pointerup") {
@@ -290,7 +284,7 @@ export function InviteLetter({
       // 先让新位置落到 DOM 上再撤掉拖动位移，免得闪回原位一帧
       flushSync(() => setPos(next))
       el.style.transform = ""
-      saveInvitePos(next)
+      saveInvitePos(userId, next)
       playSfx("paper")
     }
 
@@ -325,7 +319,6 @@ export function InviteLetter({
     flushSync(() => {
       setPos({ x: base.left / area.width, y: base.top / area.height })
       setRise(false)
-      setSummoned(true)
       setDragging(true)
       onStow(false)
     })
@@ -370,6 +363,7 @@ export function InviteLetter({
     width: ENV_W,
     height: ENV_H,
     "--rise": `${stageSize.h - top + 30}px`,
+    "--deal-x": `${stageSize.w / 2 - (left + ENV_W / 2)}px`,
     "--rise-delay": pops === 0 ? `${FIRST_RISE_DELAY}ms` : "0ms",
   } as CSSProperties
 
@@ -377,6 +371,7 @@ export function InviteLetter({
     "invite-env",
     opened && "is-open",
     rising && "is-rising",
+    dealt && "is-dealt",
     dragging && "is-dragging",
     escaping && "is-escaping",
   ]
@@ -391,10 +386,11 @@ export function InviteLetter({
           key={pops}
           className={classes}
           style={style}
+          data-tutorial-id="invite-letter"
           role="button"
           tabIndex={0}
           aria-label={
-            opened ? "邀请函（已拆开），点开再读一遍" : "邀请函，点开拆封"
+            opened ? t("tutorial.invite.letterOpenedAria") : t("tutorial.invite.letterSealedAria")
           }
           onPointerDown={onPointerDown}
           onKeyDown={(event) => {
@@ -417,8 +413,8 @@ export function InviteLetter({
             tabIndex={0}
             aria-label={
               opened
-                ? "邀请函（已拆开）：点开再读一遍，拖回桌面"
-                : "邀请函：点开拆封，拖回桌面"
+                ? t("tutorial.invite.letterOpenedHint")
+                : t("tutorial.invite.letterSealedHint")
             }
             onPointerDown={onCellDown}
             onKeyDown={(event) => {
@@ -449,7 +445,7 @@ export function InviteLetter({
                 <EnvelopeBody opened={opened} />
               </div>
             </div>
-            <span className="desk-drawer__tag">邀请函</span>
+            <span className="desk-drawer__tag">{t("tutorial.invite.letterTitle")}</span>
           </div>,
           drawerSlot
         )}
@@ -487,8 +483,8 @@ function LetterModal({
   tossed,
   onClose,
   onClaimed,
-  onOpenBackpack,
 }: ModalProps) {
+  const t = useT()
   const [claiming, setClaiming] = useState(false)
   const [granted, setGranted] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -498,8 +494,19 @@ function LetterModal({
   const signInRef = useRef<HTMLButtonElement>(null)
   const osuRef = useRef<HTMLAnchorElement>(null)
   const modalRef = useRef<HTMLDivElement>(null)
+  const claimedInModal = useRef(false)
   const config = useGameConfig()
   const stats = useCardStats()
+
+  useEffect(() => {
+    emitTutorialEvent("invite-opened")
+    return () => {
+      emitTutorialEvent("invite-closed")
+      if (claimedInModal.current) {
+        emitTutorialEvent("invite-claimed")
+      }
+    }
+  }, [])
 
   // Esc 关闭、焦点移进信里、关闭后还给触发者；useModal 会拦下 Esc，底下翻开的书不会跟着合上
   useModal(modalRef, { onClose })
@@ -530,13 +537,14 @@ function LetterModal({
     setError(null)
     try {
       await onboard()
+      claimedInModal.current = true
       playSfx("success")
       setGranted(true)
       onClaimed()
     } catch (reason) {
       playSfx("error")
       setError(
-        reason instanceof Error ? reason.message : "领取失败，请稍后再试"
+        reason instanceof Error ? reason.message : t("tutorial.invite.claimFailed")
       )
     } finally {
       setClaiming(false)
@@ -545,7 +553,7 @@ function LetterModal({
 
   const back = (
     <button type="button" className="invite-paper__btn" onClick={onClose}>
-      返回桌面
+      {t("tutorial.invite.backToDesk")}
     </button>
   )
   const claimButton = (
@@ -555,7 +563,7 @@ function LetterModal({
       onClick={() => void claim()}
       disabled={claiming}
     >
-      {claiming ? "领取中…" : "领取新手礼包"}
+      {claiming ? t("tutorial.invite.claiming") : t("tutorial.invite.claimStarter")}
     </button>
   )
 
@@ -565,36 +573,39 @@ function LetterModal({
       ? `${Math.floor(stats.total / 10000)} 万+`
       : String(stats.total)
     : "—"
+  const starterItems = config?.starterPacks ?? [
+    { id: "starter", name: t("tutorial.invite.packStarter"), count: 45 },
+    { id: "golden", name: t("tutorial.invite.packGolden"), count: 5 },
+    { id: "mystery", name: t("tutorial.invite.packMystery"), count: 1 },
+  ]
+  const starterSummary = starterItems
+    .map((pack) => t("tutorial.invite.packCount", { count: pack.count, name: pack.name }))
+    .join(" + ")
 
   let body
   if (granted) {
     body = (
       <>
-        <span className="invite-paper__eyebrow">新手礼包 · 已发放</span>
-        <h2>礼包已经放进背包了</h2>
+        <span className="invite-paper__eyebrow">{t("tutorial.invite.deliveredEyebrow")}</span>
+        <h2>{t("tutorial.invite.deliveredTitle")}</h2>
         <ul className="invite-paper__gifts">
-          <li>
-            <b>×30</b>
-            <span>普通卡包</span>
-          </li>
+          {starterItems.map((pack) => (
+            <li key={pack.id}>
+              <b>×{pack.count}</b>
+              <span>{pack.name}</span>
+            </li>
+          ))}
         </ul>
         <p>
-          普通卡包用桌上的发牌按钮发到桌面，点开就能拆。神秘卡包里是你的本体卡，要先通关序章才能开。
+          {t("tutorial.invite.deliveredBody")}
         </p>
         <div className="invite-paper__actions">
           <button
             type="button"
             className="invite-paper__btn"
-            onClick={onOpenBackpack}
-          >
-            去背包开神秘卡包
-          </button>
-          <button
-            type="button"
-            className="invite-paper__btn invite-paper__btn--ghost"
             onClick={onClose}
           >
-            返回桌面
+            {t("tutorial.invite.closeToDeal")}
           </button>
         </div>
       </>
@@ -602,16 +613,16 @@ function LetterModal({
   } else if (user && tossed) {
     body = (
       <>
-        <span className="invite-paper__eyebrow">又见面了 · 第二封</span>
-        <h2>{user.username}，它又回来了</h2>
+        <span className="invite-paper__eyebrow">{t("tutorial.invite.returnedEyebrow")}</span>
+        <h2>{t("tutorial.invite.returnedTitle", { username: user.username })}</h2>
         <p>
-          你刚才把这封邀请函扔出了桌子。它在地上滚了两圈，又从桌子底下爬了回来——看得出来，它是真心想请你入座。
+          {t("tutorial.invite.returnedBody")}
         </p>
         <p className="invite-paper__stamp">
-          成就「扔不掉的邀请函」已记入成就页
+          {t("tutorial.invite.returnedAchievement")}
         </p>
         {!user.onboarded && (
-          <p>对了，新手礼包还没领：30 个普通卡包。</p>
+          <p>{t("tutorial.invite.returnedUnclaimed", { starterSummary })}</p>
         )}
         <div className="invite-paper__actions">
           {user.onboarded ? back : claimButton}
@@ -621,8 +632,8 @@ function LetterModal({
   } else if (!user && view === "auth") {
     body = (
       <>
-        <span className="invite-paper__eyebrow">入座登记</span>
-        <h2>登录 / 注册</h2>
+        <span className="invite-paper__eyebrow">{t("tutorial.invite.registerEyebrow")}</span>
+        <h2>{t("tutorial.invite.loginSignup")}</h2>
         <a
           ref={osuRef}
           className="invite-paper__btn invite-paper__btn--wide"
@@ -637,13 +648,13 @@ function LetterModal({
             setJumping(true)
           }}
         >
-          {jumping ? "正在前往 osu!…" : "用 osu! 登录"}
+          {jumping ? t("tutorial.invite.jumpingToOsu") : t("tutorial.invite.loginWithOsu")}
         </a>
         <p className="invite-paper__hint invite-paper__center">
-          首次登录会自动建号。通关序章后，开神秘卡包领取本体卡。
+          {t("tutorial.invite.firstLoginNote")}
         </p>
         <div className="login-divider" role="separator">
-          <span>或者用邮箱</span>
+          <span>{t("tutorial.invite.orEmail")}</span>
         </div>
         <EmailAuthForm />
         <button
@@ -651,32 +662,31 @@ function LetterModal({
           className="invite-paper__back"
           onClick={() => setView("intro")}
         >
-          <span aria-hidden>‹</span> 返回邀请函
+          <span aria-hidden>‹</span> {t("tutorial.invite.backToLetter")}
         </button>
       </>
     )
   } else if (!user) {
     body = (
       <>
-        <span className="invite-paper__eyebrow">致每一位 osu! 玩家</span>
-        <h2>诚邀你入座 Choke!</h2>
-        <p>这里把 osu! 玩家做成一张张卡：开包、收藏、组好卡组上桌对战。</p>
+        <span className="invite-paper__eyebrow">{t("tutorial.invite.officialEyebrow")}</span>
+        <h2>{t("tutorial.invite.officialTitle")}</h2>
+        <p>{t("tutorial.invite.officialPitch")}</p>
         <p>
-          用 osu!
-          账号登录后，我们会读取你的公开排名与游玩数据，做出属于你的本体卡，再送你一份新手礼包。
+          {t("tutorial.invite.officialOffer")}
         </p>
         <ul className="invite-paper__facts">
           <li>
             <b>{cardsLabel}</b>
-            <span>玩家卡池</span>
+            <span>{t("tutorial.invite.statPlayerPool")}</span>
           </li>
           <li>
             <b>{RARITIES.length}</b>
-            <span>品质档位</span>
+            <span>{t("tutorial.invite.statRarityTiers")}</span>
           </li>
           <li>
             <b>{packKinds ?? "—"}</b>
-            <span>卡包种类</span>
+            <span>{t("tutorial.invite.statPackTypes")}</span>
           </li>
         </ul>
         <div className="invite-paper__actions">
@@ -686,11 +696,11 @@ function LetterModal({
             className="invite-paper__btn"
             onClick={() => setView("auth")}
           >
-            登录 / 注册
+            {t("tutorial.invite.loginSignup")}
           </button>
           <GuestLoginButton
             className="invite-paper__btn invite-paper__btn--ghost"
-            label="先以游客身份入座"
+            label={t("tutorial.invite.guestSeat")}
           />
         </div>
       </>
@@ -698,25 +708,19 @@ function LetterModal({
   } else if (!user.onboarded) {
     body = (
       <>
-        <span className="invite-paper__eyebrow">欢迎入座</span>
-        <h2>{user.username}，你的座位准备好了</h2>
+        <span className="invite-paper__eyebrow">{t("tutorial.invite.seatedEyebrow")}</span>
+        <h2>{t("tutorial.invite.seatedTitle", { username: user.username })}</h2>
         <ol className="invite-paper__steps">
           <li>
-            你的 osu! 账号就是你的本体卡。通关序章后，就能开背包里的神秘卡包。
+            {t("tutorial.invite.seatedHero")}
           </li>
           <li>
-            点桌上的发牌按钮把卡包发到桌面，点卡包拆开；抽到的卡进卡册，图鉴能看全卡池。
+            {t("tutorial.invite.seatedDeal")}
           </li>
-          <li>在对战垫的出征准备页用「一键配队」选好本次出征的队员。</li>
+          <li>{t("tutorial.invite.seatedBattleMat")}</li>
         </ol>
         <p className="invite-paper__hint">
-          新手礼包：
-          {config
-            ? config.starterPacks
-                .map((pack) => `${pack.count} 个${pack.name}`)
-                .join(" + ")
-            : "登录后领取"}
-          。
+          {t("tutorial.invite.seatedGift", { starterSummary })}
         </p>
         <div className="invite-paper__actions">{claimButton}</div>
       </>
@@ -724,12 +728,12 @@ function LetterModal({
   } else {
     body = (
       <>
-        <span className="invite-paper__eyebrow">邀请函 · 已入座</span>
-        <h2>{user.username}，欢迎回来</h2>
+        <span className="invite-paper__eyebrow">{t("tutorial.invite.archivedEyebrow")}</span>
+        <h2>{t("tutorial.invite.archivedTitle", { username: user.username })}</h2>
         <p>
-          新手礼包已经领过了。卡包都在背包里，桌上的发牌按钮会把它们一个个发出来。
+          {t("tutorial.invite.archivedGift")}
         </p>
-        <p>这封信就留在桌上做个纪念吧。</p>
+        <p>{t("tutorial.invite.archivedKeep")}</p>
         <div className="invite-paper__actions">{back}</div>
       </>
     )
@@ -741,7 +745,7 @@ function LetterModal({
       className="invite-modal"
       role="dialog"
       aria-modal="true"
-      aria-label="邀请函"
+      aria-label={t("tutorial.invite.letterTitle")}
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
@@ -760,7 +764,7 @@ function LetterModal({
             type="button"
             className="invite-paper__close"
             onClick={onClose}
-            aria-label="合上邀请函"
+            aria-label={t("tutorial.invite.closeLetter")}
           >
             ×
           </button>
@@ -771,8 +775,8 @@ function LetterModal({
             </p>
           )}
           <footer className="invite-paper__sign">
-            <span>—— Choke! 发牌员</span>
-            <small>Choke! · 欢迎入队</small>
+            <span>{t("tutorial.invite.signature")}</span>
+            <small>{t("tutorial.invite.welcomeToTeam")}</small>
           </footer>
         </article>
       </div>
