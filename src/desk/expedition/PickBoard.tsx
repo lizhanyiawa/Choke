@@ -18,6 +18,7 @@ import type { CardFaceData } from "@/card/types"
 import { placeCard, removeCard, type CardSlots } from "./cardSlots"
 
 import "./pick-board.css"
+import { useT } from "@/i18n/messages"
 
 export interface PickCardInfo {
   id: number
@@ -231,6 +232,7 @@ export function PickSlots({
   /** 卡格也接别的窗口拖来的卡（写 data-card-drop-any），要配合 usePickLineup 的 onOffer；默认不接 */
   acceptCards?: boolean
 }) {
+  const t = useT()
   return (
     <div className={`xp-pickslots ${className ?? ""}`} style={{ "--n": slots, ...style } as CSSProperties} data-no-light>
       {Array.from({ length: slots }, (_, index) => {
@@ -250,11 +252,11 @@ export function PickSlots({
                 zone="slot"
                 from={index}
                 order={index + 1}
-                label={`第 ${index + 1} 格：${card.face.name}。点一下拿下，拖到别的格子换位置`}
+                label={t("desk.expedition.slotFilledAria", { index: index + 1, name: card.face.name })}
                 onClick={() => onTap(card.id)}
               />
             ) : (
-              <span className="xp-pickslot__empty bk-num" aria-label={`第 ${index + 1} 格，空`}>
+              <span className="xp-pickslot__empty bk-num" aria-label={t("desk.expedition.slotEmptyAria", { index: index + 1 })}>
                 {index + 1}
               </span>
             )}

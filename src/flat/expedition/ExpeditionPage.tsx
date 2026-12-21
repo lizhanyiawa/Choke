@@ -8,7 +8,6 @@ import { refreshSupply } from "@/flat/supply/store"
 import { mapName as mapDisplayName } from "@/i18n/maps"
 import { useT } from "@/i18n/messages"
 import { flushTutorialQueue, refreshProgress } from "@/tutorial/store"
-import { setExpeditionScreen, setRunningMap } from "@/flat/tutorial/page-signals"
 import type { ExpeditionPoolCard, ExpeditionSettlement, ExpeditionView } from "@choke/shared/expedition/view"
 
 import {
@@ -20,16 +19,17 @@ import {
   suspendExpedition,
   type MapListing,
 } from "@/expedition/api"
-import { Fight } from "./Fight"
+import { Fight } from "@/expedition/Fight"
 import { createCardPool } from "./cards"
-import { getChapterVisual, type ChapterVisual } from "./chapterThemes"
+import { getChapterVisual, type ChapterVisual } from "@/expedition/chapterThemes"
 import { LineupPicker } from "@/desk/expedition/LineupPicker"
 import { Lobby } from "./Lobby"
 import { Prepare } from "./Prepare"
-import { RunView, type RunMenu } from "./RunView"
+import { RunView, type RunMenu } from "@/expedition/RunView"
 import { Settlement } from "./Settlement"
 import { errorText } from "./util"
 import "./expedition.css"
+import "./run-skin.css"
 
 type Screen =
   | { name: "lobby" }
@@ -155,27 +155,6 @@ export function ExpeditionPage() {
     const main = document.querySelector(".flat-main")
     if (main) main.scrollTop = 0
   }, [screenKey])
-
-  // 告诉新手引导卡远征在哪个画面：序章打着时它收成状态胶囊，结算没看完不弹毕业总结卡
-  const screenMapId = screen.name === "run" ? screen.view.mapId : screen.name === "prepare" ? screen.map.id : null
-  useEffect(() => {
-    setExpeditionScreen(screen.name, screenMapId)
-  }, [screen.name, screenMapId])
-  useEffect(() => () => setExpeditionScreen(null), [])
-  // 告诉新手引导卡有没有没打完的远征：打着的那张，或者大厅横幅上暂离的那张；大厅还没读到时先不改
-  const runningMap =
-    screen.name === "run"
-      ? screen.view.mapId
-      : screen.name === "settled"
-        ? null
-        : current
-          ? current.mapId
-          : maps === null
-            ? undefined
-            : null
-  useEffect(() => {
-    if (runningMap !== undefined) setRunningMap(runningMap)
-  }, [runningMap])
 
   const finish = async (result: ExpeditionSettlement, mapName: string, pool: readonly ExpeditionPoolCard[]) => {
     setCurrent(null)
@@ -388,7 +367,7 @@ export function ExpeditionPage() {
       onAbandon: () => requestAbandon(mapDisplayName(screen.view.mapId, screen.view.map.name)),
     }
     return <>
-      <RunView userId={user.id} view={screen.view} onView={onView} menu={menu} onEnterBattle={() => setInBattle(true)} />
+      <RunView userId={user.id} view={screen.view} onView={onView} menu={menu} notify={notify} portalRoot={document.querySelector(".flat-app")} onEnterBattle={() => setInBattle(true)} />
       {inBattle && screen.view.battle?.lineup.length === 0 && (
         <FlatDialog className="xp-lineup-dialog" title={t("line.title")} busy={lineupBusy} onClose={() => setInBattle(false)}>
           <LineupPicker

@@ -4,12 +4,14 @@ import { ConfirmBar } from "@/desk/shell/ConfirmBar"
 import type { DeskRun } from "@/desk/expedition/useDeskRun"
 import type { Notify } from "@/flat/context"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
-import { Fight } from "./Fight"
+import { Fight } from "@/expedition/Fight"
 import { LineupPicker } from "./LineupPicker"
-import { RunView, type RunMenu } from "./RunView"
+import { RunView, type RunMenu } from "@/expedition/RunView"
 import "@/desk/hud/hud.css"
 import "@/desk/hud/hud-compat.css"
 import "@/desk/expedition/expedition.css"
+import "./run-skin.css"
+import { useT } from "@/i18n/messages"
 
 interface Props {
   userId: string
@@ -25,6 +27,7 @@ interface Props {
  * 战前布阵盖在地图上，战斗全屏。
  */
 export function MapSpread({ userId, userName, run, view, notify }: Props) {
+  const t = useT()
   const [host, setHost] = useState<HTMLDivElement | null>(null)
   const [fighting, setFighting] = useState(false)
   const [confirm, setConfirm] = useState<"settle" | "abandon" | null>(null)
@@ -116,7 +119,7 @@ export function MapSpread({ userId, userName, run, view, notify }: Props) {
           <div
             className="xp-desk-layer__panel"
             role="dialog"
-            aria-label="战前布阵"
+            aria-label={t("desk.expedition.lineupTitle")}
           >
             <LineupPicker
               userId={userId}
@@ -138,17 +141,17 @@ export function MapSpread({ userId, userName, run, view, notify }: Props) {
           <div
             className="xp-desk-confirm"
             role="dialog"
-            aria-label={confirm === "abandon" ? "确认放弃" : "确认结算"}
+            aria-label={confirm === "abandon" ? t("desk.expedition.confirmAbandonAria") : t("desk.expedition.confirmSettleAria")}
           >
             <ConfirmBar
               danger={confirm === "abandon"}
               busy={run.busy}
               message={
                 confirm === "abandon"
-                  ? `放弃「${view.map.name}」后拿不到任何奖励，攒下的战利品清空，锁定的卡立即解锁。`
-                  : "现在结算只拿已经攒下的奖励。"
+                  ? t("desk.expedition.abandonBody", { name: view.map.name })
+                  : t("desk.expedition.settleBody")
               }
-              confirmLabel={confirm === "abandon" ? "确认放弃" : "结算"}
+              confirmLabel={confirm === "abandon" ? t("desk.expedition.confirmAbandonAria") : t("desk.expedition.settle")}
               onCancel={() => setConfirm(null)}
               onConfirm={() => {
                 setConfirm(null)

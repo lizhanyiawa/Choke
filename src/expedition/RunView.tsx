@@ -4,7 +4,7 @@ import { FiChevronDown, FiGift, FiMessageCircle, FiTarget } from "react-icons/fi
 
 import { useRunMap, useRunActions } from "@/expedition/useRun"
 import { GameCardFace } from "@/card/GameCardFace"
-import { useFlat } from "@/flat/context"
+import type { Notify } from "@/flat/context"
 import { RewardChips, rewardLines } from "@/flat/ui/Rewards"
 import { useDismiss } from "@/flat/ui/useDismiss"
 import { mapName } from "@/i18n/maps"
@@ -25,6 +25,7 @@ import { ChatSheet } from "@/expedition/GroupChat"
 import { RunChat } from "@/expedition/RunChat"
 import { Drawer, LootList, ObjectiveList, SquadGrid, type DrawerId } from "./RunDrawers"
 import { Stars } from "./Stars"
+import "./meter.css"
 import "./run.css"
 
 export interface RunMenu {
@@ -35,21 +36,27 @@ export interface RunMenu {
   onAbandon: () => void
 }
 
-/** 远征推进主视图：顶栏 HUD + 2.5D 地块地图 + 右侧群聊行动栏（选中格详情从群聊底部弹出）+ 角落抽屉按钮 */
+/**
+ * 远征推进主视图：顶栏 HUD + 2.5D 地块地图 + 右侧群聊行动栏（选中格详情从群聊底部弹出）+ 角落抽屉按钮。
+ * 扁平页面和桌上铺开的地图共用；notify 由外壳给，群聊窗口挂在 portalRoot（默认 body）。
+ */
 export function RunView({
   userId,
   view,
   onView,
   menu,
+  notify,
+  portalRoot,
   onEnterBattle,
 }: {
   userId: string
   view: ExpeditionView
   onView: (view: ExpeditionView) => void
   menu: RunMenu
+  notify: Notify
+  portalRoot?: Element | null
   onEnterBattle: () => void
 }) {
-  const { notify } = useFlat()
   const t = useT()
   const locale = getLocale()
   /** 详情浮窗对应的格子；null = 浮窗关着。脚下有没打的战斗时自动打开 */
@@ -462,7 +469,7 @@ export function RunView({
             </div>
           </div>
         </div>,
-        document.querySelector(".flat-app") ?? document.body,
+        portalRoot ?? document.body,
       )}
 
       {drawer === "squad" && (

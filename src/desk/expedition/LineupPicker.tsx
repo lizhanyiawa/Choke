@@ -21,7 +21,9 @@ import {
 } from "@/expedition/metrics"
 import { PickCard, PickSlots, usePickLineup, type PickCardInfo } from "./PickBoard"
 import { enemyTierLabel, errorText, titleOf } from "./util"
+import "@/expedition/meter.css"
 import "./lineup.css"
+import { useT } from "@/i18n/messages"
 
 const elementName = (element: string) => ELEMENT_LABEL[element] ?? element
 
@@ -55,6 +57,7 @@ export function LineupPicker({
   onBusyChange?: (busy: boolean) => void
   className?: string
 }) {
+  const t = useT()
   const battle = view.battle!
   const slots = view.allocation.slots
   const rows = useMemo(
@@ -174,35 +177,35 @@ export function LineupPicker({
   }
 
   const goLabel = busy
-    ? "出战中……"
+    ? t("desk.expedition.deploying")
     : left > 0
-      ? `还差 ${left} 张`
-      : `进入战斗（${teamHp.current.toLocaleString("en-US")} / ${teamHp.max.toLocaleString("en-US")} HP）`
+      ? t("desk.expedition.needMore", { left })
+      : t("desk.expedition.enterBattle", { toLocaleString: teamHp.current.toLocaleString("en-US"), toLocaleString2: teamHp.max.toLocaleString("en-US") })
   const hpMult = view.difficulty.hpMult
 
   return (
     <div ref={rootRef} className={`xp-line ${className ?? ""}`}>
       <header className="xp-line__head">
         <button type="button" className="bk-btn bk-btn--sm bk-btn--ghost" disabled={busy} onClick={onBack}>
-          ‹ 回地图
+          {t("desk.expedition.backToMapShort")}
         </button>
-        <h2>{node ? titleOf(node) : "战前布阵"}</h2>
+        <h2>{node ? titleOf(node) : t("desk.expedition.lineupTitle")}</h2>
         <p className="bk-note">
-          从 {rows.length} 张出征卡里选 {slots} 张上场，其余 {benchCount} 张进替补。
+          {t("desk.expedition.lineupHeader", { length: rows.length, slots, benchCount })}
         </p>
       </header>
 
-      <section className="xp-line__vs" aria-label="敌我开场对峙情报">
+      <section className="xp-line__vs" aria-label={t("desk.expedition.matchupAria")}>
         <div className="fl-card xp-line__side">
           <div className="xp-line__side-head">
-            <span className="xp-line__side-eyebrow">我方开场 · 随阵容实时算</span>
-            <span className="xp-line__side-badge bk-num">AP 上限 {battle.apMax}</span>
+            <span className="xp-line__side-eyebrow">{t("desk.expedition.allyEyebrow")}</span>
+            <span className="xp-line__side-badge bk-num">{t("desk.expedition.apCap", { apMax: battle.apMax })}</span>
           </div>
           <div className="xp-line__hp-hero">
             <strong className="bk-num">
               {pickedRows.length > 0
                 ? `${teamHp.current.toLocaleString("en-US")} / ${teamHp.max.toLocaleString("en-US")} HP`
-                : "先把卡拖到上场槽"}
+                : t("desk.expedition.dragToSlotsFirst")}
             </strong>
             <span className="bk-num">{teamHp.pct}%</span>
           </div>
@@ -211,17 +214,17 @@ export function LineupPicker({
             style={{ "--p": teamHp.pct } as CSSProperties}
             data-tone={tone}
             role="progressbar"
-            aria-label="我方开场生命"
+            aria-label={t("desk.expedition.allyHpAria")}
             aria-valuemin={0}
             aria-valuemax={teamHp.max || 100}
             aria-valuenow={teamHp.current}
           />
           <div className="xp-line__ally-stats">
             <span>
-              上场战力 <b className="bk-num">{teamPower.toLocaleString("en-US")} BP</b>
+              {t("desk.expedition.squadPower")} <b className="bk-num">{teamPower.toLocaleString("en-US")} BP</b>
             </span>
             <span>
-              威胁 <b className="bk-num">{view.difficulty.tier} 档</b>
+              {t("desk.expedition.threat")} <b className="bk-num">{t("desk.expedition.tierN", { tier: view.difficulty.tier })}</b>
             </span>
           </div>
           <div
@@ -229,11 +232,11 @@ export function LineupPicker({
             data-state={enemy.weaknesses.length === 0 ? "none" : coveredWeaknesses.length > 0 ? "hit" : "miss"}
           >
             {enemy.weaknesses.length === 0 ? (
-              <span>对手没有公开弱点，按职业和爆发自由配。</span>
+              <span>{t("desk.expedition.noKnownWeakness")}</span>
             ) : coveredWeaknesses.length > 0 ? (
-              <span>✓ 已覆盖弱点：{coveredWeaknesses.map(elementName).join("、")}</span>
+              <span>{t("desk.expedition.coversWeakness", { join: coveredWeaknesses.map(elementName).join("、") })}</span>
             ) : (
-              <span>还没带上弱点属性（{enemy.weaknesses.map(elementName).join(" / ")}）</span>
+              <span>{t("desk.expedition.missingWeakness", { join: enemy.weaknesses.map(elementName).join(" / ") })}</span>
             )}
           </div>
         </div>
@@ -250,18 +253,18 @@ export function LineupPicker({
           </div>
           <div className="xp-line__foe-hero">
             <strong className="bk-num xp-line__hp">{enemy.stats.hp.toLocaleString("en-US")} HP</strong>
-            {hpMult > 1 && <span className="xp-line__mult bk-num">威胁 {formatMult(hpMult)}</span>}
+            {hpMult > 1 && <span className="xp-line__mult bk-num">{t("desk.expedition.threatMult", { hpMult: formatMult(hpMult) })}</span>}
             <ElementChip element={enemy.element} />
           </div>
           <div className="xp-line__weak">
-            <span className="xp-line__weak-label">公开弱点</span>
+            <span className="xp-line__weak-label">{t("desk.expedition.knownWeakness")}</span>
             {enemy.weaknesses.length > 0 ? (
               enemy.weaknesses.map((el) => <ElementChip key={el} element={el} matched={teamElements.has(el)} />)
             ) : (
-              <span className="bk-note">无</span>
+              <span className="bk-note">{t("desk.expedition.none")}</span>
             )}
             {enemy.hiddenWeaknesses.length > 0 && (
-              <span className="xp-line__hidden">另有 {enemy.hiddenWeaknesses.length} 个隐藏弱点</span>
+              <span className="xp-line__hidden">{t("desk.expedition.hiddenWeaknesses", { length: enemy.hiddenWeaknesses.length })}</span>
             )}
           </div>
           {summary && <p className="xp-line__summary">{summary}</p>}
@@ -287,14 +290,13 @@ export function LineupPicker({
         </div>
       </section>
 
-      <section className="fl-card xp-line__team" aria-label="上场阵容">
+      <section className="fl-card xp-line__team" aria-label={t("desk.expedition.lineupAria")}>
         <div className="xp-line__team-head">
-          <h3>上场</h3>
+          <h3>{t("desk.expedition.inPlay")}</h3>
           <span className="xp-line__count" aria-live="polite">
             <b className="bk-num">
               {pickedIds.length} / {slots}
-            </b>{" "}
-            · 顺序就是槽位顺序
+            </b>{t("desk.expedition.orderIsSlotOrder")}
           </span>
         </div>
         <div className="xp-line__team-body">
@@ -308,7 +310,7 @@ export function LineupPicker({
               const r = id === null ? undefined : byId.get(id)
               return (
                 <span className="xp-pickslot__mark bk-num" data-tone={r ? "good" : undefined}>
-                  {r ? `+${r.hp.toLocaleString("en-US")} HP` : "空槽"}
+                  {r ? `+${r.hp.toLocaleString("en-US")} HP` : t("desk.expedition.emptySlot")}
                 </span>
               )
             }}
@@ -334,7 +336,7 @@ export function LineupPicker({
                 disabled={busy}
                 onClick={() => setPicked(makeCardSlots(slots, rows.slice(0, slots).map((r) => r.id)))}
               >
-                自动选最强
+                {t("desk.expedition.autoPickStrongest")}
               </button>
               <button
                 type="button"
@@ -342,15 +344,15 @@ export function LineupPicker({
                 disabled={busy || pickedIds.length === 0}
                 onClick={() => setPicked(makeCardSlots(slots))}
               >
-                清空
+                {t("desk.expedition.clear")}
               </button>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="xp-pickpool xp-line__pool" aria-label="出征卡池" data-card-drop="pick" data-pick-slot={-1}>
-        <p className="bk-note">拖到上场槽，或点一下上场；槽里的卡拖到别的槽换位置，拖回这里就是下场。</p>
+      <section className="xp-pickpool xp-line__pool" aria-label={t("desk.expedition.squadPoolAria")} data-card-drop="pick" data-pick-slot={-1}>
+        <p className="bk-note">{t("desk.expedition.poolHint")}</p>
         <div className="xp-line__grid" data-no-light>
           {rows.map((r) => (
             <PickCard
@@ -360,7 +362,7 @@ export function LineupPicker({
               from={-1}
               order={order.get(r.id) ?? 0}
               dim={left === 0}
-              label={`${r.face.name}，HP ${r.hp}，战力 ${r.power}${order.has(r.id) ? `，在第 ${order.get(r.id)} 格` : ""}`}
+              label={t("desk.expedition.cardAria", { name: r.face.name, hp: r.hp, power: r.power, has: order.has(r.id) ? t("desk.expedition.cardSlot", { id: order.get(r.id) ?? 0 }) : "" })}
               onClick={() => toggle(r.id)}
             />
           ))}

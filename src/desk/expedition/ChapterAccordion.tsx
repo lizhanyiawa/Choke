@@ -13,18 +13,28 @@ import {
 
 import { playSfx } from "@/audio/sfx"
 import type { MapListing } from "@/expedition/api"
-import { ChapterBackdropSvg } from "@/flat/expedition/ChapterBackdropSvg"
+import { ChapterBackdropSvg } from "@/expedition/ChapterBackdropSvg"
 import type { MapKind } from "@choke/shared/expedition/content"
 
 import { getChapterVisual } from "./chapterThemes"
-import { Stars } from "./Stars"
+import { Stars } from "@/expedition/Stars"
 import { endsWithinHour, remainingText } from "./util"
+import { useT, translate } from "@/i18n/messages"
+import { getLocale } from "@/i18n/locale"
 
 const KIND_LABEL: Record<MapKind, string> = {
-  main: "主线",
-  daily: "日常",
-  weekly: "周常",
-  season: "赛季",
+  get main() {
+    return translate(getLocale(), "desk.expedition.kindMain")
+  },
+  get daily() {
+    return translate(getLocale(), "desk.expedition.kindDaily")
+  },
+  get weekly() {
+    return translate(getLocale(), "desk.expedition.kindWeekly")
+  },
+  get season() {
+    return translate(getLocale(), "desk.expedition.kindSeason")
+  },
 }
 
 interface ChapterAccordionProps {
@@ -58,6 +68,7 @@ export function ChapterAccordion({
   onLockedAttempt,
   compact = false,
 }: ChapterAccordionProps) {
+  const t = useT()
   const scrollerRef = useRef<HTMLDivElement>(null)
   const selectedRef = useRef<HTMLDivElement>(null)
   const selectedIndex = Math.max(
@@ -147,14 +158,14 @@ export function ChapterAccordion({
 
       <div className="xp-acc-stage">
         {maps.length > 1 && (
-          <button type="button" className="xp-acc-side-btn is-prev" aria-label="上一章节" onClick={() => stepChapter(-1)}><FiChevronLeft /></button>
+          <button type="button" className="xp-acc-side-btn is-prev" aria-label={t("desk.expedition.prevChapter")} onClick={() => stepChapter(-1)}><FiChevronLeft /></button>
         )}
 
         <div
           className="xp-acc"
           ref={scrollerRef}
           role="listbox"
-          aria-label="远征章节列表"
+          aria-label={t("desk.expedition.chapterListAria")}
           onWheel={compact ? undefined : (e) => {
             const el = scrollerRef.current
             if (!el || el.scrollWidth <= el.clientWidth) return
@@ -240,7 +251,7 @@ export function ChapterAccordion({
                         {isLocked ? (
                           <span
                             className="xp-acc__lock-badge"
-                            aria-label="未解锁"
+                            aria-label={t("desk.expedition.locked")}
                           >
                             <FiLock />
                           </span>
@@ -264,15 +275,15 @@ export function ChapterAccordion({
                         {isCleared ? (
                           <span className="xp-acc__pill is-clear">
                             <FiCheckCircle />
-                            已首通
+                            {t("desk.expedition.firstClearDone")}
                           </span>
                         ) : !isLocked ? (
                           <span className="xp-acc__pill is-playable">
                             <span className="xp-acc__pulse" aria-hidden="true" />
-                            可挑战
+                            {t("desk.expedition.available")}
                           </span>
                         ) : (
-                          <span className="xp-acc__pill is-locked">未解锁</span>
+                          <span className="xp-acc__pill is-locked">{t("desk.expedition.locked")}</span>
                         )}
                       </div>
                     </div>
@@ -296,11 +307,11 @@ export function ChapterAccordion({
                           {isCleared ? (
                             <span className="xp-acc__tag xp-acc__tag--clear">
                               <FiCheckCircle />
-                              <span>已首通 · 共 {map.clears} 次</span>
+                              <span>{t("desk.expedition.firstClearTimes", { clears: map.clears })}</span>
                             </span>
                           ) : (
                             <span className="xp-acc__tag xp-acc__tag--first">
-                              首通奖励待领取
+                              {t("desk.expedition.firstClearRewardPending")}
                             </span>
                           )}
                           {periodic && (
@@ -312,7 +323,7 @@ export function ChapterAccordion({
                             >
                               <FiClock />
                               <span>
-                                本期还剩 {remainingText(map.endsAt, now)}
+                                {t("desk.expedition.periodTimeLeft", { endsAt: remainingText(map.endsAt, now) })}
                               </span>
                             </span>
                           )}
@@ -321,10 +332,10 @@ export function ChapterAccordion({
                         {map.objectiveCount > 0 && (
                           <div
                             className="xp-acc__obj bk-num"
-                            title="通关目标完成进度"
+                            title={t("desk.expedition.objectiveProgress")}
                           >
                             <FiTarget />
-                            <span>目标</span>
+                            <span>{t("desk.expedition.objectives")}</span>
                             <b>
                               {map.bestObjectives}/{map.objectiveCount}
                             </b>
@@ -345,20 +356,20 @@ export function ChapterAccordion({
                         <div className="xp-acc__capsules">
                           <div className="xp-acc__cap">
                             <FiUsers className="xp-acc__cap-ico is-cyan" />
-                            <span className="xp-acc__cap-k">队伍</span>
+                            <span className="xp-acc__cap-k">{t("desk.expedition.team")}</span>
                             <b className="bk-num">
-                              {map.deckSize}人 · {map.maxSlots}上场
+                              {t("desk.expedition.deckAndSlots", { deckSize: map.deckSize, maxSlots: map.maxSlots })}
                             </b>
                           </div>
                           <div className="xp-acc__cap">
                             <FiShield className="xp-acc__cap-ico is-rose" />
-                            <span className="xp-acc__cap-k">战斗</span>
-                            <b className="bk-num">{map.fights}场</b>
+                            <span className="xp-acc__cap-k">{t("desk.expedition.battles")}</span>
+                            <b className="bk-num">{t("desk.expedition.fightsCount", { fights: map.fights })}</b>
                           </div>
                           <div className="xp-acc__cap">
                             <FiAward className="xp-acc__cap-ico is-amber" />
-                            <span className="xp-acc__cap-k">通关</span>
-                            <b className="bk-num">{map.clears}次</b>
+                            <span className="xp-acc__cap-k">{t("desk.expedition.clears")}</span>
+                            <b className="bk-num">{t("desk.expedition.clearsCount", { clears: map.clears })}</b>
                           </div>
                         </div>
 
@@ -369,16 +380,16 @@ export function ChapterAccordion({
                               <span className="xp-acc__lock-msg">
                                 <FiLock />
                                 <span>
-                                  {map.lockedReason ?? "暂时不能出征"}
+                                  {map.lockedReason ?? t("desk.expedition.cantSetOut")}
                                 </span>
                               </span>
                             ) : blocked ? (
                               <span className="xp-acc__lock-msg">
-                                已有进行中的远征，请先继续或结算后再开启新远征
+                                {t("desk.expedition.ongoingBlocked")}
                               </span>
                             ) : (
                               <span className="xp-acc__ready-hint">
-                                点击「出征准备」配置卡组与远征点数分配
+                                {t("desk.expedition.prepHint")}
                               </span>
                             )}
                           </div>
@@ -394,14 +405,14 @@ export function ChapterAccordion({
                               }}
                             >
                               <FiLock />
-                              <span>{map.lockedReason ?? "尚未解锁"}</span>
+                              <span>{map.lockedReason ?? t("desk.expedition.notUnlockedYet")}</span>
                             </button>
                           ) : (
                             <button
                               type="button"
                               className={`bk-btn xp-acc__cta ${isPrimary ? "bk-btn--main" : ""}`}
                               disabled={blocked || busy}
-                              title={blocked ? "先处理进行中的远征" : undefined}
+                              title={blocked ? t("desk.expedition.finishOngoingFirst") : undefined}
                               onClick={(e) => {
                                 e.stopPropagation()
                                 playSfx("click")
@@ -409,7 +420,7 @@ export function ChapterAccordion({
                               }}
                             >
                               <FiShield />
-                              <span>出征准备</span>
+                              <span>{t("desk.expedition.prepareExpedition")}</span>
                               <FiChevronRight />
                             </button>
                           )}
@@ -422,13 +433,13 @@ export function ChapterAccordion({
           </div>
         </div>
         {maps.length > 1 && (
-          <button type="button" className="xp-acc-side-btn is-next" aria-label="下一章节" onClick={() => stepChapter(1)}><FiChevronRight /></button>
+          <button type="button" className="xp-acc-side-btn is-next" aria-label={t("desk.expedition.nextChapter")} onClick={() => stepChapter(1)}><FiChevronRight /></button>
         )}
       </div>
       {compact && (
         <div className="xp-acc-foot">
           <span>
-            {selectedIndex + 1} / {maps.length} · 使用左右方向键切换章节
+            {t("desk.expedition.chapterKeyHint", { selectedIndex: selectedIndex + 1, length: maps.length })}
           </span>
         </div>
       )}

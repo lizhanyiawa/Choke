@@ -5,6 +5,8 @@ import { useT } from "@/i18n/messages"
 import { applyExp, expToNext, isHeroCardId } from "@choke/shared/progression"
 import type { ExpeditionPoolCard } from "@choke/shared/expedition/view"
 
+import "./card-exp.css"
+
 const MAX_LEVEL_UP_ANIMATIONS = 5
 const STEP_MS = 340
 

@@ -4,8 +4,8 @@ import { mapStarTier } from "@choke/shared/expedition/loot"
 import { RewardChips, rewardLines } from "@/flat/ui/Rewards"
 import { useT, type MessageKey } from "@/i18n/messages"
 
-import { CardExpStrip } from "./CardExpStrip"
-import { Stars } from "./Stars"
+import { CardExpStrip } from "@/expedition/CardExpStrip"
+import { Stars } from "@/expedition/Stars"
 
 const END_KEY: Record<ExpeditionSettlement["end"], MessageKey> = {
   cleared: "settle.end.cleared",

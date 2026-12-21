@@ -1,0 +1,40 @@
+/* 桌面（.hud）皮肤：远征地图与战斗。共享样式在 src/expedition/run.css，这里只放桌面独有的差异。
+   两种界面的 CSS 会同时存在于页面里，所以每条规则都挂在 .hud 下，不影响扁平界面。 */
+
+.hud {
+  --xp-num-font: var(--bk-mono);
+}
+
+/* 桌面给 <html> 加了 CSS zoom，视口单位会被再放大一次：舞台宽度要除以 --ui-zoom */
+.xp-fight-screen.hud .choke-stage {
+  width: min(calc(100vw / var(--ui-zoom, 1)), calc(100dvh / var(--ui-zoom, 1) * 16 / 9));
+}
+
+.hud .choke-result-actions .xp-fight-btn--primary {
+  background: var(--bk-osu);
+  border-color: color-mix(in srgb, #fff 30%, var(--bk-osu));
+  color: #fff;
+  font-weight: 800;
+}
+
+.hud .choke-result-actions .xp-fight-btn--danger {
+  opacity: 0.78;
+  color: var(--bk-bad);
+  border-color: color-mix(in srgb, var(--bk-bad) 45%, transparent);
+  background: transparent;
+}
+
+.hud .choke-result-actions .xp-fight-btn--danger:hover:not(:disabled) {
+  opacity: 1;
+}
+
+.hud .xp-run__top,
+.hud .xp-dock {
+  backdrop-filter: blur(8px);
+}
+
+.hud .xp-detail__body,
+.hud .xp-chat__log {
+  scrollbar-width: thin;
+  scrollbar-color: var(--bk-raised) transparent;
+}

@@ -1,4 +1,6 @@
 import { CARD_PAGE_SIZE, MAX_CARD_PAGES, fetchUserCards, type ApiUserCard, type SortOrder } from "@/desk/session/api"
+import { translate } from "@/i18n/messages"
+import { getLocale } from "@/i18n/locale"
 
 export interface LoadedCards<T = ApiUserCard> {
   rows: T[]
@@ -38,12 +40,12 @@ export async function loadCardPages<T>(
     signal?.throwIfAborted()
     if (complete) {
       if (page === 0) pageLimit = Math.ceil(res.total / CARD_PAGE_SIZE)
-      else if (res.total !== total) throw new Error("卡册数量已变化，请重新读取")
+      else if (res.total !== total) throw new Error(translate(getLocale(), "desk.expedition.albumCountChanged"))
     }
     total = res.total
     for (const row of res.rows) {
       if (seen.has(row.userCardId)) {
-        if (complete) throw new Error("卡册内容已变化，请重新读取")
+        if (complete) throw new Error(translate(getLocale(), "desk.expedition.albumContentChanged"))
         continue
       }
       seen.add(row.userCardId)
@@ -53,7 +55,7 @@ export async function loadCardPages<T>(
     // 旧服务端忽略 pages，只返回一页。按照实际返回的张数前进。
     page += Math.ceil(res.rows.length / CARD_PAGE_SIZE)
   }
-  if (complete && rows.length !== total) throw new Error("卡册读取不完整，请重试")
+  if (complete && rows.length !== total) throw new Error(translate(getLocale(), "desk.expedition.albumIncomplete"))
   return { rows, total, truncated: rows.length < total }
 }
 

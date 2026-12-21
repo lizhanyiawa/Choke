@@ -8,11 +8,11 @@ import { useNow } from "@/flat/ui/time"
 import type { MapKind } from "@choke/shared/expedition/content"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
 
-import { ActiveExpeditionBanner } from "./ActiveExpeditionBanner"
-import { getChapterVisual, type ChapterVisual } from "./chapterThemes"
+import { ActiveExpeditionBanner } from "@/expedition/ActiveExpeditionBanner"
+import { getChapterVisual, type ChapterVisual } from "@/expedition/chapterThemes"
 import type { MapListing } from "@/expedition/api"
 import { ChapterAccordion, KIND_KEY } from "./ChapterAccordion"
-import { Stars } from "./Stars"
+import { Stars } from "@/expedition/Stars"
 
 export { Stars }
 

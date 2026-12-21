@@ -5,6 +5,8 @@ import { toFace, type ApiUserCard } from "@/desk/session/api"
 import { cardBattleStats } from "@/expedition/metrics"
 import { traitsOf, type CardTraits } from "@choke/shared/auto-lineup"
 import { RARITIES, type Rarity } from "@choke/shared/types"
+import { translate } from "@/i18n/messages"
+import { getLocale } from "@/i18n/locale"
 
 /** 卡池里的一张卡：远征准备页和配队页共用，排序要用的数先算好 */
 export interface PoolRow {
@@ -46,11 +48,21 @@ export function toExpeditionRow(row: ApiUserCard): PoolRow {
 export type PoolSortKey = "power" | "hp" | "skill" | "level" | "rarity" | "pp"
 
 const SORT_LABEL: Record<PoolSortKey, string> = {
-  power: "战力",
-  hp: "HP 贡献",
-  skill: "技能强度",
-  level: "等级",
-  rarity: "稀有度",
+  get power() {
+    return translate(getLocale(), "desk.expedition.sortPower")
+  },
+  get hp() {
+    return translate(getLocale(), "desk.expedition.sortHp")
+  },
+  get skill() {
+    return translate(getLocale(), "desk.expedition.sortSkill")
+  },
+  get level() {
+    return translate(getLocale(), "desk.expedition.sortLevel")
+  },
+  get rarity() {
+    return translate(getLocale(), "desk.expedition.sortRarity")
+  },
   pp: "PP",
 }
 

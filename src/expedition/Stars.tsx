@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react"
 
 import { useT, type MessageKey } from "@/i18n/messages"
+import "./stars.css"
 
 /** 星星一排：got 颗亮、其余暗；超过 6 颗时自动折叠为「★ got / total」紧凑胶囊。--i 是第几颗，结算画面按它错开点亮的时间 */
 export function Stars({ got, total }: { got: number; total: number }) {

@@ -24,10 +24,10 @@ import {
 import type { MapKind } from "@choke/shared/expedition/content"
 
 import type { MapListing } from "@/expedition/api"
-import { ChapterBackdropSvg } from "./ChapterBackdropSvg"
-import { getChapterVisual } from "./chapterThemes"
+import { ChapterBackdropSvg } from "@/expedition/ChapterBackdropSvg"
+import { getChapterVisual } from "@/expedition/chapterThemes"
 import { isNarrowPrep } from "./PrepareMobile"
-import { DifficultyTip } from "./Stars"
+import { DifficultyTip } from "@/expedition/Stars"
 import { endsWithinHour, remainingText } from "./util"
 
 /** 序章地图：新手引导第 8 步要点亮它和它的「出征准备」 */

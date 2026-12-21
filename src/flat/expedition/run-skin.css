@@ -1,0 +1,7 @@
+/* 扁平皮肤：远征地图。共享样式在 src/expedition/run.css，这里只放扁平独有的差异。 */
+
+/* 出征推进页：地图占满主区域，不出滚动条 */
+.flat-main:has(> .xp-run) {
+  min-height: 0;
+  overflow: hidden;
+}

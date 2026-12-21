@@ -9,22 +9,40 @@ import type {
   ExpeditionSettlement,
 } from "@choke/shared/expedition/view"
 
-import { CardExpStrip } from "./CardExpStrip"
-import { Stars } from "./Stars"
+import { CardExpStrip } from "@/expedition/CardExpStrip"
+import { Stars } from "@/expedition/Stars"
+import { useT, translate } from "@/i18n/messages"
+import { getLocale } from "@/i18n/locale"
 
 const END_TEXT: Record<ExpeditionSettlement["end"], string> = {
-  cleared: "通关结算",
-  early: "中途结算",
-  abandoned: "已放弃",
-  expired: "到期结算",
+  get cleared() {
+    return translate(getLocale(), "desk.expedition.endCleared")
+  },
+  get early() {
+    return translate(getLocale(), "desk.expedition.endEarly")
+  },
+  get abandoned() {
+    return translate(getLocale(), "desk.expedition.endAbandoned")
+  },
+  get expired() {
+    return translate(getLocale(), "desk.expedition.endExpired")
+  },
 }
 
 /** 没拿到奖励时说清楚为什么，不只写「没有奖励」 */
 const EMPTY_TEXT: Record<ExpeditionSettlement["end"], string> = {
-  cleared: "这张地图没有通关奖励。",
-  early: "出发后还没攒下战利品。",
-  abandoned: "放弃不发奖励，出征的卡已经解锁。",
-  expired: "到期时还没攒下战利品。",
+  get cleared() {
+    return translate(getLocale(), "desk.expedition.emptyCleared")
+  },
+  get early() {
+    return translate(getLocale(), "desk.expedition.emptyEarly")
+  },
+  get abandoned() {
+    return translate(getLocale(), "desk.expedition.emptyAbandoned")
+  },
+  get expired() {
+    return translate(getLocale(), "desk.expedition.emptyExpired")
+  },
 }
 
 /**
@@ -43,6 +61,7 @@ export function Settlement({
   pool: readonly ExpeditionPoolCard[]
   onDone: () => void
 }) {
+  const t = useT()
   const rewards = rewardLines(result.rewards)
   const cardExp = result.rewards.cardExp ?? 0
   useEffect(() => {
@@ -54,10 +73,10 @@ export function Settlement({
       <section
         className="xd-settle__card hud-plate"
         data-end={result.end}
-        aria-label="远征结算"
+        aria-label={t("desk.expedition.settleAria")}
       >
         <div className="xd-settle__score">
-          <span className="hud-chip hud-chip--pink">远征结束</span>
+          <span className="hud-chip hud-chip--pink">{t("desk.expedition.eyebrow")}</span>
           <h2 className="xd-settle__title">{END_TEXT[result.end]}</h2>
           <p className="xd-settle__map">{mapName}</p>
           {result.maxStars > 0 && (
@@ -67,14 +86,13 @@ export function Settlement({
                 total={3}
               />
               <p className="xd-settle__meta hud-num">
-                {result.stars} / {result.maxStars} 星 · 威胁{" "}
-                {result.tier > 0 ? `${result.tier} 档` : "未达档位"}
+                {t("desk.expedition.starsThreat", { stars: result.stars, maxStars: result.maxStars, tier: result.tier > 0 ? t("desk.expedition.tierN", { tier: result.tier }) : t("desk.expedition.tierNone") })}
               </p>
             </div>
           )}
           {result.objectives.length > 0 && (
-            <section className="xd-settle__block" aria-label="通关目标">
-              <h3>通关目标</h3>
+            <section className="xd-settle__block" aria-label={t("desk.expedition.objectives2")}>
+              <h3>{t("desk.expedition.objectives2")}</h3>
               <ul className="xd-settle__objectives">
                 {result.objectives.map((objective) => (
                   <li
@@ -83,7 +101,7 @@ export function Settlement({
                   >
                     <HudIcon name={objective.met ? "check" : "minus"} />
                     <span>{objective.text}</span>
-                    <b>{objective.met ? "达成" : "未达成"}</b>
+                    <b>{objective.met ? t("desk.expedition.met") : t("desk.expedition.unmet")}</b>
                   </li>
                 ))}
               </ul>
@@ -92,8 +110,8 @@ export function Settlement({
         </div>
 
         <div className="xd-settle__loot">
-          <section className="xd-settle__block" aria-label="获得奖励">
-            <h3>获得奖励</h3>
+          <section className="xd-settle__block" aria-label={t("desk.expedition.rewards")}>
+            <h3>{t("desk.expedition.rewards")}</h3>
             {rewards.length > 0 ? (
               <RewardChips lines={rewards} />
             ) : (
@@ -102,12 +120,12 @@ export function Settlement({
             {result.viaMail && (
               <p className="xd-settle__mail">
                 <HudIcon name="mail" />
-                奖励已经寄到邮箱，在账号面板的邮箱里领取。
+                {t("desk.expedition.viaMailNote")}
               </p>
             )}
           </section>
           {pool.length > 0 && cardExp > 0 && (
-            <section className="xd-settle__block" aria-label="出征卡牌经验成长">
+            <section className="xd-settle__block" aria-label={t("desk.expedition.cardExpAria")}>
               <CardExpStrip cards={pool} gainedExp={cardExp} />
             </section>
           )}
@@ -118,8 +136,8 @@ export function Settlement({
             onClick={onDone}
           >
             {rewards.length > 0 || cardExp > 0
-              ? "收下，回到地图台"
-              : "回到地图台"}
+              ? t("desk.expedition.collectBack")
+              : t("desk.expedition.backToMapTable")}
           </button>
         </div>
       </section>

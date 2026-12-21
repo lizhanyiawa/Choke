@@ -7,16 +7,26 @@ import { useNow } from "@/flat/ui/time"
 import type { MapKind } from "@choke/shared/expedition/content"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
 
-import { ActiveExpeditionBanner } from "./ActiveExpeditionBanner"
+import { ActiveExpeditionBanner } from "@/expedition/ActiveExpeditionBanner"
 import { ChapterAccordion } from "./ChapterAccordion"
 
 import "./lobby.css"
+import { useT, translate } from "@/i18n/messages"
+import { getLocale } from "@/i18n/locale"
 
 const KIND_LABEL: Record<MapKind, string> = {
-  main: "主线",
-  daily: "日常",
-  weekly: "周常",
-  season: "赛季",
+  get main() {
+    return translate(getLocale(), "desk.expedition.kindMain")
+  },
+  get daily() {
+    return translate(getLocale(), "desk.expedition.kindDaily")
+  },
+  get weekly() {
+    return translate(getLocale(), "desk.expedition.kindWeekly")
+  },
+  get season() {
+    return translate(getLocale(), "desk.expedition.kindSeason")
+  },
 }
 const KIND_ORDER: MapKind[] = ["main", "daily", "weekly", "season"]
 
@@ -48,6 +58,7 @@ export function Lobby({
   onPick,
   compact = false,
 }: LobbyProps) {
+  const t = useT()
   const now = useNow(30_000)
   const [kind, setKind] = useState<MapKind>("main")
   const [selectedByKind, setSelectedByKind] = useState<
@@ -75,10 +86,10 @@ export function Lobby({
 
   return (
     <div className="fl-page xp-lobby">
-      <h1 className="sr-only">远征</h1>
+      <h1 className="sr-only">{t("desk.expedition.title")}</h1>
       {active !== undefined && maps && (
         <header className="xp-lobby__head">
-          <div className="xp-tabs" role="group" aria-label="地图分类">
+          <div className="xp-tabs" role="group" aria-label={t("desk.expedition.mapTabsAria")}>
             {kinds.map((k, idx) => (
               <span key={k} className="xp-tabs__item">
                 {idx > 0 && <i className="xp-tabs__sep" aria-hidden="true" />}
@@ -120,14 +131,14 @@ export function Lobby({
           <div className="bk-empty" role="alert">
             <span className="bk-error">{mapsError}</span>
             <button type="button" className="bk-btn" onClick={onRetry}>
-              重试
+              {t("desk.expedition.retry")}
             </button>
           </div>
         ) : (
           <div
             className="xp-lobby__loading"
             role="status"
-            aria-label="正在读取地图"
+            aria-label={t("desk.expedition.loadingMapsAria")}
           >
             <div className="xp-skeleton xp-skeleton--tabs" />
             <div className="xp-maps">
@@ -138,7 +149,7 @@ export function Lobby({
           </div>
         )
       ) : active === undefined ? (
-        <div className="bk-empty">现在还没有可以出征的地图。</div>
+        <div className="bk-empty">{t("desk.expedition.noMaps")}</div>
       ) : (
         <ChapterAccordion
           key={active}
@@ -153,7 +164,7 @@ export function Lobby({
           }
           onPick={onPick}
           onLockedAttempt={(map) =>
-            notify(map.lockedReason ?? "尚未满足解锁前置条件", "error")
+            notify(map.lockedReason ?? t("desk.expedition.prereqNotMet"), "error")
           }
           compact={compact}
         />

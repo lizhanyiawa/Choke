@@ -45,8 +45,8 @@ import { benchHpBonusOf } from "@choke/shared/battle/team-stats"
 
 import { startExpedition, type MapListing } from "@/expedition/api"
 import type { createCardPool } from "./cards"
-import { getChapterVisual } from "./chapterThemes"
-import { DifficultyTip } from "./Stars"
+import { getChapterVisual } from "@/expedition/chapterThemes"
+import { DifficultyTip } from "@/expedition/Stars"
 import {
   ELEMENT_COLOR,
   JOB_COLOR,
@@ -65,6 +65,7 @@ import {
   useNarrowPrep,
   type SlotRef,
 } from "./PrepareMobile"
+import "@/expedition/meter.css"
 import "./prepare.css"
 
 const KIND_KEY: Record<MapListing["kind"], MessageKey> = {

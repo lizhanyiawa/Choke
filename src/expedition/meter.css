@@ -1,0 +1,28 @@
+/* 地图顶栏、战前布阵和大厅共用的血条 */
+.xp-meter {
+  --xp-meter-fill: var(--bk-good);
+  position: relative;
+  height: 9px;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bk-well);
+  box-shadow: inset 0 0 0 1px var(--bk-line);
+}
+
+.xp-meter::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: clamp(0%, calc(var(--p, 0) * 1%), 100%);
+  border-radius: inherit;
+  background: var(--xp-meter-fill);
+  content: "";
+  transition: width var(--ui-base) var(--ui-ease-out);
+}
+
+.xp-meter[data-tone="mid"] { --xp-meter-fill: var(--fl-coin); }
+.xp-meter[data-tone="low"] { --xp-meter-fill: var(--bk-bad); }
+
+@media (prefers-reduced-motion: reduce) {
+  .xp-meter::before { transition: none; }
+}

@@ -25,6 +25,7 @@ import {
   type CardFilter,
   type CardTypeFilter,
 } from "@/desk/panels/cards/cardFilter"
+import { useT, translate } from "@/i18n/messages"
 
 /**
  * 远征准备页、配队页卡池的筛选：职业 / 稀有度 / 属性三组可多选的小按钮（同组是「或」，组间是「且」），
@@ -37,8 +38,8 @@ export function PoolFilters({
   rarities,
   countries,
   onlyUsable,
-  usableLabel = "只看能带的",
-  usableTitle = "藏起在售、出征中、权限不够的卡",
+  usableLabel = translate(getLocale(), "desk.expedition.usableOnly"),
+  usableTitle = translate(getLocale(), "desk.expedition.usableTitle"),
   onChange,
   onClearQuery,
   onOnlyUsable,
@@ -58,6 +59,7 @@ export function PoolFilters({
   onClearQuery: () => void
   onOnlyUsable: (on: boolean) => void
 }) {
+  const t = useT()
   const [more, setMore] = useState(false)
   const moreRef = useRef<HTMLDivElement>(null)
   const hidden = moreCount(filter)
@@ -85,7 +87,7 @@ export function PoolFilters({
 
   const tags = [
     ...(query
-      ? [{ key: "q", label: `搜索：${query}`, clear: onClearQuery }]
+      ? [{ key: "q", label: t("desk.expedition.searchTag", { query }), clear: onClearQuery }]
       : []),
     ...filterTags(filter, onChange),
     ...(onlyUsable
@@ -105,7 +107,7 @@ export function PoolFilters({
         <div
           className="hud-seg hud-seg--sm"
           role="group"
-          aria-label="按职业筛选"
+          aria-label={t("desk.expedition.filterJobAria")}
           data-sfx="tick"
         >
           {JOB_ORDER.map((job) => (
@@ -125,7 +127,7 @@ export function PoolFilters({
           <div
             className="hud-seg hud-seg--sm xd-filter__rarity"
             role="group"
-            aria-label="按稀有度筛选"
+            aria-label={t("desk.expedition.filterRarityAria")}
             data-sfx="tick"
           >
             {RARITIES.filter((rarity) => rarities.has(rarity)).map((rarity) => (
@@ -134,7 +136,7 @@ export function PoolFilters({
                 type="button"
                 aria-pressed={filter.rarity.includes(rarity)}
                 aria-label={rarityName(rarity, getLocale())}
-                title={`${rarityName(rarity, getLocale())} · ${rarities.get(rarity)} 张`}
+                title={t("desk.expedition.rarityCount", { rarity: rarityName(rarity, getLocale()), rarity2: rarities.get(rarity) ?? 0 })}
                 style={{ "--c": RARITY_COLOR[rarity] } as CSSProperties}
                 onClick={() =>
                   onChange({ rarity: toggle(filter.rarity, rarity) })
@@ -150,7 +152,7 @@ export function PoolFilters({
         <div
           className="hud-seg hud-seg--sm xd-filter__elements"
           role="group"
-          aria-label="按技能属性筛选"
+          aria-label={t("desk.expedition.filterElementAria")}
           data-sfx="tick"
         >
           {ELEMENTS.map((element) => (
@@ -158,8 +160,8 @@ export function PoolFilters({
               key={element}
               type="button"
               aria-pressed={filter.element.includes(element)}
-              aria-label={`${ELEMENT_LABEL[element]}属性技能`}
-              title={`带${ELEMENT_LABEL[element]}属性技能的卡`}
+              aria-label={t("desk.expedition.elementSkillAria", { v: ELEMENT_LABEL[element] })}
+              title={t("desk.expedition.elementSkillTitle", { v: ELEMENT_LABEL[element] })}
               style={
                 {
                   "--c": ELEMENT_COLOR[element],
@@ -194,7 +196,7 @@ export function PoolFilters({
             data-on={hidden > 0 || undefined}
             onClick={() => setMore((open) => !open)}
           >
-            更多筛选
+            {t("desk.expedition.moreFilters")}
             {hidden > 0 && <small>{hidden}</small>}
             <HudIcon name="chevron-down" />
           </button>
@@ -203,14 +205,14 @@ export function PoolFilters({
               id="xd-filter-more"
               className="xd-filter__pop"
               role="group"
-              aria-label="更多筛选"
+              aria-label={t("desk.expedition.moreFilters")}
             >
               <div
                 className="xd-filter__pop-row"
                 role="group"
-                aria-label="卡牌类型"
+                aria-label={t("desk.expedition.cardTypeAria")}
               >
-                <span>类型</span>
+                <span>{t("desk.expedition.typeLabel")}</span>
                 <div className="hud-seg hud-seg--sm">
                   {(Object.keys(CARD_TYPE_LABEL) as CardTypeFilter[]).map(
                     (type) => (
@@ -229,20 +231,20 @@ export function PoolFilters({
               <div
                 className="xd-filter__pop-row"
                 role="group"
-                aria-label="闪卡"
+                aria-label={t("desk.expedition.foil")}
               >
-                <span>闪卡</span>
+                <span>{t("desk.expedition.foil")}</span>
                 <button
                   type="button"
                   className="hud-chip xd-filter__toggle"
                   aria-pressed={filter.foil}
                   onClick={() => onChange({ foil: !filter.foil })}
                 >
-                  只看闪卡
+                  {t("desk.expedition.foilOnly")}
                 </button>
               </div>
               <div className="xd-filter__pop-row">
-                <span aria-hidden>技能</span>
+                <span aria-hidden>{t("desk.expedition.skill")}</span>
                 <SkillSelect
                   look="hud"
                   filter={filter}
@@ -250,7 +252,7 @@ export function PoolFilters({
                 />
               </div>
               <div className="xd-filter__pop-row">
-                <span aria-hidden>地区</span>
+                <span aria-hidden>{t("desk.expedition.region")}</span>
                 <CountrySelect
                   look="hud"
                   multiple
@@ -260,7 +262,7 @@ export function PoolFilters({
                 />
               </div>
               <p className="xd-filter__note">
-                选了职业或属性时，这里只列对得上的技能。
+                {t("desk.expedition.skillFilterHint")}
               </p>
             </div>
           )}
@@ -268,13 +270,13 @@ export function PoolFilters({
       </div>
 
       {tags.length > 0 && (
-        <div className="xd-filter__tags" aria-label="正在生效的筛选">
+        <div className="xd-filter__tags" aria-label={t("desk.expedition.activeFiltersAria")}>
           {tags.map((tag) => (
             <button
               key={tag.key}
               type="button"
               className="hud-chip hud-chip--pink xd-filter__tag"
-              aria-label={`去掉筛选：${tag.label}`}
+              aria-label={t("desk.expedition.removeFilterAria", { label: tag.label })}
               onClick={tag.clear}
             >
               {tag.label}
@@ -291,7 +293,7 @@ export function PoolFilters({
               onOnlyUsable(false)
             }}
           >
-            清空筛选
+            {t("desk.expedition.clearFilters")}
           </button>
         </div>
       )}

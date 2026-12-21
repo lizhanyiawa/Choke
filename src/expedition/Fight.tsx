@@ -20,10 +20,12 @@ interface FightProps {
   onExit: () => void
   onSettle: () => void
   onAbandon: () => void
+  /** 加在全屏层根节点上（桌面用 "hud" 换成 HUD 色板） */
+  className?: string
 }
 
 /** 出征战斗运行在 body 的全屏层中；操作仍由同一引擎重放并按队列上传。 */
-export function Fight({ userId, userName, view, onView, onExit, onSettle, onAbandon }: FightProps) {
+export function Fight({ userId, userName, view, onView, onExit, onSettle, onAbandon, className }: FightProps) {
   const battleView = view.battle!
   const t = useT()
   const [uiMode, setUiMode] = useState<BattleUiMode>(() => readBattleUiMode())
@@ -63,9 +65,9 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
     ) : (
       <>
         {syncError && <button type="button" onClick={() => void pump()} data-sfx="none">{t("fight.retryUpload")}</button>}
-        <button type="button" disabled={working || serverStatus !== "lost" || !synced} onClick={() => void guard(async () => onView(await retryBattle(userId)))} data-sfx="none">{t("fight.retrySeed")}</button>
+        <button type="button" className="xp-fight-btn--primary" disabled={working || serverStatus !== "lost" || !synced} onClick={() => void guard(async () => onView(await retryBattle(userId)))} data-sfx="none">{t("fight.retrySeed")}</button>
         <button type="button" disabled={working || serverStatus !== "lost" || !synced} onClick={onSettle} data-sfx="none">{t("run.settleEarly")}</button>
-        <button type="button" disabled={working} onClick={onAbandon} data-sfx="none">{t("fight.abandon")}</button>
+        <button type="button" className="xp-fight-btn--danger" disabled={working} onClick={onAbandon} data-sfx="none">{t("fight.abandon")}</button>
       </>
     ),
   }
@@ -80,7 +82,7 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
 
   if (missingPoolCards.length > 0) {
     return createPortal(
-      <div className="xp-fight-screen">
+      <div className={`xp-fight-screen${className ? ` ${className}` : ""}`}>
         <div className="xp-fight-loading" role="alert">
           <p>{t("fight.missingCards", { n: missingPoolCards.length })}</p>
           <p className="bk-note">{t("fight.missingHint")}</p>
@@ -94,7 +96,7 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
   }
 
   return createPortal(
-    <div className="xp-fight-screen">
+    <div className={`xp-fight-screen${className ? ` ${className}` : ""}`}>
       <Suspense fallback={<div className="xp-fight-loading" role="status">{t("fight.loading")}</div>}>
         <Stage
           battle={state}
