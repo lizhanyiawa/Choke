@@ -46,6 +46,9 @@ export function rawTutorialStepsOf(step: TutorialStep): string[] {
 export type TutorialPlayableStep = Exclude<TutorialStep, "idle" | "done">
 
 export type TutorialEventType =
+  | "invite-opened"
+  | "invite-closed"
+  | "invite-claimed"
   | "pack-dealt"
   | "pack-revealed"
   | "pack-opened"

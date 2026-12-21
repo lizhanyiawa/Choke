@@ -14,6 +14,7 @@ import { FEATURE_IDS, lockMessage, lockReason, unlockLevelOf } from "@choke/shar
 import { rejectMissingUser, requireSelf } from "../auth/guard"
 import { db } from "../db/client"
 import { mapClears, users } from "../db/schema"
+import { grantStarterPacks } from "../packs/inventory"
 import { PROLOGUE_MAP_ID } from "../prologue"
 
 const paramsSchema = z.object({ userId: z.string() })
@@ -184,21 +185,35 @@ export async function progressRoutes(app: FastifyInstance) {
 
     const row = await loadProgress(userId)
     if (!row) return rejectMissingUser(reply)
-    if (row.tutorialDone) return { ok: true, data: payload(row) }
 
-    // 在 SQL 里比较：不覆盖同时到账的副本经验
-    const [updated] = await db
-      .update(users)
-      .set({
-        playerLevel: sql`GREATEST(${users.playerLevel}, ${TUTORIAL_GRADUATE_LEVEL})`,
-        playerExp: sql`CASE WHEN ${users.playerLevel} >= ${TUTORIAL_GRADUATE_LEVEL} THEN ${users.playerExp} ELSE 0 END`,
-        tutorialStep: "done" satisfies TutorialStep,
-        tutorialDone: true,
-        progressUpdatedAt: Date.now(),
-        progressVersion: sql`${users.progressVersion} + 1`,
-      })
-      .where(eq(users.id, userId))
-      .returning(progressColumns)
+    // 在同一事务里幂等完成新手建号（onboarded + 新手礼包）与教程毕业，避免跳过后被踢回桌面或无法开包
+    const updated = await db.transaction(async (tx) => {
+      const claimed = await tx
+        .update(users)
+        .set({ onboarded: true })
+        .where(and(eq(users.id, userId), eq(users.onboarded, false)))
+        .returning({ id: users.id })
+      if (claimed.length > 0) {
+        await grantStarterPacks(userId, tx)
+      }
+
+      if (row.tutorialDone) return null
+
+      // 在 SQL 里比较：不覆盖同时到账的副本经验
+      const [nextRow] = await tx
+        .update(users)
+        .set({
+          playerLevel: sql`GREATEST(${users.playerLevel}, ${TUTORIAL_GRADUATE_LEVEL})`,
+          playerExp: sql`CASE WHEN ${users.playerLevel} >= ${TUTORIAL_GRADUATE_LEVEL} THEN ${users.playerExp} ELSE 0 END`,
+          tutorialStep: "done" satisfies TutorialStep,
+          tutorialDone: true,
+          progressUpdatedAt: Date.now(),
+          progressVersion: sql`${users.progressVersion} + 1`,
+        })
+        .where(eq(users.id, userId))
+        .returning(progressColumns)
+      return nextRow ?? null
+    })
 
     return { ok: true, data: payload(updated ?? row) }
   })

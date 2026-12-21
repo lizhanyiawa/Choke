@@ -86,11 +86,6 @@ const call = async (userId: string, method: "GET" | "POST", url: string, payload
 
 /** 每个功能对应的一个代表接口。请求体故意写得不合法：没解锁时必须先被解锁校验拦下，到不了参数检查 */
 const ENDPOINTS: Array<{ feature: string; method: "GET" | "POST"; url: (u: string) => string; body?: unknown }> = [
-  { feature: "fuse", method: "POST", url: (u) => `/users/${u}/cards/1/constellation` },
-  { feature: "foil", method: "POST", url: (u) => `/users/${u}/cards/1/enhance`, body: { action: "foil" } },
-  { feature: "dismantle", method: "POST", url: (u) => `/users/${u}/cards/1/dismantle` },
-  { feature: "npc-recycle", method: "GET", url: (u) => `/users/${u}/cards/recycle` },
-  { feature: "npc-recycle", method: "POST", url: (u) => `/users/${u}/cards/recycle`, body: { cards: [] } },
   { feature: "quests", method: "GET", url: (u) => `/users/${u}/quests` },
   { feature: "quests", method: "POST", url: (u) => `/users/${u}/quests/claim-all` },
   { feature: "quests", method: "POST", url: (u) => `/users/${u}/sign-in` },
@@ -102,6 +97,15 @@ const ENDPOINTS: Array<{ feature: string; method: "GET" | "POST"; url: (u: strin
         { feature: "market", method: "POST" as const, url: (u: string) => `/users/${u}/market/bids/1/fill`, body: {} },
       ]
     : []),
+]
+
+/** 新手期放开的养成接口：白纸新号也不该再报 feature_locked */
+const OPEN_AT_START_ENDPOINTS: Array<{ feature: string; method: "GET" | "POST"; url: (u: string) => string; body?: unknown }> = [
+  { feature: "fuse", method: "POST", url: (u) => `/users/${u}/cards/1/constellation` },
+  { feature: "foil", method: "POST", url: (u) => `/users/${u}/cards/1/enhance`, body: { action: "foil" } },
+  { feature: "dismantle", method: "POST", url: (u) => `/users/${u}/cards/1/dismantle` },
+  { feature: "npc-recycle", method: "GET", url: (u) => `/users/${u}/cards/recycle` },
+  { feature: "npc-recycle", method: "POST", url: (u) => `/users/${u}/cards/recycle`, body: { cards: [] } },
 ]
 
 type Reply = {
@@ -116,7 +120,7 @@ const isLocked = (res: Reply) => res.status === 403 && res.body?.error?.code ===
 
 console.log("feature lock tests")
 
-await test("白纸新号（Lv1、没做完引导、没绑 osu!）：所有受限接口都被拒，并说明是哪个功能", async () => {
+await test("白纸新号（Lv1、没做完引导、没绑 osu!）：受限接口被拒，新手期已放开的养成接口不被锁", async () => {
   const guest = await newUser({ osuId: null, tutorialDone: false, playerLevel: 1 })
   for (const e of ENDPOINTS) {
     const res = await call(guest, e.method, e.url(guest), e.body)
@@ -124,6 +128,10 @@ await test("白纸新号（Lv1、没做完引导、没绑 osu!）：所有受限
     assert.equal(res.body.error.feature, e.feature)
     assert.equal(typeof res.body.error.message, "string")
     assert.equal(typeof res.body.error.level, "number")
+  }
+  for (const e of OPEN_AT_START_ENDPOINTS) {
+    const res = await call(guest, e.method, e.url(guest), e.body)
+    assert.ok(!isLocked(res), `${e.method} ${e.url(guest)} 新手期已放开，不应该报 feature_locked：${res.status} ${JSON.stringify(res.body)}`)
   }
 })
 

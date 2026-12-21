@@ -22,13 +22,15 @@ import {
   takeState,
 } from "../auth/osu"
 import { isEffectiveAdmin, isSuperAdmin } from "../auth/admin"
+import { ONCE_KEY } from "@choke/shared/quests"
+
 import { WEB_BASE } from "../auth/env"
 import { rejectMissingUser, requireSession, setSessionCookie } from "../auth/guard"
 import { rateLimit } from "../auth/rate-limit"
 import { CARD_TYPES } from "../card-types"
 import { db } from "../db/client"
 import { isUniqueViolation } from "../db/errors"
-import { cards, userCards, userPacks, users } from "../db/schema"
+import { cards, questProgress, userCards, userPacks, users } from "../db/schema"
 import { equippedChipsSql } from "../mod-chips/service"
 import { loadResonanceTotalBp } from "../resonance"
 import { effectiveTraitColumns } from "../traits/effective"
@@ -37,8 +39,7 @@ import { loadItems } from "../items"
 import { invalidatePublicCardCache } from "./cards"
 import { heroCardDef } from "../hero"
 import { upsertMirrorCard } from "../mirror"
-import { getPackCounts, grantPacks, grantStarterPacks } from "../packs/inventory"
-import { STARTER_PACKS } from "../gacha/packs"
+import { getPackCounts, grantStarterPacks } from "../packs/inventory"
 import { accountKind, beginBind } from "../account-binding"
 import { recordBeat } from "../presence"
 import { freeUsername, isUsernameTaken, pickFreeUsername, syncOsuUsername, withUsernameRetry } from "../username"
@@ -254,14 +255,13 @@ export async function authRoutes(app: FastifyInstance) {
         .values({
           id: userId,
           username: await pickFreeUsername(`游客 ${suffix.slice(0, 4).toUpperCase()}`),
-          onboarded: true,
+          onboarded: false,
         })
         .returning(),
     )
 
     if (!user) throw new Error("游客账号写入失败")
 
-    await grantPacks(userId, { starter: STARTER_PACKS.starter }, { source: "starter" })
     request.log.info({ userId }, "guest account created")
 
     setSessionCookie(reply, userId)
@@ -342,7 +342,7 @@ export async function authRoutes(app: FastifyInstance) {
 
       setSessionCookie(reply, userId)
 
-      return reply.redirect(`${WEB_BASE}/`)
+      return reply.redirect(user.onboarded ? `${WEB_BASE}/` : `${WEB_BASE}/home`)
     } catch (error) {
       request.log.error(error)
       return failBack("oauth_failed")
@@ -385,7 +385,27 @@ export async function authRoutes(app: FastifyInstance) {
       return heroResonanceBp ? { ...row, resonance: heroResonanceBp } : row
     }
 
-    const [hero, items] = await Promise.all([loadHero(), loadItems(user.id), recordBeat(userId)])
+    const loadInviteTossed = async () => {
+      const [row] = await db
+        .select({ progress: questProgress.progress })
+        .from(questProgress)
+        .where(
+          and(
+            eq(questProgress.userId, user.id),
+            eq(questProgress.questId, "ach-hidden-2"),
+            eq(questProgress.periodKey, ONCE_KEY),
+          ),
+        )
+        .limit(1)
+      return (row?.progress ?? 0) >= 1
+    }
+
+    const [hero, items, inviteTossed] = await Promise.all([
+      loadHero(),
+      loadItems(user.id),
+      loadInviteTossed(),
+      recordBeat(userId),
+    ])
 
     return {
       ok: true,
@@ -403,6 +423,7 @@ export async function authRoutes(app: FastifyInstance) {
         avatarUrl: user.osuId == null ? null : `https://a.ppy.sh/${user.osuId}`,
         profileUrl: user.osuId == null ? null : `https://osu.ppy.sh/users/${user.osuId}`,
         onboarded: user.onboarded,
+        inviteTossed,
         /** 只用来决定要不要显示后台入口；真正的权限每次请求都在服务端查 */
         isAdmin: isEffectiveAdmin(user),
         isSuperAdmin: isSuperAdmin(user.id, user.osuId),
