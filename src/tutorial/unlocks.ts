@@ -1,10 +1,8 @@
 import type { PanelId } from "@/desk/lib/panels"
 import { getLocale } from "@/i18n/locale"
-import { translate } from "@/i18n/messages"
+import { translate, type MessageKey } from "@/i18n/messages"
 import {
   FEATURE_IDS,
-  featureName,
-  lockMessage,
   lockReason,
   unlockLevelOf as featureLevel,
   type FeatureId,
@@ -12,6 +10,10 @@ import {
 } from "@choke/shared/unlocks"
 
 import { TUTORIAL_STEPS, type PlayerProgress, type TutorialStep } from "./types"
+
+/** 非组件代码（桌面物件、导航角标）用：按当前界面语言取文案 */
+const tr = (key: MessageKey, vars?: Record<string, string | number>) =>
+  translate(getLocale(), key, vars)
 
 /**
  * 桌面上会出现锁的模块：各物件 + 发牌按钮 + 邀请函。
@@ -76,11 +78,11 @@ export function lockBadgeOf(id: ModuleId, progress: UnlockProgress): string {
   const reason = reasonOf(id, progress)
   switch (reason?.kind) {
     case "account":
-      return "绑定 osu! 解锁"
+      return tr("tutorial.lock.badge.account")
     case "tutorial":
-      return "完成教程解锁"
+      return tr("tutorial.lock.badge.tutorial")
     default:
-      return `Lv.${unlockLevelOf(id)} 解锁`
+      return tr("tutorial.lock.badge.level", { level: unlockLevelOf(id) })
   }
 }
 
@@ -95,13 +97,15 @@ export function lockHintOf(id: ModuleId, progress: UnlockProgress): string {
   const reason = reasonOf(id, progress)
   switch (reason?.kind) {
     case "account":
-      return "绑定 osu! 账号后才能使用，游客和邮箱号只能看"
+      return tr("tutorial.lock.hint.account")
     case "tutorial":
-      return progress.level < need ? `需要 Lv.${need} + 完成新手教程` : "先完成新手教程解锁"
+      return progress.level < need
+        ? tr("tutorial.lock.hint.tutorialLevel", { level: need })
+        : tr("tutorial.lock.hint.tutorial")
     case "level":
-      return `需要 Lv.${need} 解锁，还差 ${need - progress.level} 级`
+      return tr("tutorial.lock.hint.levelGap", { level: need, gap: need - progress.level })
     default:
-      return `需要 Lv.${need} 解锁`
+      return tr("tutorial.lock.hint.level", { level: need })
   }
 }
 
@@ -112,39 +116,37 @@ export function lockHintOf(id: ModuleId, progress: UnlockProgress): string {
 export function featureLockHint(id: FeatureId, progress: UnlockProgress): string | null {
   const reason = lockReason(id, contextOf(progress))
   if (!reason) return null
-  const locale = getLocale()
-  if (locale === "zh") return lockMessage(id, reason)
   const key = reason.kind === "account" ? "lock.account" : reason.kind === "tutorial" ? "lock.tutorial" : "lock.level"
-  return translate(locale, key, { name: FEATURE_NAME_EN[id], level: reason.kind === "level" ? reason.level : 0 })
+  return tr(key, { name: featureLabel(id), level: reason.kind === "level" ? reason.level : 0 })
 }
 
 /** 功能的显示名（跟界面语言走），给解锁提示这类要列名字的地方用 */
 export function featureLabel(id: FeatureId): string {
-  return getLocale() === "zh" ? featureName(id) : FEATURE_NAME_EN[id]
+  return tr(FEATURE_NAME_KEY[id])
 }
 
-/** 英文界面里的功能名称。 */
-const FEATURE_NAME_EN: Record<FeatureId, string> = {
-  account: "Account",
-  about: "About",
-  packs: "Packs",
-  album: "Album",
-  deck: "Deck",
-  battle: "Battle",
-  backpack: "Backpack",
-  codex: "Codex",
-  invite: "Invitation",
-  button: "Deal button",
-  quests: "Quests & check-in",
-  market: "Market",
-  chat: "Chat",
-  dismantle: "Dismantle",
-  mainline: "Main expedition",
-  fuse: "Fuse",
-  "npc-recycle": "Recycle",
-  difficulty: "Expedition difficulty",
-  foil: "Foil",
-  season: "Season expedition",
+/** 功能名在词典里的 key；FeatureId 新增时这里会编译报错，提醒补词条 */
+const FEATURE_NAME_KEY: Record<FeatureId, MessageKey> = {
+  account: "tutorial.feature.account",
+  about: "tutorial.feature.about",
+  packs: "tutorial.feature.packs",
+  album: "tutorial.feature.album",
+  deck: "tutorial.feature.deck",
+  battle: "tutorial.feature.battle",
+  backpack: "tutorial.feature.backpack",
+  codex: "tutorial.feature.codex",
+  invite: "tutorial.feature.invite",
+  button: "tutorial.feature.button",
+  quests: "tutorial.feature.quests",
+  market: "tutorial.feature.market",
+  chat: "tutorial.feature.chat",
+  dismantle: "tutorial.feature.dismantle",
+  mainline: "tutorial.feature.mainline",
+  fuse: "tutorial.feature.fuse",
+  "npc-recycle": "tutorial.feature.npcRecycle",
+  difficulty: "tutorial.feature.difficulty",
+  foil: "tutorial.feature.foil",
+  season: "tutorial.feature.season",
 }
 
 /** 锁的短标记，给放不下一句话的地方用（导航项的角标）。解锁了返回 null */
@@ -154,9 +156,9 @@ export function featureLockTag(id: FeatureId, progress: UnlockProgress): string 
     case "level":
       return `Lv.${reason.level}`
     case "account":
-      return "未绑定"
+      return tr("tutorial.lock.tag.account")
     case "tutorial":
-      return "未解锁"
+      return tr("tutorial.lock.tag.tutorial")
     default:
       return null
   }

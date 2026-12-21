@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react"
 import { showAchievementToast } from "@/components/achievement-toast/store"
 import { bindReturnResult } from "@/desk/panels/player/bind-return"
 import { getLocale } from "@/i18n/locale"
+import { translate, type MessageKey } from "@/i18n/messages"
 import { lockReason, type FeatureId } from "@choke/shared/unlocks"
 
 import { useProgressSynced, useTutorialProgress } from "./store"
@@ -81,35 +82,25 @@ function announce(
   /** 只说一句、不列名字（扁平界面毕业） */
   brief = false
 ) {
-  const zh = getLocale() === "zh"
+  const t = (key: MessageKey, vars?: Record<string, string | number>) =>
+    translate(getLocale(), key, vars)
   if (brief) {
     // 小字沿用「功能解锁」，正文一句话
     showAchievementToast({
       kind: "unlock",
-      name: zh
-        ? "新手引导完成，新功能都已解锁"
-        : "Tutorial complete, new features unlocked",
+      name: t("tutorial.toast.brief"),
     })
     return
   }
   const names = features.map(featureLabel)
-  const shown = names.slice(0, NAME_LIMIT).join(zh ? "、" : ", ")
+  const shown = names.slice(0, NAME_LIMIT).join(t("tutorial.toast.separator"))
   const rest = names.length > NAME_LIMIT
   const first = features[0]!
   showAchievementToast({
     kind: "unlock",
-    label:
-      moment === "graduate"
-        ? zh
-          ? "新手引导完成 · 功能解锁"
-          : "Tutorial complete · Features unlocked"
-        : zh
-          ? "已绑定 osu! · 功能解锁"
-          : "osu! linked · Features unlocked",
+    label: t(moment === "graduate" ? "tutorial.toast.labelGraduate" : "tutorial.toast.labelLink"),
     name: rest
-      ? zh
-        ? `${shown} 等 ${names.length} 项`
-        : `${shown} +${names.length - NAME_LIMIT}`
+      ? t("tutorial.toast.more", { shown, total: names.length })
       : shown,
     onOpen: onOpen ? () => onOpen(first) : undefined,
   })

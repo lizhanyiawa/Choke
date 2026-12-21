@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react"
 
 import { playSfx } from "@/audio/sfx"
+import { useT } from "@/i18n/messages"
 import { usePresence } from "@/ui/usePresence"
 
-import { HINT_LINES, markHintSeen, useHintSeen, type HintId } from "./hints"
+import { HINT_LINE_KEYS, markHintSeen, useHintSeen, type HintId } from "./hints"
 import { TUTORIAL_CHARACTER } from "./scripts"
 import "./panel-hint.css"
 
@@ -27,6 +28,7 @@ export function PanelHint({
   hint: HintId
   variant?: "desk" | "flat"
 }) {
+  const t = useT()
   const seen = useHintSeen(userId, hint)
   /** 打开面板那一刻还没看过才讲；讲的时候就记为已读，关掉面板也不再弹 */
   const [pending] = useState(() => !seen)
@@ -46,15 +48,20 @@ export function PanelHint({
 
   if (!mounted) return null
 
-  const lines = HINT_LINES[hint]
+  const lines = HINT_LINE_KEYS[hint].map((key) => t(key))
   const last = lineIndex >= lines.length - 1
+  const speaker = t(TUTORIAL_CHARACTER.nameKey)
 
   return (
     <button
       type="button"
       className={`panel-hint ${variant === "flat" ? "panel-hint--flat" : "hud-glass"} ${leaving ? "is-leaving" : ""}`}
       data-sfx="none"
-      aria-label={`${TUTORIAL_CHARACTER.name}：${lines[lineIndex]}${last ? "（点一下收起）" : "（点一下继续）"}`}
+      aria-label={t("tutorial.panelHint.aria", {
+        name: speaker,
+        line: lines[lineIndex],
+        tail: t(last ? "tutorial.panelHint.tailClose" : "tutorial.panelHint.tailNext"),
+      })}
       onClick={() => {
         playSfx("tab")
         if (last) setOpen(false)
@@ -65,7 +72,7 @@ export function PanelHint({
         <span className="panel-hint__dot" aria-hidden />
       ) : (
         <span className="panel-hint__face" aria-hidden>
-          阿圈
+          {t("speaker.aquan")}
         </span>
       )}
       <span className="panel-hint__body">
@@ -73,13 +80,13 @@ export function PanelHint({
           {lines[lineIndex]}
         </span>
         <span className="panel-hint__foot">
-          {variant === "flat" && <b>{TUTORIAL_CHARACTER.name}</b>}
+          {variant === "flat" && <b>{speaker}</b>}
           {lines.length > 1 && (
             <span className="hud-num">
               {lineIndex + 1} / {lines.length}
             </span>
           )}
-          <span>{last ? "点一下收起" : "点一下继续"}</span>
+          <span>{t(last ? "tutorial.panelHint.close" : "tutorial.panelHint.next")}</span>
         </span>
       </span>
     </button>

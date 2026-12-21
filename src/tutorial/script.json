@@ -1,40 +1,25 @@
 {
   "scripts": {
     "welcome": {
-      "flat": {
-        "route": "/packs",
-        "doneOnRoute": true,
-        "lines": [
-          { "mood": "happy", "text": "哟，新面孔！我是发牌员阿圈。" },
-          { "mood": "idle", "text": "屏幕下方这颗 Choke! 圆球就是导航，点开能去所有页面，按住还能拖到别处。", "narrow": null },
-          { "mood": "smug", "text": "新手礼包到账了。点圆球，再点「开包」，开 2 包凑出第一支队伍。", "narrow": "新手礼包到账了。点底栏的「开包」，开 2 包凑出第一支队伍。" }
-        ]
+      "target": {
+        "desktop": "invite-letter",
+        "panel": ["hud-close"]
       },
-      "advanceOn": "continue",
+      "advanceOn": "event",
+      "event": "invite-claimed",
       "lines": [
         {
           "mood": "idle",
-          "text": "哟，新面孔。欢迎来到 Choke! —— 把 osu! 玩家做成卡牌的地方。我是发牌员阿圈。"
+          "textKey": "tutorial.welcome.1"
         },
         {
           "mood": "happy",
-          "text": "流程不长：撕包收卡 → 在卡册里养一张卡 → 出发远征。每一步我都在旁边盯着。"
-        },
-        {
-          "mood": "smug",
-          "text": "接下来去按发牌按钮领第一包。手气这东西，越紧张越 choke。"
+          "textKey": "tutorial.welcome.2"
         }
       ]
     },
 
     "gacha-entry": {
-      "flat": {
-        "route": "/packs",
-        "doneOnRoute": true,
-        "lines": [
-          { "mood": "idle", "text": "点下方的 Choke! 圆球，再点「开包」，先开 2 包。", "narrow": "点底栏的「开包」，先开 2 包。" }
-        ]
-      },
       "target": {
         "desktop": "button-entry",
         "panel": ["hud-close"]
@@ -44,24 +29,16 @@
       "lines": [
         {
           "mood": "idle",
-          "text": "看到桌子中间那颗红色发牌按钮了吗？按一下，新手卡包就会发到桌上。"
+          "textKey": "tutorial.gachaEntry.1"
         },
         {
           "mood": "smug",
-          "text": "放心，第一包算我的。开歪了也不扣 acc。"
+          "textKey": "tutorial.gachaEntry.2"
         }
       ]
     },
 
     "gacha-open": {
-      "flat": {
-        "route": "/packs",
-        "target": "packs-open",
-        "lines": [
-          { "mood": "smug", "text": "点「开 1 包」，开够 2 包就能凑一队。" },
-          { "mood": "happy", "text": "看完翻牌、关掉结算，这一段就完成了。" }
-        ]
-      },
       "target": {
         "desktop": ["desk-pack", "button-entry"],
         "panel": ["hud-close"]
@@ -72,29 +49,22 @@
       "lines": [
         {
           "mood": "happy",
-          "text": "点一下桌上的卡包，再抓住右上角的撕条往左一拉。桌上没包就按发牌按钮。开出什么先别尖叫，卡册里都能找到。"
+          "textKey": "tutorial.gachaOpen.1"
         },
         {
           "mood": "idle",
-          "text": "每张卡都有职业和 2 个技能；重复的卡以后可以分解，或者拿去升命座。"
+          "textKey": "tutorial.gachaOpen.2"
         }
       ],
       "asides": [
         {
           "at": 1,
-          "lines": [{ "mood": "happy", "text": "第一包开完了。收好这包，我们去卡册看看。" }]
+          "lines": [{ "mood": "happy", "textKey": "tutorial.gachaOpen.aside1.1" }]
         }
       ]
     },
 
     "album": {
-      "flat": {
-        "route": "/cards",
-        "doneOnRoute": true,
-        "lines": [
-          { "mood": "happy", "text": "开出的卡都收进卡册了。点 Choke! 圆球，再点「卡册」看看。", "narrow": "开出的卡都收进卡册了。点底栏的「卡册」看看。" }
-        ]
-      },
       "target": {
         "desktop": "album-entry",
         "panel": ["album-grid", "hud-close"]
@@ -103,19 +73,12 @@
       "lines": [
         {
           "mood": "idle",
-          "text": "刚开的卡已经收进卡册了。去点桌上的卡册，把它翻开。"
+          "textKey": "tutorial.album.1"
         }
       ]
     },
 
     "album-detail": {
-      "flat": {
-        "route": "/cards",
-        "target": "album-first-card",
-        "lines": [
-          { "mood": "idle", "text": "点一张卡，看看它的职业和技能。" }
-        ]
-      },
       "target": {
         "desktop": "album-entry",
         "panel": ["album-first-card", "album-grid", "hud-close"]
@@ -125,21 +88,12 @@
       "lines": [
         {
           "mood": "happy",
-          "text": "点一下发光的那张卡，打开它的详情。我们看看怎么养成。"
+          "textKey": "tutorial.albumDetail.1"
         }
       ]
     },
 
     "card-train": {
-      "flat": {
-        "route": "/expedition",
-        "doneOnRoute": true,
-        "target": "card-exp-pool",
-        "lines": [
-          { "mood": "serious", "text": "远征攒下的经验池，就在这里给卡升级。" },
-          { "mood": "smug", "text": "现在还没经验。点 Choke! 圆球，再点「远征」，打序章攒一点。", "narrow": "现在还没经验。点底栏中间的「远征」，打序章攒一点。" }
-        ]
-      },
       "target": {
         "desktop": "album-entry",
         "panel": [
@@ -160,34 +114,27 @@
         "closedLines": [
           {
             "mood": "idle",
-            "text": "先打开卡册并点开一张卡牌的详情，我们再接着看经验池和职业养成。"
+            "textKey": "tutorial.cardTrain.closed.1"
           }
         ]
       },
       "lines": [
         {
           "mood": "idle",
-          "text": "每张卡自带职业：坦克扛伤，战士和法师输出，辅助回血加攻。属性克制能更快打破敌人的弱点盾。"
+          "textKey": "tutorial.cardTrain.1"
         },
         {
           "mood": "happy",
-          "text": "经验池是全队共用的，远征打节点拿到的经验都会存在这里，之后可以分给任意一张卡升级。"
+          "textKey": "tutorial.cardTrain.2"
         },
         {
           "mood": "smug",
-          "text": "以后刷到不顺手的技能，可以在技能栏花碎片和金币『洗技能』，每洗 5 次还有一次自选保底。"
+          "textKey": "tutorial.cardTrain.3"
         }
       ]
     },
 
     "expedition-entry": {
-      "flat": {
-        "route": "/expedition",
-        "doneOnRoute": true,
-        "lines": [
-          { "mood": "smug", "text": "点 Choke! 圆球，再点「远征」，从序章打起。", "narrow": "点底栏中间的「远征」，从序章打起。" }
-        ]
-      },
       "target": {
         "desktop": "battle-entry",
         "panel": "expedition-entry"
@@ -196,241 +143,112 @@
       "lines": [
         {
           "mood": "happy",
-          "text": "这一步聊完，你就是 Lv.3 了！真正的主玩法在『远征』里：选图 → 分配点数 → 挑卡出征，一路打节点拿经验池和奖励。"
+          "textKey": "tutorial.expeditionEntry.1"
         },
         {
           "mood": "idle",
-          "text": "点数分三块：卡槽决定上场几张，AP 上限决定每回合的行动点，稀有度权限决定能带多高品质的卡。每张图还有上场上限：序章和第 1 章最多 4 张，第 2 章 5 张，后面逐章放宽。前期先把 AP 点够，稀有度权限可以以后再说。"
+          "textKey": "tutorial.expeditionEntry.2"
         },
         {
           "mood": "serious",
-          "text": "出征时可以直接从卡册里挑选可用卡牌。开始后出征阵容和卡牌状态会锁定：途中强化不生效，参战的卡也不能出售、分解、融合。"
+          "textKey": "tutorial.expeditionEntry.3"
         },
         {
           "mood": "smug",
-          "text": "战斗里先看敌方意图，再用技能打弱点、破盾；AP 花完记得点『结束回合』。这些序章会从第一战开始逐条教你。"
-        },
-        {
-          "mood": "idle",
-          "text": "现在就去远征，从『序章 · 鼠标萌新与神秘 MP 房』开始你的第一次完整远征。"
+          "textKey": "tutorial.expeditionEntry.4"
         }
       ]
     },
     "prologue": {
-      "flat": {
-        "route": "/expedition",
-        "target": [
-          "expedition-prologue-go",
-          "expedition-prologue",
-          "expedition-tab-main"
-        ],
-        "lines": [
-          { "mood": "idle", "text": "点序章的「出征准备」，进去配队。" }
-        ],
-        "running": {
-          "map": "story-prologue",
-          "target": "expedition-resume",
-          "lines": [
-            { "mood": "idle", "text": "序章还没打完，回远征页点「继续远征」接着打。" }
-          ]
-        },
-        "spots": [
-          { "target": "prep-points", "mood": "serious", "line": "点数已经按推荐分好，AP 上限优先。" },
-          { "target": ["prep-auto", "prep-lineup"], "mood": "idle", "line": "点「一键配队」，从卡册放满 8 张。", "click": true },
-          { "target": "prep-start", "mood": "happy", "line": "阵容齐了，点「开始出征」。" }
-        ]
-      },
       "advanceOn": "external",
       "lines": [
         {
           "mood": "serious",
-          "text": "序章打完前，教程先停在这里。序章要带 8 张（4 张上场、4 张替补），在出征准备页点『一键配队』即可从卡册快速放满；替补有人倒下时可以换上场，也会按比例增加队伍血量。"
+          "textKey": "tutorial.prologue.1"
         },
         {
           "mood": "idle",
-          "text": "序章的战斗顶部会一直显示战术提示：AP、弱点、防御、换人，都会在需要的时候提醒你。打完『序章 · 鼠标萌新与神秘 MP 房』，回到桌面就会自动继续。"
+          "textKey": "tutorial.prologue.2"
         }
       ]
     },
 
     "graduation": {
-      "flat": {
-        "route": null,
-        "lines": [
-          { "mood": "happy", "text": "序章通关！背包、图鉴、任务和更多远征都解锁了。" },
-          { "mood": "idle", "text": "绑定 osu! 账号后，市场和神秘卡包也能用。" }
-        ]
-      },
       "advanceOn": "continue",
       "closePanelOnExit": true,
-      "detail": {
-        "closedTarget": {
-          "desktop": "album-entry",
-          "panel": ["album-first-card", "album-grid", "hud-close"]
-        },
-        "closedLines": [
-          {
-            "mood": "idle",
-            "text": "先打开卡册并点开一张卡牌的详情，我们再接着看经验池和职业养成。"
-          }
-        ]
-      },
       "lines": [
         {
           "mood": "idle",
-          "text": "背包、图鉴、分解、融合、任务和更多远征都解锁了。你第一次打开它们的时候，我会在面板顶上提一句。"
+          "textKey": "tutorial.graduation.1"
         },
         {
           "mood": "happy",
-          "text": "市场要绑定 osu! 账号才能买卖。神秘卡包也是 osu! 账号专属：绑定后发给你，序章打完才能开，开包前会问三个问题，决定本体卡的职业和技能。"
+          "textKey": "tutorial.graduation.2"
         },
         {
           "mood": "smug",
-          "text": "去吧，祝你远征一路 Full Combo——别 choke。"
+          "textKey": "tutorial.graduation.3"
         }
       ]
     }
   },
   "character": {
-    "name": "发牌员 · 阿圈",
-    "title": "Choke! 发牌员"
+    "nameKey": "tutorial.character.name",
+    "titleKey": "tutorial.character.title"
   },
   "hints": {
-    "flat-card-basics": {
-      "lines": [
-        "坦克扛伤，战士和法师输出，辅助回血加攻。",
-        "技能不顺手可以洗，每洗 5 次有一次自选保底。"
-      ]
-    },
-    "flat-supply": {
-      "lines": [
-        "这是补给箱。补给舱离线也会按小时自动攒资源，攒到满仓就停，记得常回来收。",
-        "顶上的产出倾向决定多产哪种资源，切换倾向不影响已经攒下的存货。"
-      ]
-    },
-    "flat-dismantle": {
-      "lines": [
-        "这里可以分解卡牌：选中用不上的卡，分解成碎片。碎片能拿去洗技能。",
-        "加了保护的卡不会被分解，正在远征里参战的卡也不行，放心挑。"
-      ]
-    },
-    "flat-fuse": {
-      "lines": [
-        "这是命座突破：用同名卡给这张卡升命座，每升一颗星都会变强。",
-        "拿来升命座的同名卡会被用掉，挑之前看清楚。"
-      ]
-    },
-    "flat-foil": {
-      "lines": [
-        "这是镀闪：给这张卡换一层闪面。",
-        "点一下样本，可以先在大卡上试穿效果，满意了再镀。"
-      ]
-    },
-    "flat-expedition": {
-      "lines": [
-        "走进带「威胁」的格子会升档，档位越高敌人越硬。",
-        "顶上的页签能切换主线、日常、周常和赛季远征。"
-      ]
-    },
-    "flat-deck": {
-      "lines": [
-        "主卡组用来首页展示，也能在出征准备里一键套用。",
-        "放进主卡组的卡受保护，不会被误分解或上架。"
-      ]
-    },
-    "flat-codex": {
-      "lines": [
-        "图鉴列着所有卡和你的收集进度。",
-        "图鉴只能看，养成还是回卡册里做。"
-      ]
-    },
-    "flat-backpack": {
-      "lines": [
-        "卡包、碎片、金币和经验池都收在背包里。",
-        "神秘卡包要绑定 osu! 账号后才会发下来。"
-      ]
-    },
-    "flat-quests": {
-      "lines": [
-        "每天签到一次，漏签不能补。",
-        "打完今日推荐谱面，回来点检查成绩就能领奖。"
-      ]
-    },
-    "flat-achievements": {
-      "lines": [
-        "成就都是一次性里程碑，达成后回这里领奖。"
-      ]
-    },
-    "flat-shop": {
-      "lines": [
-        "补给和碎片箱按天、按周限购，到点重置。",
-        "买到的东西都是绑定的，不进市场。"
-      ]
-    },
-    "flat-chat": {
-      "lines": [
-        "这是聊天。综合频道大家都能看到，抽卡播报会实时滚出好卡。",
-        "绑定 osu! 账号后才能发言；点别人的名字可以私聊。"
-      ]
-    },
-    "flat-market": {
-      "lines": [
-        "这是市场。在售的卡按价格排好，点一张就能看详情和购买。",
-        "想卖卡，去卡册里上架。买下前会再问你一次，买了不能退。"
-      ]
-    },
     "backpack": {
       "lines": [
-        "这是你的背包。卡包、碎片、金币和精华都收在格子里，选中一格，右边会写清楚它的用途；卡包格可以直接『去抽卡』。",
-        "神秘卡包只出你的本体卡，绑定 osu! 账号后才会发下来。"
+        { "textKey": "tutorial.hint.backpack.1" },
+        { "textKey": "tutorial.hint.backpack.2" }
       ]
     },
     "battle": {
       "lines": [
-        "在上方切换地图分类，点章节卡看队伍要求和通关进度。选好后点『出征准备』，就能挑卡出发。",
-        "出发后地图会铺在桌上；没走完也能先收起，下次点对战垫接着走。奖励攒到最后一次结算才发。"
+        { "textKey": "tutorial.hint.battle.1" },
+        { "textKey": "tutorial.hint.battle.2" }
       ]
     },
     "codex": {
       "lines": [
-        "这是图鉴。所有卡都在这本收集册里：亮着的是你收集到的，暗下去的剪影是还没见过的。",
-        "左页顶上是收集进度。图鉴只读，养成还是在卡册里做；翻页点页脚的「上一页」「下一页」，或者按键盘左右键。书边的书签能翻回卡册。"
+        { "textKey": "tutorial.hint.codex.1" },
+        { "textKey": "tutorial.hint.codex.2" }
       ]
     },
     "market": {
       "lines": [
-        "这是市场。在售的卡立在展柜里，价签上是价格；右边是你的金币和自己上架的卡。",
-        "要上架，把桌上或卡册里的卡拖到右边的上架台。买下前会再问你一次，买了不能退。"
+        { "textKey": "tutorial.hint.market.1" },
+        { "textKey": "tutorial.hint.market.2" }
       ]
     },
     "market-locked": {
       "lines": [
-        "可以先逛逛市场。上架和购买前需要绑定 osu! 账号。",
-        "绑定入口在账号的工作证面板里，绑好就能回来买卖。"
+        { "textKey": "tutorial.hint.marketLocked.1" },
+        { "textKey": "tutorial.hint.marketLocked.2" }
       ]
     },
     "account": {
       "lines": [
-        "这是你的工作证：头像、CHOKE ID 和等级都在上面；右边是登录绑定和设置，没绑定 osu! 的话从这里绑。",
-        "金币和精华在背包里，邮件在顶栏，签到、成就和 osu! 每日谱面钉在任务公告板上。"
+        { "textKey": "tutorial.hint.account.1" },
+        { "textKey": "tutorial.hint.account.2" }
       ]
     },
     "quests": {
       "lines": [
-        "这是任务公告板。点一下盖章的告示，或往下拉到「松手揭下」再松手，就能领奖。领奖后，弹窗会列出这次拿到的奖励。",
-        "右边钉着签到表和 osu! 每日谱面，每天来盖一个章。"
+        { "textKey": "tutorial.hint.quests.1" },
+        { "textKey": "tutorial.hint.quests.2" }
       ]
     },
     "shop": {
       "lines": [
-        "这是商店小摊位。左边货架上选好数量就能买，买不了的会写清楚还差什么。",
-        "买下的东西摆在右边柜台上：盲盒要自己点开，卡包可以直接拖到桌上撕。"
+        { "textKey": "tutorial.hint.shop.1" },
+        { "textKey": "tutorial.hint.shop.2" }
       ]
     },
     "mail": {
       "lines": [
-        "这是邮件。左边一叠是收到的信，点一封在右边摊开读。",
-        "带附件的信要一封一封拆开收下，东西会飞进背包。"
+        { "textKey": "tutorial.hint.mail.1" },
+        { "textKey": "tutorial.hint.mail.2" }
       ]
     }
   }

@@ -298,17 +298,22 @@ export function startTutorial() {
   advanceTutorial("idle")
 }
 
-/** 跳过：服务端补到 Lv.3 + 毕业；桌面上新手礼包由 DeskPage 的 onFinish 负责补齐 */
-export function skipTutorial() {
+/** 跳过：服务端补到 Lv.3 + 补发新手礼包与 onboarded + 毕业 */
+export function skipTutorial(): Promise<boolean> {
   const ownerId = owner
-  if (!ownerId || current.tutorialDone) return
+  if (!ownerId) return Promise.resolve(false)
+  if (current.tutorialDone) return Promise.resolve(true)
   optimisticStep("done")
-  enqueue(async () => {
-    try {
-      acceptServer(ownerId, await skipTutorialRemote(ownerId))
-    } catch {
-      await rollback(ownerId)
-    }
+  return new Promise<boolean>((resolve) => {
+    enqueue(async () => {
+      try {
+        acceptServer(ownerId, await skipTutorialRemote(ownerId))
+        resolve(true)
+      } catch {
+        await rollback(ownerId)
+        resolve(false)
+      }
+    })
   })
 }
 

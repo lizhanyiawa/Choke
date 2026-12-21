@@ -5,22 +5,24 @@
  * "/tutorial/aquan.webp"（或任意外链）即可，布局不用动。
  * 如需按台词切表情，可以把 src 改成 `portraits[mood]`。
  */
+import { useT } from "@/i18n/messages"
 const PORTRAIT_SRC: string | undefined = undefined
 
 export function TutorialPortrait({
   src = PORTRAIT_SRC,
-  alt = "引导角色立绘",
+  alt,
 }: {
   src?: string
   alt?: string
 }) {
+  const t = useT()
   if (!src) return null
 
   return (
     <img
       className="tut-portrait__img"
       src={src}
-      alt={alt}
+      alt={alt ?? t("tutorial.portrait.alt")}
       draggable={false}
     />
   )

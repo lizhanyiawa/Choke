@@ -85,8 +85,12 @@ function normalizeEntry() {
   }
 }
 normalizeEntry()
-// 扁平界面的色板写在 <html> 上（弹层挂在 body 上，要读得到）；扁平和桌面之间是整页跳转，进来时定一次就够
-document.documentElement.classList.toggle("flat-ui", matchFlatRoute(window.location.pathname) !== null)
+// 扁平界面的色板写在 <html> 上（弹层挂在 body 上，要读得到）；/login 与扁平路由共用同一套浅色/深色色板
+const initialPath = window.location.pathname.replace(/\/+$/, "")
+document.documentElement.classList.toggle(
+  "flat-ui",
+  initialPath === "/login" || matchFlatRoute(initialPath) !== null
+)
 
 export function App() {
   const path = window.location.pathname.replace(/\/+$/, "")

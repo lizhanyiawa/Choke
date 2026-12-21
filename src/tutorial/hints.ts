@@ -1,18 +1,24 @@
 import { useSyncExternalStore } from "react"
 
+import type { MessageKey } from "@/i18n/messages"
+
 import raw from "./script.json"
 
 /**
  * 毕业后的首次打开提示：玩家第一次打开某个面板时，阿圈在面板顶上说一两句。
  *
  * 服务端的教程状态机不管这里；看过哪些只存在本机 localStorage，按账号分开。
- * 台词在 script.json 的 hints 段里；flat- 开头的几条给扁平界面用（不提桌面物件）。
+ * 台词的词典 key 在 script.json 的 hints 段里，文字在 i18n 的 tutorial.hint.*；
+ * flat- 开头的几条给扁平界面用（不提桌面物件）。
  */
 export type HintId = keyof typeof raw.hints
 
-export const HINT_LINES = Object.fromEntries(
-  Object.entries(raw.hints).map(([id, hint]) => [id, hint.lines])
-) as Record<HintId, string[]>
+export const HINT_LINE_KEYS = Object.fromEntries(
+  Object.entries(raw.hints).map(([id, hint]) => [
+    id,
+    hint.lines.map((line) => line.textKey),
+  ])
+) as Record<HintId, MessageKey[]>
 
 export function isHintId(id: string): id is HintId {
   return id in raw.hints

@@ -39,7 +39,6 @@ import { FlatContext, type FlatContextValue, type Notify } from "./context"
 import { Link } from "./Link"
 import { BottomDock, ChatLauncher, TabBar } from "./Nav"
 import { HomePage } from "./pages/HomePage"
-import { FlatOnboard } from "./onboarding/FlatOnboard"
 import { MorePage } from "./pages/MorePage"
 import {
   FLAT_ROUTES,
@@ -50,9 +49,6 @@ import {
   navigate,
   type FlatRouteId,
 } from "./router"
-import { FEATURE_ROUTE } from "./tutorial/flat-script"
-import { FlatPageHint } from "./tutorial/FlatPageHint"
-import { FlatTutorialGuide } from "./tutorial/FlatTutorialGuide"
 import { useAmbientColor } from "./ui/ambient"
 import { LobbyBackdrop } from "./ui/LobbyBackdrop"
 import { pickTriangles } from "./ui/bgTriangles"
@@ -161,9 +157,25 @@ const PAGE_ITEMS = RAIL_GROUPS.flat()
 /** 进度多久取不回来就给「重试」 */
 const SLOW_MS = 8000
 
+/** 解锁通知点过去去哪一页：卡牌养成类的功能都在卡册里，远征档位在远征页 */
+const FEATURE_ROUTE: Partial<Record<import("@choke/shared/unlocks").FeatureId, FlatRouteId>> = {
+  backpack: "backpack",
+  codex: "codex",
+  quests: "quests",
+  dismantle: "album",
+  fuse: "album",
+  foil: "album",
+  "npc-recycle": "album",
+  difficulty: "expedition",
+  season: "expedition",
+  mainline: "expedition",
+  market: "market",
+  chat: "chat",
+}
+
 /**
- * 扁平界面的入口。不分设备，所有登录玩家都在这里玩：
- * 没领新手礼包的先看领取页（FlatOnboard），领完进外壳，引导没走完的外壳里挂一张精简引导卡。
+ * 扁平界面的入口。
+ * 还没领新手礼包（!user.onboarded）的新玩家送去拟物桌面走邀请函与实体新手引导；
  * 没登录的人只能看 `/` 欢迎页和公开卡牌档案，其余页面送回拟物桌面（登录邀请在那边）。
  */
 export function FlatApp() {
@@ -207,10 +219,12 @@ export function FlatApp() {
   const welcome = guest && matchFlatRoute(routePath) === "home"
   const allowPublicCard =
     Boolean(publicCardUuid) && (guest || (user !== null && !user.onboarded))
-  const leave = guest && !welcome && !allowPublicCard
+  const unonboardedRedirect = user !== null && !user.onboarded && !allowPublicCard
+  const guestLeave = guest && !welcome && !allowPublicCard
   useEffect(() => {
-    if (leave) window.location.replace("/home")
-  }, [leave])
+    if (guestLeave) window.location.replace("/")
+    else if (unonboardedRedirect) window.location.replace("/home")
+  }, [guestLeave, unonboardedRedirect])
 
   // 断网时进度会一直等不到，等久了给个出口
   const waiting = user !== null && user.onboarded && !synced
@@ -242,18 +256,6 @@ export function FlatApp() {
       <Suspense fallback={<PageLoading />}>
         <CardInspectPage guest />
       </Suspense>
-    )
-  }
-  if (user !== null && !user.onboarded) {
-    return (
-      <FlatOnboard
-        username={user.username}
-        refreshError={userError}
-        onDone={() => {
-          refreshUser()
-          refreshPacks()
-        }}
-      />
     )
   }
   return (
@@ -680,17 +682,6 @@ function FlatShell({
         {/* 电脑用导航球、手机用固定底栏，两套都挂着，按 899px 断点由样式二选一 */}
         <BottomDock />
         <TabBar />
-        {/* key 带 hint: 前缀：卡册页主区 key 是 album:<uuid>，不加前缀两者会撞 */}
-        {!lock && (
-          <FlatPageHint
-            key={`hint:${renderedRoute}:${inspectUuid ?? ""}`}
-            route={renderedRoute}
-            inspecting={renderedRoute === "album" && !!inspectUuid}
-          />
-        )}
-        {!progress.tutorialDone && (
-          <FlatTutorialGuide renderedRoute={renderedRoute} />
-        )}
         {toast && (
           <div
             // key：连着两条提示时，第二条重新走一遍进场动画；加前缀免得和同级的主区、提示条撞 key
