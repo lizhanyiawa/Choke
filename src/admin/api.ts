@@ -229,3 +229,11 @@ export function fetchTelemetryOverview(range: TelemetryRange, signal?: AbortSign
 export function cleanupTelemetry(): Promise<{ removed: number; retentionDays: number }> {
   return request("/api/admin/telemetry/cleanup", { method: "POST" })
 }
+
+export function fetchTelemetrySettings(signal?: AbortSignal): Promise<{ retentionDays: number }> {
+  return request("/api/admin/telemetry/settings", { signal })
+}
+
+export function saveTelemetrySettings(retentionDays: number): Promise<{ removed: number; retentionDays: number }> {
+  return request("/api/admin/telemetry/settings", json({ retentionDays }))
+}

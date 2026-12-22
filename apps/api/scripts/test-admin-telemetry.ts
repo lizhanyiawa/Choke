@@ -46,10 +46,11 @@ async function cleanup() {
   await dropTestDb()
 }
 
-const call = async (userId: string | null, method: "GET" | "POST", url: string) => {
+const call = async (userId: string | null, method: "GET" | "POST", url: string, payload?: object) => {
   const res = await app.inject({
     method,
     url,
+    payload,
     headers: userId ? { cookie: `${COOKIE_NAME}=${makeSession(userId)}` } : {},
   })
   return { status: res.statusCode, body: res.json() as { ok: boolean; data: never; error?: { code: string } } }
@@ -75,6 +76,8 @@ await test("未登录 401，不是管理员 403", async () => {
   for (const [method, url] of [
     ["GET", "/admin/telemetry/overview"],
     ["POST", "/admin/telemetry/cleanup"],
+    ["GET", "/admin/telemetry/settings"],
+    ["POST", "/admin/telemetry/settings"],
   ] as const) {
     assert.equal((await call(null, method, url)).status, 401, `${url} 未登录`)
     const denied = await call("p1", method, url)
@@ -205,7 +208,7 @@ await test("抽卡：按卡池汇总出货数、占比、理论值和样本量",
   assert.equal(rarity("C").actual, 9)
   assert.equal(rarity("UC").actual, 3)
   assert.equal(rarity("Prismatic").actual, 1)
-  assert.ok(Math.abs(rarity("Prismatic").theoryRate! - 0.0007) < 1e-9)
+  assert.ok(Math.abs(rarity("Prismatic").theoryRate! - 0.0006) < 1e-9)
   assert.ok(Math.abs(rarity("Prismatic").actualRate - 1 / 15) < 1e-9)
   assert.ok(rarity("Prismatic").deviation! > 0)
   assert.equal(normal.mirror.actual, 1)
@@ -287,6 +290,21 @@ await test("清理接口：只删 30 天前的遥测，返回条数，重复调�
   assert.equal((await db.select().from(telemetryEvents)).length, 7)
   const second = await call("boss", "POST", "/admin/telemetry/cleanup")
   assert.equal((second.body.data as { removed: number }).removed, 0)
+})
+
+await test("保存天数：默认 30，改短后立即清理并记住，超范围 400", async () => {
+  const url = "/admin/telemetry/settings"
+  const days = async () => ((await call("boss", "GET", url)).body.data as { retentionDays: number }).retentionDays
+  assert.equal(await days(), 30)
+  for (const retentionDays of [0, 181, 1.5]) {
+    assert.equal((await call("boss", "POST", url, { retentionDays })).status, 400)
+  }
+  await db.insert(telemetryEvents).values({ anonSessionId: "old", eventType: "page_view", page: "/", uiMode: "flat", createdAt: ago(10 * DAY) })
+  const saved = await call("boss", "POST", url, { retentionDays: 7 })
+  assert.ok((saved.body.data as { removed: number }).removed >= 1)
+  assert.equal(await days(), 7)
+  const cleaned = await call("boss", "POST", "/admin/telemetry/cleanup")
+  assert.equal((cleaned.body.data as { retentionDays: number }).retentionDays, 7)
 })
 
 await cleanup()

@@ -41,6 +41,7 @@ import { chatAdminRoutes } from "./routes/chat-admin"
 import { socialRoutes } from "./routes/social"
 import { chatHub } from "./chat/hub"
 import { startOnlineSampler } from "./online-sampler"
+import { startTelemetryCleanup } from "./telemetry"
 import { supplyRoutes } from "./routes/supply"
 import { questRoutes } from "./routes/quests"
 import { client, sql } from "./db/client"
@@ -120,6 +121,8 @@ app.get("/health", async () => ({ ok: true, data: { status: "up", contentVersion
 // 每 5 分钟记一次在线人数；服务关闭时一并停掉定时器（测试环境不启动）
 const stopOnlineSampler = startOnlineSampler(app.log)
 app.addHook("onClose", async () => stopOnlineSampler())
+const stopTelemetryCleanup = startTelemetryCleanup(app.log)
+app.addHook("onClose", async () => stopTelemetryCleanup())
 
 const port = Number(process.env.PORT ?? 6768)
 await app.listen({ port, host: "0.0.0.0" })

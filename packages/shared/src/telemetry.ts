@@ -17,8 +17,12 @@ export const TELEMETRY_BATCH_MAX = 50
 export const TELEMETRY_DURATION_MAX_MS = 3_600_000
 export const TELEMETRY_PAGE_MAX = 64
 export const TELEMETRY_TARGET_MAX = 64
-/** 数据保留天数：内测期间只留最近 30 天 */
+/** 数据保留天数的默认值；管理员可以在后台改 */
 export const TELEMETRY_RETENTION_DAYS = 30
+/** 后台可设的上限，隐私说明里写的也是这个数 */
+export const TELEMETRY_RETENTION_MAX_DAYS = 180
+export const TELEMETRY_RETENTION_OPTIONS = [7, 14, 30, 60, 90, TELEMETRY_RETENTION_MAX_DAYS] as const
+export const telemetryRetentionSchema = z.number().int().min(1).max(TELEMETRY_RETENTION_MAX_DAYS)
 
 /** meta 只收这几个键，值只能是短标识（卡包 id、稀有度 id、筛选项……），不收自由文本 */
 export const TELEMETRY_META_KEYS = ["pool", "rarity", "filter", "tab", "map", "result"] as const

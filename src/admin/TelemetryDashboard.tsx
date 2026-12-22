@@ -8,9 +8,13 @@ import {
   type ReactNode,
 } from "react"
 
+import { TELEMETRY_RETENTION_OPTIONS } from "@choke/shared/telemetry"
+
 import {
   cleanupTelemetry,
   fetchTelemetryOverview,
+  fetchTelemetrySettings,
+  saveTelemetrySettings,
   type EconomyKind,
   type EconomyKindStat,
   type PoolStat,
@@ -738,14 +742,18 @@ function UiSection({
   data,
   busy,
   message,
+  retentionDays,
   onRefresh,
   onCleanup,
+  onRetentionChange,
 }: {
   data: TelemetryOverview
   busy: boolean
   message: { ok: boolean; text: string } | null
+  retentionDays: number | null
   onRefresh: () => void
   onCleanup: () => void
+  onRetentionChange: (days: number) => void
 }) {
   const { telemetry } = data
   const { ref: dwellRef, tip: dwellTip, hide: dwellHide, bind: dwellBind } = useHoverTip()
@@ -769,8 +777,22 @@ function UiSection({
           刷新
         </button>
         <button type="button" className="bk-btn bk-btn--ghost bk-btn--sm" onClick={onCleanup} disabled={busy}>
-          清理 30 天前遥测
+          立即清理过期遥测
         </button>
+        {retentionDays !== null && (
+          <label>
+            自动保存{" "}
+            <select value={retentionDays} disabled={busy} onChange={(event) => onRetentionChange(Number(event.target.value))}>
+              {[...new Set<number>([...TELEMETRY_RETENTION_OPTIONS, retentionDays])]
+                .sort((a, b) => a - b)
+                .map((days) => (
+                  <option key={days} value={days}>
+                    {days} 天
+                  </option>
+                ))}
+            </select>
+          </label>
+        )}
         <span className="bk-note">
           {int(telemetry.totals.events)} 条事件 · {int(telemetry.totals.sessions)} 个匿名会话（只含没关闭匿名统计的玩家）
         </span>
@@ -909,6 +931,7 @@ export function TelemetryDashboard() {
   const [reloadKey, setReloadKey] = useState(0)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const [cleaning, setCleaning] = useState(false)
+  const [retentionDays, setRetentionDays] = useState<number | null>(null)
   const requestKey = `${range}:${reloadKey}`
   const loading = settledKey !== requestKey
 
@@ -929,13 +952,24 @@ export function TelemetryDashboard() {
     return () => controller.abort()
   }, [range, reloadKey])
 
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchTelemetrySettings(controller.signal)
+      .then((settings) => setRetentionDays(settings.retentionDays))
+      .catch((reason: unknown) => {
+        if (controller.signal.aborted) return
+        setMessage({ ok: false, text: reason instanceof Error ? reason.message : "保存天数读取失败" })
+      })
+    return () => controller.abort()
+  }, [reloadKey])
+
   const refresh = useCallback(() => {
     setMessage(null)
     setReloadKey((key) => key + 1)
   }, [])
 
   const cleanup = useCallback(async () => {
-    if (!window.confirm("清理 30 天前的匿名遥测事件？删除后无法恢复。")) return
+    if (!window.confirm("清理超过保存天数的匿名遥测事件？删除后无法恢复。")) return
     setCleaning(true)
     try {
       const result = await cleanupTelemetry()
@@ -947,6 +981,25 @@ export function TelemetryDashboard() {
       setCleaning(false)
     }
   }, [])
+
+  const changeRetention = useCallback(
+    async (days: number) => {
+      const shorter = retentionDays !== null && days < retentionDays
+      if (shorter && !window.confirm(`改为只保存 ${days} 天？更早的匿名遥测事件会立即删除，无法恢复。`)) return
+      setCleaning(true)
+      try {
+        const result = await saveTelemetrySettings(days)
+        setRetentionDays(result.retentionDays)
+        setMessage({ ok: true, text: `已设为保存 ${result.retentionDays} 天，本次清理 ${result.removed} 条。` })
+        setReloadKey((key) => key + 1)
+      } catch (reason) {
+        setMessage({ ok: false, text: reason instanceof Error ? reason.message : "保存失败" })
+      } finally {
+        setCleaning(false)
+      }
+    },
+    [retentionDays],
+  )
 
   return (
     <div className="tm-stack">
@@ -975,7 +1028,7 @@ export function TelemetryDashboard() {
           <OnlineSection data={data} />
           <GachaSection data={data} />
           <EconomySection data={data} />
-          <UiSection data={data} busy={loading || cleaning} message={message} onRefresh={refresh} onCleanup={cleanup} />
+          <UiSection data={data} busy={loading || cleaning} message={message} retentionDays={retentionDays} onRefresh={refresh} onCleanup={cleanup} onRetentionChange={changeRetention} />
         </div>
       )}
     </div>

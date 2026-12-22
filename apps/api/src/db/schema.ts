@@ -845,3 +845,10 @@ export const onlineSnapshots = pgTable(
   },
   (table) => [index("online_snapshots_sampled_idx").on(table.sampledAt)],
 )
+
+/** 后台可改的运行设置；见 migrations/0050 */
+export const appSettings = pgTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").$type<unknown>().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+})
