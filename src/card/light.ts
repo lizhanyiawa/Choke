@@ -2,7 +2,7 @@
  * 卡面受光：把光标在卡面上的相对位置写进 --mx / --my（0–1）。
  * 烫印线条、珠光纸、镭射纸和闪卡膜都按这两个变量移动反光。
  * 全局只挂一个 pointermove 监听，每帧最多写一次，不触发 React 重渲染。
- * 系统开了"减少动态效果"时不跟踪，卡面停在默认的左上受光。
+ * 系统开了"减少动态效果"或画质为低时不跟踪，卡面停在默认的左上受光。
  */
 
 let installed = false
@@ -32,7 +32,7 @@ export function trackCardLight() {
     frame = 0
     const event = pending
     pending = null
-    if (!event || reduceMotion.matches) {
+    if (!event || reduceMotion.matches || document.documentElement.dataset.quality === "low") {
       release()
       return
     }
