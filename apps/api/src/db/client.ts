@@ -35,10 +35,33 @@ interface Created {
   client?: { close(): Promise<void> }
 }
 
+/** 秒 */
+const CONNECT_TIMEOUT = 10
+const IDLE_TIMEOUT = 300
+
 async function createPostgres(): Promise<Created> {
   const max = Number(process.env.DB_POOL_MAX)
-  const sql = postgres(databaseUrl!, { max: Number.isInteger(max) && max > 0 ? max : 10, onnotice: () => {} })
-  await runMigrations(postgresTarget(sql))
+  const base = { connect_timeout: CONNECT_TIMEOUT, onnotice: () => {} }
+
+  // 迁移单独用一条不限时的连接：建索引、回填数据可能合法地跑很久
+  const migrator = postgres(databaseUrl!, { ...base, max: 1 })
+  try {
+    await runMigrations(postgresTarget(migrator))
+  } finally {
+    await migrator.end({ timeout: 5 })
+  }
+
+  // 只有 API 服务进程默认带语句超时（见 server-env.ts），维护脚本不受限
+  const statementTimeout = Number(process.env.DB_STATEMENT_TIMEOUT_MS)
+  const sql = postgres(databaseUrl!, {
+    ...base,
+    max: Number.isInteger(max) && max > 0 ? max : 10,
+    idle_timeout: IDLE_TIMEOUT,
+    connection:
+      Number.isInteger(statementTimeout) && statementTimeout > 0
+        ? { statement_timeout: statementTimeout, idle_in_transaction_session_timeout: statementTimeout * 2 }
+        : {},
+  })
   return { db: drizzlePostgres(sql, { schema }) as PostgresJsDatabase<typeof schema>, sql }
 }
 

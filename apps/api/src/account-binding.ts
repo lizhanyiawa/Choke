@@ -406,4 +406,6 @@ export async function rejectSealedSession(request: FastifyRequest, reply: Fastif
   if (!userId || !(await isSealed(userId))) return
   request.cookies[COOKIE_NAME] = undefined
   reply.clearCookie(COOKIE_NAME, { path: "/" })
+  // 带 Set-Cookie 的响应不能进公共缓存
+  reply.header("Cache-Control", "no-store")
 }

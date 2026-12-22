@@ -36,7 +36,6 @@ import { loadResonanceTotalBp } from "../resonance"
 import { effectiveTraitColumns } from "../traits/effective"
 import { grantHeroCard } from "../gacha/open"
 import { loadItems } from "../items"
-import { invalidatePublicCardCache } from "./cards"
 import { heroCardDef } from "../hero"
 import { upsertMirrorCard } from "../mirror"
 import { getPackCounts, grantStarterPacks } from "../packs/inventory"
@@ -91,7 +90,6 @@ async function claimHeroCard(
   // 镜像卡定义跟着本体卡走：资料刷新时一起更新，但不发进卡册。
   await upsertMirrorCard(me.id, def)
 
-  invalidatePublicCardCache()
   const [owned] = await db
     .select({ id: userCards.id })
     .from(userCards)

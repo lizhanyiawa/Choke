@@ -14,6 +14,24 @@ function isBodyParseError(error: FastifyError): boolean {
   return typeof error.code === "string" && error.code.startsWith("FST_ERR_CTP_")
 }
 
+/**
+ * 查库失败的错误带着整条 SQL 和全部参数（可能是整份远征存档、邮箱、密码哈希），
+ * 原样进日志又大又敏感：去掉参数、截短，保留数据库错误码和调用栈。
+ */
+function compactError(error: unknown) {
+  const { name, message, stack, code, cause } = error as Error & { code?: string; cause?: Error & { code?: string } }
+  const clip = (text: string | undefined) => text?.split("\nparams:")[0]!.slice(0, 500)
+  const frames = stack?.split("\n").filter((line) => line.startsWith("    at ")).slice(0, 12) ?? []
+  return {
+    name,
+    code: code ?? cause?.code,
+    message: clip(message),
+    cause: clip(cause?.message),
+    // 首行保留消息，终端美化日志按它显示
+    stack: [`${name}: ${clip(message)}`, ...frames].join("\n"),
+  }
+}
+
 /** schema.parse() 抛的 ZodError 是客户端输入问题：回 400；500 统一脱敏，细节只写服务端日志。 */
 export function handleError(error: FastifyError | ZodError, request: FastifyRequest, reply: FastifyReply) {
   if (error instanceof ZodError) {
@@ -28,7 +46,7 @@ export function handleError(error: FastifyError | ZodError, request: FastifyRequ
   }
   const status = typeof error.statusCode === "number" ? error.statusCode : 500
   if (status >= 500) {
-    request.log.error(error, "unhandled server error")
+    request.log.error({ err: compactError(error) }, "unhandled server error")
     return reply.code(500).send({
       ok: false,
       error: {

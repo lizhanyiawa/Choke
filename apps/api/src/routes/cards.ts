@@ -27,6 +27,8 @@ import { JOB_ORDER, SKILLS } from "@choke/shared/skills"
 import { ELEMENTS } from "@choke/shared/types"
 
 import { readSessionUser, requireSelf } from "../auth/guard"
+import { rateLimit } from "../auth/rate-limit"
+import { publicCache } from "../public-cache"
 import { CARD_TYPES } from "../card-types"
 import { TRAITS_CONTENT } from "../content"
 import { db } from "../db/client"
@@ -102,13 +104,12 @@ interface PublicCardsPayload {
   limit: number
   offset: number
 }
-const publicCardsCache = new Map<string, PublicCardsPayload>()
+const publicCardsCache = new Map<string, { data: PublicCardsPayload; expiresAt: number }>()
 const publicCountCache = new Map<string, number>()
 const PUBLIC_CACHE_LIMIT = 64
 let publicStats: { total: number; byRarity: Record<string, number> } | null =
   null
 let publicCountries: { code: string; total: number }[] | null = null
-let publicCardsRevision = 0
 
 /** 图鉴分母（卡池按稀有度 / 国家的总数）与用户无关，进程内缓存即可。 */
 interface CodexPoolStats {
@@ -118,19 +119,23 @@ interface CodexPoolStats {
 }
 let codexPoolStats: CodexPoolStats | null = null
 
-/** 发行数变化只失效卡行；卡定义总数、稀有度统计仍可复用。 */
-export function invalidatePublicCardRows() {
-  publicCardsCache.clear()
-  publicCardsRevision += 1
-}
-export function invalidatePublicCardCache() {
-  invalidatePublicCardRows()
+/**
+ * 按时间过期而不是发卡即清：否则在线的人一开包缓存就全没了。
+ * 代价是公共列表里的发行数最多晚半分钟。
+ */
+const ROWS_TTL_MS = 30_000
+/** 总数和分布只有导入卡池时才变 */
+const STATS_TTL_MS = 5 * 60_000
+let statsExpiresAt = 0
+
+function expireStats() {
+  if (Date.now() < statsExpiresAt) return
   publicCountCache.clear()
   publicStats = null
   publicCountries = null
   codexPoolStats = null
+  statsExpiresAt = Date.now() + STATS_TTL_MS
 }
-
 async function queryPublicCards(query: {
   rarity?: string
   q?: string
@@ -144,6 +149,7 @@ async function queryPublicCards(query: {
   if (query.country) filters.push(eq(cards.country, query.country))
   if (query.q) filters.push(ilike(cards.name, namePattern(query.q)))
   const where = and(...filters)
+  expireStats()
   const countKey = JSON.stringify({
     rarity: query.rarity,
     q: query.q,
@@ -184,6 +190,7 @@ async function queryPublicCards(query: {
 }
 
 async function loadCodexPoolStats(): Promise<CodexPoolStats> {
+  expireStats()
   if (codexPoolStats) return codexPoolStats
   const rows = await db
     .select({ rarity: cards.rarity, country: cards.country, total: count() })
@@ -206,6 +213,9 @@ async function loadCodexPoolStats(): Promise<CodexPoolStats> {
 }
 
 export async function cardRoutes(app: FastifyInstance) {
+  // 只限制要查库的卡池搜索 / 翻页：公共列表命中缓存不计数
+  const queryLimit = rateLimit({ max: 120, windowMs: 60_000, accountOf: readSessionUser, ipBucket: false })
+
   app.get("/cards", async (request, reply) => {
     const parsed = z
       .object({
@@ -222,23 +232,27 @@ export async function cardRoutes(app: FastifyInstance) {
     const query = parsed.data
 
     const key = JSON.stringify(query)
-    let data = publicCardsCache.get(key)
+    const cached = publicCardsCache.get(key)
+    let data = cached && cached.expiresAt > Date.now() ? cached.data : undefined
     if (!data) {
-      const revision = publicCardsRevision
+      await queryLimit(request, reply)
+      if (reply.statusCode === 429) return reply
       data = await queryPublicCards(query)
-      // 发卡可能在查询期间提交，不能把发卡前的累计数重新写回缓存。
-      if (revision === publicCardsRevision) {
-        if (publicCardsCache.size >= PUBLIC_CACHE_LIMIT) {
-          publicCardsCache.delete(publicCardsCache.keys().next().value!)
-        }
-        publicCardsCache.set(key, data)
+      publicCardsCache.delete(key)
+      if (publicCardsCache.size >= PUBLIC_CACHE_LIMIT) {
+        publicCardsCache.delete(publicCardsCache.keys().next().value!)
       }
+      publicCardsCache.set(key, { data, expiresAt: Date.now() + ROWS_TTL_MS })
     }
     return { ok: true, data }
   })
 
-  app.get("/cards/stats", async () => {
-    if (publicStats) return { ok: true, data: publicStats }
+  app.get("/cards/stats", async (_request, reply) => {
+    expireStats()
+    if (publicStats) {
+      publicCache(reply)
+      return { ok: true, data: publicStats }
+    }
     const rows = await db
       .select({ rarity: cards.rarity, value: count() })
       .from(cards)
@@ -253,11 +267,16 @@ export async function cardRoutes(app: FastifyInstance) {
       total += value
     }
     publicStats = { total, byRarity }
+    publicCache(reply)
     return { ok: true, data: publicStats }
   })
 
-  app.get("/cards/countries", async () => {
-    if (publicCountries) return { ok: true, data: publicCountries }
+  app.get("/cards/countries", async (_request, reply) => {
+    expireStats()
+    if (publicCountries) {
+      publicCache(reply)
+      return { ok: true, data: publicCountries }
+    }
 
     const rows = await db
       .select({ code: cards.country, value: count() })
@@ -270,6 +289,7 @@ export async function cardRoutes(app: FastifyInstance) {
       .map((row) => ({ code: row.code, total: Number(row.value) }))
       .sort((a, b) => b.total - a.total || a.code.localeCompare(b.code))
 
+    publicCache(reply)
     return { ok: true, data: publicCountries }
   })
 
@@ -355,6 +375,10 @@ export async function cardRoutes(app: FastifyInstance) {
     if (!parsed.success)
       return badQuery(reply, "图鉴查询参数不合法", parsed.error)
     const query = parsed.data
+    if (query.q) {
+      await queryLimit(request, reply)
+      if (reply.statusCode === 429) return reply
+    }
 
     const ownedCards = db
       .selectDistinct({ cardId: userCards.cardId })

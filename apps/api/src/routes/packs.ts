@@ -8,8 +8,8 @@ import { db } from "../db/client"
 import { cards, userCards, users } from "../db/schema"
 import { effectiveTraitColumns } from "../traits/effective"
 import { isPrologueCleared } from "../prologue"
+import { publicCache } from "../public-cache"
 import { TxAbort, guardAbort, lockUser, runTx } from "../tx"
-import { invalidatePublicCardRows } from "./cards"
 import { claimTrait } from "../traits/claim"
 import { grantHeroCard, openPack, openPackBatch } from "../gacha/open"
 import {
@@ -68,7 +68,8 @@ async function loadHero(userId: string, heroId: string) {
 }
 
 export async function packRoutes(app: FastifyInstance) {
-  app.get("/config", async () => {
+  app.get("/config", async (_request, reply) => {
+    publicCache(reply)
     return {
       ok: true,
       data: {
@@ -267,7 +268,6 @@ export async function packRoutes(app: FastifyInstance) {
       ),
     )
     if (!result) return
-    invalidatePublicCardRows()
     return {
       ok: true,
       data: { ...result, packs: await getPackCounts(userId) },
@@ -297,7 +297,6 @@ export async function packRoutes(app: FastifyInstance) {
       openPackBatch(userId, params.data.pool, body.data.count),
     )
     if (!opens) return
-    invalidatePublicCardRows()
     return {
       ok: true,
       data: { opens, packs: await getPackCounts(userId) },

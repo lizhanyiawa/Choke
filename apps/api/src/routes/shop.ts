@@ -1,4 +1,4 @@
-import { and, eq, gte, sql } from "drizzle-orm"
+import { and, eq, gte, inArray, sql } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import { z } from "zod"
 
@@ -57,26 +57,35 @@ export async function shopRoutes(app: FastifyInstance) {
     if (!userId) return
 
     const now = Date.now()
-    const entries = await Promise.all(
-      (Object.keys(CONTENT.shop) as ShopItemId[]).map(async (id) => {
-        const def = CONTENT.shop[id]
-        const pKey = periodKey(def.period, now)
-        const used = await getShopUsed(db, userId, id, pKey)
-        return {
-          id,
-          name: def.name,
-          summary: def.summary,
-          section: def.section,
-          period: def.period,
-          limit: def.limit,
-          used,
-          remaining: Math.max(0, def.limit - used),
-          nextResetAt: nextReset(def.period, now),
-          cost: def.cost,
-          reward: def.reward,
-        }
-      }),
-    )
+    const ids = Object.keys(CONTENT.shop) as ShopItemId[]
+    // 一次取回各商品当前周期的购买数，免得每个商品各查一次占满连接池
+    const purchases = await db
+      .select({ itemId: shopPurchases.itemId, periodKey: shopPurchases.periodKey, count: shopPurchases.count })
+      .from(shopPurchases)
+      .where(
+        and(
+          eq(shopPurchases.userId, userId),
+          inArray(shopPurchases.periodKey, [...new Set(ids.map((id) => periodKey(CONTENT.shop[id].period, now)))]),
+        ),
+      )
+    const usedByKey = new Map(purchases.map((row) => [`${row.itemId}|${row.periodKey}`, row.count]))
+    const entries = ids.map((id) => {
+      const def = CONTENT.shop[id]
+      const used = usedByKey.get(`${id}|${periodKey(def.period, now)}`) ?? 0
+      return {
+        id,
+        name: def.name,
+        summary: def.summary,
+        section: def.section,
+        period: def.period,
+        limit: def.limit,
+        used,
+        remaining: Math.max(0, def.limit - used),
+        nextResetAt: nextReset(def.period, now),
+        cost: def.cost,
+        reward: def.reward,
+      }
+    })
 
     return { ok: true, data: { items: entries } }
   })

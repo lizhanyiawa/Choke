@@ -1,8 +1,10 @@
 import type { FastifyReply, FastifyRequest } from "fastify"
 
 interface RateLimitOptions {
-  max: number
+  max: number | ((request: FastifyRequest) => number)
   windowMs: number
+  /** 计数范围，默认按路由分桶；给固定值时多个路由共用一个桶 */
+  scope?: string
   /**
    * 额外的账号维度（例如登录 / 注册的邮箱）。
    * 返回空值时只按 IP 计数；返回非空时同时限制「IP + 路由」和「账号 + 路由」两个桶。
@@ -26,18 +28,18 @@ interface Bucket {
  * 多实例部署各自计数；放在反向代理后面时给 Fastify 配 trustProxy（见 index.ts 的 TRUST_PROXY），
  * 否则 IP 都是代理地址，所有人会共享同一个桶。
  */
-export function rateLimit({ max, windowMs, accountOf, ipBucket = true }: RateLimitOptions) {
+export function rateLimit({ max, windowMs, scope, accountOf, ipBucket = true }: RateLimitOptions) {
   const hits = new Map<string, Bucket>()
 
   /** 记一次；超限时返回还要等多少秒 */
-  function hit(key: string, now: number): number | null {
+  function hit(key: string, limit: number, now: number): number | null {
     let entry = hits.get(key)
     if (!entry || entry.resetAt <= now) {
       entry = { count: 0, resetAt: now + windowMs }
       hits.set(key, entry)
     }
     entry.count += 1
-    if (entry.count <= max) return null
+    if (entry.count <= limit) return null
     return Math.max(1, Math.ceil((entry.resetAt - now) / 1000))
   }
 
@@ -57,7 +59,8 @@ export function rateLimit({ max, windowMs, accountOf, ipBucket = true }: RateLim
       }
     }
 
-    const route = request.routeOptions.url ?? request.url
+    const route = scope ?? request.routeOptions.url ?? request.url
+    const quota = typeof max === "function" ? max(request) : max
     const account = accountOf?.(request)
     const keys: string[] = []
     if (!account || ipBucket) keys.push(`ip:${request.ip}|${route}`)
@@ -65,7 +68,7 @@ export function rateLimit({ max, windowMs, accountOf, ipBucket = true }: RateLim
 
     let retryAfter = 0
     for (const key of keys) {
-      const wait = hit(key, now)
+      const wait = hit(key, quota, now)
       if (wait !== null) retryAfter = Math.max(retryAfter, wait)
     }
     if (retryAfter === 0) return

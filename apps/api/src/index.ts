@@ -1,5 +1,6 @@
 // 只负责打印 Logo，要排在最前面（开发时进程一启动就先出 Logo）
 import "./banner"
+import "./server-env"
 // 必须在连数据库之前加载：内容校验失败时直接退出
 import { CONTENT_VERSION } from "./content"
 
@@ -14,6 +15,7 @@ import { accountRoutes } from "./routes/account"
 import { rejectSealedSession } from "./account-binding"
 import { CORS_ORIGINS } from "./auth/env"
 import { handleError, notFoundHandler } from "./error-handler"
+import { globalRateLimit } from "./global-rate-limit"
 import { registerRequestLog } from "./request-log"
 import { battleRoutes } from "./routes/battle"
 import { cardRoutes } from "./routes/cards"
@@ -62,7 +64,12 @@ const app = Fastify({
   // 请求日志改由 request-log.ts 每个请求写一行
   logController: new LogController({ disableRequestLogging: true }),
   trustProxy: trustProxySetting(),
+  // 限的是“把请求发完”的时间（慢速攻击），不限处理时间，也不影响 WebSocket
+  requestTimeout: 30_000,
+  // 要比前面代理复用空闲连接的时间长（Nginx upstream 默认 60 秒），否则偶发 502
+  keepAliveTimeout: 72_000,
 })
+app.server.headersTimeout = 15_000
 registerRequestLog(app)
 app.log.info({ contentVersion: CONTENT_VERSION }, "content loaded")
 
@@ -75,7 +82,10 @@ await app.register(cookie)
 // 聊天的实时推送；要在注册带 websocket 选项的路由之前
 await app.register(websocket, { options: { maxPayload: 1024 } })
 // JSON 响应压缩（卡牌列表、进度、远征存档都不小）；小于 1KB 不压，省 CPU
-await app.register(compress, { threshold: 1024, encodings: ["br", "gzip"] })
+// gzip 优先、级别 4：小机器上比 brotli 省 CPU；前面的 CDN 会自己给浏览器转 brotli
+await app.register(compress, { threshold: 1024, encodings: ["gzip", "br"], zlibOptions: { level: 4 } })
+// 兜底限流放在封存检查之前：超额请求不再碰数据库
+app.addHook("onRequest", globalRateLimit())
 // 封存账号的登录态当作未登录处理（要在所有路由之前）
 app.addHook("onRequest", rejectSealedSession)
 await app.register(authRoutes)
