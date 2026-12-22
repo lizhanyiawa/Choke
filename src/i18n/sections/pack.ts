@@ -23,7 +23,7 @@ export const pack = {
     en: "The everyday workhorse. Mostly Common through Epic.",
   },
   "packs.note.golden": {
-    zh: "抬档包，非凡、稀有、史诗密度高，偶尔出传说。",
+    zh: "抬档包，罕见、稀有、史诗密度高，偶尔出传说。",
     en: "A step up: dense in Uncommon, Rare and Epic, with the odd Legendary.",
   },
   "packs.note.radiant": {

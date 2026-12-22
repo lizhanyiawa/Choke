@@ -101,7 +101,7 @@ function shardLabel(itemId: string, locale: Locale): string {
     : itemName(itemId)
 }
 
-/** 「非凡碎片 ×4、传说碎片 ×2」：购买提示和揭晓弹窗的文字版 */
+/** 「罕见碎片 ×4、传说碎片 ×2」：购买提示和揭晓弹窗的文字版 */
 function grantedText(
   granted: ShopBuyResult["granted"],
   locale: Locale
@@ -988,7 +988,7 @@ function ItemCard({
 }
 
 /**
- * 一堆碎片写成品质胶囊：「非凡 ×4」；full 写全名「史诗碎片 ×24」，short 时描红。
+ * 一堆碎片写成品质胶囊：「罕见 ×4」；full 写全名「史诗碎片 ×24」，short 时描红。
  * animate：价格栏里的碎片花费跟着数量加减滚动，和金币价格同一个 240ms 节奏
  */
 function RarityStack({

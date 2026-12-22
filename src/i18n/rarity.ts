@@ -4,7 +4,7 @@ import type { Locale } from "./locale"
 
 /** 品质全称：下拉框这类地方用。中文用常见叫法，英文用卡面上的全大写名 */
 const FULL_NAME: Record<Locale, Record<Rarity, string>> = {
-  zh: { C: "普通", UC: "非凡", R: "稀有", E: "史诗", L: "传说", Mythic: "神话", Prismatic: "棱彩" },
+  zh: { C: "普通", UC: "罕见", R: "稀有", E: "史诗", L: "传说", Mythic: "神话", Prismatic: "棱彩" },
   en: { C: "COMMON", UC: "UNCOMMON", R: "RARE", E: "EPIC", L: "LEGENDARY", Mythic: "MYTHIC", Prismatic: "PRISMATIC" },
 }
 
