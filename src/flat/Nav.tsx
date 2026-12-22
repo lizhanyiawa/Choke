@@ -45,13 +45,17 @@ export interface Badge {
 /** 入口上的角标，按导航项的 id 给 */
 export function useBadges(): Partial<Record<string, Badge>> {
   const t = useT()
-  const { packs } = useFlat()
+  const { packs, progress } = useFlat()
   const quests = useQuests().data
   const supply = useSupply().data
   const incomingTrades = useIncomingTrades()
   const chat = useChatBadge()
   const packTotal = packs
-    ? Object.values(packs).reduce((sum, count) => sum + count, 0)
+    ? Object.entries(packs).reduce(
+        (sum, [pool, count]) =>
+          pool === "mystery" && !progress.linkedAccount ? sum : sum + count,
+        0
+      )
     : 0
   return {
     packs:
