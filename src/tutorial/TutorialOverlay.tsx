@@ -107,6 +107,7 @@ interface DialogueProps {
   busy: boolean
   /** 详情页展开时允许玩家手动收起底部教程条，避免遮挡操作 */
   collapsible?: boolean
+  onLineChange?: (index: number) => void
   onComplete: () => void
   onSkip: () => void
 }
@@ -121,12 +122,16 @@ function TutorialDialogue({
   compact,
   busy,
   collapsible = false,
+  onLineChange,
   onComplete,
   onSkip,
 }: DialogueProps) {
   const t = useT()
   const speaker = t(TUTORIAL_CHARACTER.nameKey)
   const [lineIndex, setLineIndex] = useState(0)
+  useEffect(() => {
+    onLineChange?.(lineIndex)
+  }, [lineIndex, onLineChange])
   const [confirmingSkip, setConfirmingSkip] = useState(false)
   /** null = 没手动收放过，跟着 busy 走 */
   const [collapsed, setCollapsed] = useState<boolean | null>(null)
@@ -419,6 +424,7 @@ export function TutorialOverlay({
 
   const [hole, setHole] = useState<HoleRect | null>(null)
   const [holeId, setHoleId] = useState<string | null>(null)
+  const [lineIndex, setLineIndex] = useState(0)
   const [targetMissing, setTargetMissing] = useState(false)
   const [levelFlash, setLevelFlash] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
@@ -438,6 +444,13 @@ export function TutorialOverlay({
     stepRef.current = activeStep
     advancing.current = false
   }, [activeStep])
+
+  const activeLine = script?.lines[Math.min(lineIndex, Math.max(0, (script?.lines.length ?? 1) - 1))]
+  useEffect(() => {
+    const tab = activeLine?.detailTab
+    if (!tab || !cardDetailOpen) return
+    window.dispatchEvent(new CustomEvent("tutorial:detail-tab", { detail: { tab } }))
+  }, [activeLine?.detailTab, cardDetailOpen])
 
   // 等序章时看桌上有没有开着的面板 / 抽卡开包 / 卡牌详情 / 弹窗，有就把顶部胶囊退居下层并隐藏
   useEffect(() => {
@@ -594,7 +607,10 @@ export function TutorialOverlay({
           : context.panelOpen
             ? script.target?.panel
             : script.target?.desktop
-    const candidates = Array.isArray(value) ? value : value ? [value] : []
+    const stepCandidates = Array.isArray(value) ? value : value ? [value] : []
+    const lineValue = context.panelOpen || document.querySelector(".card-detail") ? activeLine?.target : undefined
+    const lineCandidates = Array.isArray(lineValue) ? lineValue : lineValue ? [lineValue] : []
+    const candidates = [...lineCandidates, ...stepCandidates]
     // 卡牌详情这类全屏浮层盖在面板上时，只认浮层里面的目标
     const overlay = document.querySelector(".card-detail")
     for (const id of candidates) {
@@ -627,7 +643,7 @@ export function TutorialOverlay({
       return id
     }
     return null
-  }, [script, progress.level, progress.tutorialDone])
+  }, [script, activeLine?.target, progress.level, progress.tutorialDone])
 
   // 真正激活后才推进，避免拖动发牌机或卡册时误推进。
   useEffect(() => {
@@ -639,6 +655,14 @@ export function TutorialOverlay({
     window.addEventListener(TUTORIAL_ACTIVATE_TARGET_EVENT, onActivate)
     return () => window.removeEventListener(TUTORIAL_ACTIVATE_TARGET_EVENT, onActivate)
   }, [script, layerHidden, resolveTargetId, completeStep])
+
+  useEffect(() => {
+    if (!holeId) return
+    const element = document.querySelector<HTMLElement>(`[data-tutorial-id="${CSS.escape(holeId)}"]`)
+    if (element?.closest(".card-detail__scroll")) {
+      element.scrollIntoView({ block: "nearest", behavior: "smooth" })
+    }
+  }, [holeId])
 
   // 持续量目标位置：适配窗口缩放、面板展开、翻页、开包动画后的重新挂载
   useLayoutEffect(() => {
@@ -854,6 +878,7 @@ export function TutorialOverlay({
               compact={compact}
               busy={busy}
               collapsible={cardDetailOpen}
+              onLineChange={setLineIndex}
               onComplete={completeStep}
               onSkip={onSkip}
             />

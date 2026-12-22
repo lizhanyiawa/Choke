@@ -18,6 +18,8 @@ export const TUTORIAL_STEP_ORDER = TUTORIAL_STEPS.filter(
 export interface TutorialLineKey {
   textKey: MessageKey
   mood?: TutorialLine["mood"]
+  target?: TutorialLine["target"]
+  detailTab?: TutorialLine["detailTab"]
 }
 
 /** 台本原样：和 TutorialScript 同构，只是台词用 textKey 代替 text */
@@ -40,9 +42,10 @@ export const TUTORIAL_CHARACTER = raw.character as {
 type Translator = (key: MessageKey) => string
 
 function localizeLines(lines: TutorialLineKey[], t: Translator): TutorialLine[] {
-  return lines.map(({ textKey, mood }) =>
-    mood === undefined ? { text: t(textKey) } : { text: t(textKey), mood }
-  )
+  return lines.map(({ textKey, ...rest }) => ({
+    ...rest,
+    text: t(textKey),
+  }))
 }
 
 /** 把台本里的 textKey 按当前语言翻成文字，交给界面渲染 */

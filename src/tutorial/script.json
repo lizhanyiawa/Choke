@@ -97,8 +97,8 @@
       "target": {
         "desktop": "album-entry",
         "panel": [
-          "card-detail-pool-alloc",
-          "card-detail-upgrade",
+          "card-detail-exp-pool",
+          "card-detail-level",
           "card-detail-skills",
           "album-first-card",
           "hud-close"
@@ -121,15 +121,21 @@
       "lines": [
         {
           "mood": "idle",
-          "textKey": "tutorial.cardTrain.1"
+          "textKey": "tutorial.cardTrain.1",
+          "detailTab": "train",
+          "target": ["card-detail-header", "card-detail-subjob"]
         },
         {
           "mood": "happy",
-          "textKey": "tutorial.cardTrain.2"
+          "textKey": "tutorial.cardTrain.2",
+          "detailTab": "train",
+          "target": ["card-detail-exp-pool", "card-exp-pool", "card-detail-level"]
         },
         {
           "mood": "smug",
-          "textKey": "tutorial.cardTrain.3"
+          "textKey": "tutorial.cardTrain.3",
+          "detailTab": "skills",
+          "target": ["card-detail-skills"]
         }
       ]
     },

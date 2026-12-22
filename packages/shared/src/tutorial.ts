@@ -63,6 +63,10 @@ export type TutorialAdvance = "continue" | "click" | "event" | "external"
 export interface TutorialLine {
   text: string
   mood?: TutorialMood
+  /** 该行台词优先高亮的 data-tutorial-id（找不到时回退到 step 默认 target） */
+  target?: string | string[]
+  /** 该行台词需要自动切换的卡牌详情页签 */
+  detailTab?: "train" | "stars" | "skills" | "manage"
 }
 
 /** 目标解析上下文：有没有面板打开，决定该指“桌面物件”还是“面板里的元素” */
