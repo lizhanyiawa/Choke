@@ -97,70 +97,30 @@ pg_restore -h 127.0.0.1 -p 5432 -U postgres -d choke `
 
 ## 上线时的服务器日志
 
-API 把日志写到标准输出，一行一个 JSON，**每个请求只写一行**：
+API 自己写日志文件，默认在 `apps/api/.data/logs`（可用 `LOG_DIR` 改），一行一个 JSON，按北京时间每天分文件：
+
+- `normal-日期.log`：正常的请求，包括普通的 4xx。默认保存 7 天。
+- `issue-日期.log`：5xx、耗时 1 秒以上的请求（带 `slow: true`）、中断的请求、后台任务的警告和错误。默认保存 30 天。
+
+保存天数、清理频次和清理时间在后台「数据监控」页最下面改。
 
 ```json
 {"level":30,"time":1796475724222,"reqId":"req-1","method":"GET","url":"/users/u1/quests","userId":"u1","ip":"1.2.3.4","status":200,"ms":9.9,"msg":"request"}
 ```
 
-- `level`：30 是正常（2xx、3xx），40 是 4xx（未登录、参数错、越权），50 是 5xx（同时会有一条带堆栈的 `unhandled server error`）。
-- `userId`：从登录 cookie 里读出来的，没登录的请求没有这个字段。查某个玩家的问题直接按它过滤。
+- `level`：30 是正常，40 是 4xx、慢请求或警告，50 是 5xx（同时会有一条带堆栈的 `unhandled server error`）。
+- `userId`：从登录 cookie 里读出来的，没登录的请求没有这个字段。
 - `ip`：放在 Nginx / Cloudflare 后面时必须设 `TRUST_PROXY=1`（或代理的 IP 列表），否则这里记的全是代理地址，登录限流也会退化成所有人共用一个桶。
-- 客户端中途断开的请求会记一行 `request aborted`。
+- 日志有限速（`apps/api/src/log-limit.ts`）：正常记录持续每秒 20 行（瞬间可到 200 行），错误和慢请求另算，每秒 5 行（瞬间 50 行）。超出的丢掉，下一条同类日志的 `dropped` 字段是丢掉的条数。
 
 按玩家或按状态码过滤（装了 `jq` 的话）：
 
 ```bash
-grep '"userId":"某个用户id"' api.log | jq -c '[.time,.method,.url,.status,.ms]'
-jq -c 'select(.level >= 40)' api.log
+cat *.log | jq -c 'select(.userId == "某个用户id") | [.time,.method,.url,.status,.ms]'
+jq -c 'select(.status >= 500)' issue-*.log
 ```
 
-### 一定要配日志轮转
-
-日志不轮转的话，磁盘迟早被写满，API 和数据库会一起挂。下面是两种常见做法，**二选一**。这些配置我没有在 Linux 服务器上实际跑过，第一次配完请手动执行一次 `logrotate -d` 或 `journalctl --disk-usage` 确认生效。
-
-**做法 A：systemd 托管 + journald（最省事）**
-
-服务单元里不用管日志，journald 会接管标准输出。限制它的体积和保留天数，编辑 `/etc/systemd/journald.conf`：
-
-```ini
-[Journal]
-SystemMaxUse=500M
-MaxRetentionSec=14day
-Compress=yes
-```
-
-然后 `systemctl restart systemd-journald`。查看：`journalctl -u choke-api --since today -o cat`（`-o cat` 只输出原始 JSON）。
-
-**做法 B：写文件 + logrotate**
-
-服务单元里把输出追加到文件：
-
-```ini
-[Service]
-StandardOutput=append:/var/log/choke/api.log
-StandardError=append:/var/log/choke/api.log
-```
-
-新建 `/etc/logrotate.d/choke`：
-
-```
-/var/log/choke/api.log {
-    daily
-    rotate 14
-    compress
-    delaycompress
-    missingok
-    notifempty
-    copytruncate
-}
-```
-
-- `rotate 14` + `compress`：保留 14 天，旧的压成 `.gz`。重复很多的 JSON 日志压缩比很高，但具体多大取决于你的流量，上线后看 `ls -lh /var/log/choke/` 再调天数。
-- `copytruncate`：先复制再清空，不用重启 API。代价是复制和清空之间的极少数几行可能丢，对访问日志可以接受。
-- 如果用 pm2：`pm2 install pm2-logrotate`，再 `pm2 set pm2-logrotate:max_size 50M`、`pm2 set pm2-logrotate:retain 14`、`pm2 set pm2-logrotate:compress true`。
-
-Windows 没有自带的日志轮转。本地试玩不用管；如果要长期在 Windows 上跑，把输出重定向到文件，再用计划任务每天归档并删除旧文件。
+生产环境的标准输出只有异常记录，以及启动失败、崩溃和少量 `console.warn`。用 systemd 托管时它们进 journald，建议在 `/etc/systemd/journald.conf` 里设个 `SystemMaxUse=200M`。
 
 ## 版权提醒
 

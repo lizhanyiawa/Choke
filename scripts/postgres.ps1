@@ -37,6 +37,11 @@ function Start-Pg {
     Write-Status "[ OK ]" "Green" "PostgreSQL 已在运行（127.0.0.1:$port）"
     return
   }
+  # server.log 只追加不清理：超过 20MB 就在启动前换一份，只留一份旧的
+  $log = Get-Item "$data\server.log" -ErrorAction SilentlyContinue
+  if ($log -and $log.Length -gt 20MB) {
+    Move-Item $log.FullName "$data\server.log.1" -Force -ErrorAction SilentlyContinue
+  }
   # 必须放进独立的隐藏进程：直接在当前窗口里 pg_ctl start，postgres 会挂在这个控制台上，
   # 关窗口就把数据库杀了，下次启动要做 30 多秒的崩溃恢复。
   $pgArgs = "-D `"$data`" -l `"$data\server.log`" -o `"-p $port`" -w -t $TimeoutSec start"
