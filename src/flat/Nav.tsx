@@ -156,6 +156,7 @@ export function NavEntry({
         aria-current={(current ?? item.route === route) ? "page" : undefined}
         data-sfx="tab"
         data-telemetry={`nav.${item.id}`}
+        data-tutorial-id={item.route === "expedition" ? "flat-expedition-entry" : undefined}
       >
         {children}
       </Link>

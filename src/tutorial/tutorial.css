@@ -351,6 +351,39 @@
 .tut-rt--amp {
   color: #fbbf24;
 }
+.tut-rt--pink {
+  color: #ff79b8;
+}
+.tut-rt--cyan {
+  color: #38bdf8;
+}
+.tut-rt--warn {
+  color: #fb923c;
+}
+.tut-rt--rc {
+  color: #9a9aa0;
+}
+.tut-rt--ru {
+  color: #5fa679;
+}
+.tut-rt--rr {
+  color: #5d8cc4;
+}
+.tut-rt--re {
+  color: #9b74da;
+}
+.tut-rt--rl {
+  color: #d8b24e;
+}
+.tut-rt--rm {
+  color: #e0485e;
+}
+.tut-rt--rp {
+  background: linear-gradient(90deg, #f472b6, #a78bfa, #38bdf8, #4ade80, #fbbf24);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
 :root.light .tut-rt--hp {
   color: #15803d;
 }
@@ -368,6 +401,39 @@
 }
 :root.light .tut-rt--amp {
   color: #b45309;
+}
+:root.light .tut-rt--pink {
+  color: #db2777;
+}
+:root.light .tut-rt--cyan {
+  color: #0369a1;
+}
+:root.light .tut-rt--warn {
+  color: #c2410c;
+}
+:root.light .tut-rt--rc {
+  color: #64646c;
+}
+:root.light .tut-rt--ru {
+  color: #2f7d4d;
+}
+:root.light .tut-rt--rr {
+  color: #2f65a6;
+}
+:root.light .tut-rt--re {
+  color: #6d45b5;
+}
+:root.light .tut-rt--rl {
+  color: #a87b16;
+}
+:root.light .tut-rt--rm {
+  color: #be1e38;
+}
+:root.light .tut-rt--rp {
+  background: linear-gradient(90deg, #db2777, #7c3aed, #0284c7, #16a34a, #d97706);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 .tut-rt-icon {
   display: inline-flex;
@@ -494,7 +560,7 @@
 
 /* ---------- 等外部流程（序章）：顶部一条小玻璃条，可以收成胶囊 ---------- */
 .tut-dialog--compact {
-  width: min(720px, calc(100vw - 48px));
+  width: min(980px, calc(100vw - 48px));
 }
 .tut-dialog--compact .tut-dialog__portrait:empty {
   display: none;
@@ -504,14 +570,9 @@
   padding-left: 24px;
 }
 
-.tut-dialog__box {
-  min-height: 0;
-  padding: 12px 18px 10px;
-}
-.tut-dialog--compact .tut-dialog__text {
-  min-height: 0;
-  font-size: 14px;
-  line-height: 1.7;
+.tut-dialog--compact .tut-dialog__box {
+  min-height: 150px;
+  padding: 16px 22px 14px 24px;
 }
 .tut-dialog--compact .tut-dialog__foot {
   display: none;

@@ -2167,8 +2167,15 @@ export function DeskPage() {
                   )}
                 </button>
               )}
-              {progress.tutorialDone && (
-                <a className="desk-button desk-button--link" href={FLAT_ROUTES.home}>
+              {(progress.tutorialDone ||
+                progress.tutorialStep === "expedition-entry" ||
+                progress.tutorialStep === "prologue" ||
+                progress.tutorialStep === "graduation") && (
+                <a
+                  className="desk-button desk-button--link"
+                  href={FLAT_ROUTES.home}
+                  data-tutorial-id="desk-flat-entry"
+                >
                   {t("desk.page.flatMode")}
                 </a>
               )}

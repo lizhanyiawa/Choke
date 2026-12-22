@@ -132,7 +132,7 @@ export function Topbar({ activeRoute = "home", routePhase = "idle" }: TopbarProp
 
         <div className="arc-top__tools">
           <HoverTip tip={t("topbar.toDesk")} side="bottom">
-            <a className="arc-top__desk-btn" href="/home">
+            <a className="arc-top__desk-btn" href="/home" data-tutorial-id="flat-to-desk">
               <GiDesk aria-hidden />
               <span className="arc-top__desk-label">{t("nav.desk")}</span>
             </a>

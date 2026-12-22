@@ -567,6 +567,8 @@ function LetterModal({
     </button>
   )
 
+  const isGuest = !user || /^游客(\s|$)/.test(user.username)
+  const displayName = isGuest ? t("tutorial.ui.you") : user.username
   const packKinds = config?.packs.length ?? null
   const cardsLabel = stats
     ? stats.total >= 10000
@@ -597,7 +599,7 @@ function LetterModal({
           ))}
         </ul>
         <p>
-          {t("tutorial.invite.deliveredBody")}
+          {t("tutorial.invite.deliveredBody", { username: displayName })}
         </p>
         <div className="invite-paper__actions">
           <button
@@ -709,19 +711,14 @@ function LetterModal({
     body = (
       <>
         <span className="invite-paper__eyebrow">{t("tutorial.invite.seatedEyebrow")}</span>
-        <h2>{t("tutorial.invite.seatedTitle", { username: user.username })}</h2>
-        <ol className="invite-paper__steps">
-          <li>
-            {t("tutorial.invite.seatedHero")}
-          </li>
-          <li>
-            {t("tutorial.invite.seatedDeal")}
-          </li>
-          <li>{t("tutorial.invite.seatedBattleMat")}</li>
-        </ol>
-        <p className="invite-paper__hint">
-          {t("tutorial.invite.seatedGift", { starterSummary })}
-        </p>
+        <h2>{t("tutorial.invite.seatedTitle", { username: displayName })}</h2>
+        <div className="invite-paper__story">
+          {t("tutorial.invite.story", { username: displayName })
+            .split("\n\n")
+            .map((para, idx) => (
+              <p key={idx}>{para}</p>
+            ))}
+        </div>
         <div className="invite-paper__actions">{claimButton}</div>
       </>
     )

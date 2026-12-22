@@ -217,7 +217,9 @@ export function CardDetail(props: CardDetailProps & { hud?: boolean }) {
               )}
             </div>
 
-            <CardStatsBars face={face} chips={current.chips ?? []} compact />
+            <div data-tutorial-id="card-detail-stats">
+              <CardStatsBars face={face} chips={current.chips ?? []} compact />
+            </div>
 
             {!readOnly && (
               <div className="card-detail__tabs" role="tablist" aria-label={t("desk.cards.tabsAria3")}>

@@ -12,7 +12,23 @@ import {
 
 import { playSfx } from "@/audio/sfx"
 
-type SemanticTone = "hp" | "atk" | "def" | "int" | "bp" | "amp"
+type SemanticTone =
+  | "hp"
+  | "atk"
+  | "def"
+  | "int"
+  | "bp"
+  | "amp"
+  | "pink"
+  | "cyan"
+  | "warn"
+  | "rc"
+  | "ru"
+  | "rr"
+  | "re"
+  | "rl"
+  | "rm"
+  | "rp"
 
 type RichToken =
   | { kind: "text"; text: string }
@@ -29,10 +45,20 @@ const TONE_MAP: Record<string, SemanticTone> = {
   bp: "bp",
   amp: "amp",
   gold: "amp",
+  pink: "pink",
+  cyan: "cyan",
+  warn: "warn",
+  rc: "rc",
+  ru: "ru",
+  rr: "rr",
+  re: "re",
+  rl: "rl",
+  rm: "rm",
+  rp: "rp",
 }
 
 const TOKEN_RE =
-  /(\*\*[^*]+\*\*|\*[^*]+\*|\{(?:hp|atk|def|int|bp|amp|gold):[^}]+\}|\{icon:[a-z0-9_-]+\})/gi
+  /(\*\*[^*]+\*\*|\*[^*]+\*|\{(?:hp|atk|def|int|bp|amp|gold|pink|cyan|warn|rc|ru|rr|re|rl|rm|rp):[^}]+\}|\{icon:[a-z0-9_-]+\})/gi
 
 export function parseRichText(input: string): RichToken[] {
   const tokens: RichToken[] = []

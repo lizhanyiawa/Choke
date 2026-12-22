@@ -83,6 +83,7 @@ export interface TutorialContext {
 export interface TutorialTargetByView {
   desktop?: string | string[]
   panel?: string | string[]
+  flat?: string | string[]
 }
 
 export type TutorialTarget =

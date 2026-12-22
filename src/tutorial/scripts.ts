@@ -39,34 +39,39 @@ export const TUTORIAL_CHARACTER = raw.character as {
   titleKey: MessageKey
 }
 
-type Translator = (key: MessageKey) => string
+type Translator = (key: MessageKey, params?: Record<string, string | number>) => string
 
-function localizeLines(lines: TutorialLineKey[], t: Translator): TutorialLine[] {
+function localizeLines(
+  lines: TutorialLineKey[],
+  t: Translator,
+  params?: Record<string, string | number>
+): TutorialLine[] {
   return lines.map(({ textKey, ...rest }) => ({
     ...rest,
-    text: t(textKey),
+    text: t(textKey, params),
   }))
 }
 
 /** 把台本里的 textKey 按当前语言翻成文字，交给界面渲染 */
 export function localizeScript(
   script: TutorialScriptRaw,
-  t: Translator
+  t: Translator,
+  params?: Record<string, string | number>
 ): TutorialScript {
   const { lines, asides, detail, ...rest } = script
   return {
     ...rest,
-    lines: localizeLines(lines, t),
+    lines: localizeLines(lines, t, params),
     ...(asides && {
       asides: asides.map((aside) => ({
         ...aside,
-        lines: localizeLines(aside.lines, t),
+        lines: localizeLines(aside.lines, t, params),
       })),
     }),
     ...(detail && {
       detail: {
         ...detail,
-        closedLines: localizeLines(detail.closedLines, t),
+        closedLines: localizeLines(detail.closedLines, t, params),
       },
     }),
   }

@@ -29,6 +29,7 @@ export const tutorial = {
   "tutorial.character.title": { zh: "Choke! 发牌员", en: "Choke! Dealer" },
   "tutorial.portrait.alt": { zh: "引导角色立绘", en: "Guide portrait" },
 
+  "tutorial.ui.you": { zh: "你", en: "you" },
   "tutorial.ui.dialogName": { zh: "新手教程", en: "Tutorial" },
   "tutorial.ui.dialogLabel": {
     zh: "教程对话，按回车或空格继续",
@@ -40,10 +41,18 @@ export const tutorial = {
   "tutorial.ui.skip": { zh: "跳过教程", en: "Skip tutorial" },
   "tutorial.ui.finish": { zh: "完成教程", en: "Finish tutorial" },
   "tutorial.ui.next": { zh: "继续", en: "Next" },
-  "tutorial.ui.pressNext": { zh: "点击按钮继续", en: "Press the button to continue" },
+  "tutorial.ui.pressNext": { zh: "点「继续」翻页", en: "Click “Next” to continue" },
   "tutorial.ui.targetMissing": { zh: "没找到目标", en: "Can't find the target" },
   "tutorial.ui.backToStep": { zh: "回到当前步骤", en: "Back to this step" },
   "tutorial.ui.closePanelFirst": { zh: "先关上这个面板", en: "Close this panel first" },
+  "tutorial.ui.goToDeskBody": {
+    zh: "当前教程步骤需要在「{pink:拟物桌面}」中完成，请先点击上方发光的「{pink:拟物桌面}」回到桌面继续。",
+    en: "This tutorial step takes place in the {pink:Desk view}. Click the glowing “{pink:Desk}” button at the top to return and continue.",
+  },
+  "tutorial.ui.goToDeskFirst": {
+    zh: "点击上方发光的「拟物桌面」继续",
+    en: "Click the glowing “Desk” button above to continue",
+  },
   "tutorial.ui.clickGlow": { zh: "点一下发光的地方", en: "Click the glowing spot" },
   "tutorial.ui.followHint": { zh: "按提示操作", en: "Follow the hint" },
 
@@ -58,12 +67,20 @@ export const tutorial = {
 
   // ───── 2. Step 1 · welcome 欢迎与邀请函 ─────
   "tutorial.welcome.1": {
-    zh: "哟，新面孔。欢迎来到 Choke! —— 把 osu! 玩家做成卡牌的地方。我是发牌员阿圈。",
-    en: "Hey, new face. Welcome to Choke! — where osu! players become cards. I'm A-Quan, your dealer.",
+    zh: "嗨，{username}，欢迎来到 {pink:Choke!}。",
+    en: "Hey {username}, welcome to {pink:Choke!}.",
   },
   "tutorial.welcome.2": {
-    zh: "先拆开桌上那封带火漆的邀请函，把新手礼包领了。之后就是撕包收卡、看卡册，然后上对战垫出征。",
-    en: "First, open the wax-sealed invitation letter on the desk and claim your starter pack. After that you'll tear open packs, browse the Album, then step onto the Battle Mat and head out on an expedition.",
+    zh: "这是一款基于 {pink:osu!} 的二次同人网页游戏，你可以在这里抽取不同的 osu! 玩家卡牌，搭配队伍、攻克难关。",
+    en: "This is an {pink:osu!}-inspired web game where you can pull cards of all kinds of osu! players and build squads with them to clear stages.",
+  },
+  "tutorial.welcome.3": {
+    zh: "接下来我会用简短的引导，带你熟悉游戏的基本操作。",
+    en: "Next, I'll walk you through a quick guide on the basics.",
+  },
+  "tutorial.welcome.4": {
+    zh: "第一步，先打开桌面上的这封{pink:邀请函}吧，它好像有话要对你说。",
+    en: "First things first — open that {pink:invitation letter} on the desk. Looks like it has something to say.",
   },
   // 邀请函（src/desk/panels/invite/InviteLetter.tsx）
   // @generated-begin invite
@@ -128,16 +145,16 @@ export const tutorial = {
     en: "Welcome gift · Delivered",
   },
   "tutorial.invite.deliveredTitle": {
-    zh: "新手礼包已存入背包",
-    en: "Starter gift stored in your backpack",
+    zh: "新手礼包已领取",
+    en: "Starter gift claimed",
   },
   "tutorial.invite.deliveredBody": {
-    zh: "新手卡包与黄金卡包已备妥，合上信函后即可按下桌中的红色发牌按钮派发拆封；神秘卡包将在序章通关后解锁开启。",
-    en: "Your Starter and Golden Packs are ready. Close the letter and press the red deal button on the desk to deal and open them. The Mystery Pack unlocks after you clear the Prologue.",
+    zh: "{username} 领取了新手礼包。总之，先打开看看里面都有些什么吧。",
+    en: "{username} claimed the starter gift. Anyway, let's open it up and see what's inside.",
   },
   "tutorial.invite.closeToDeal": {
-    zh: "合上信函，前往发牌",
-    en: "Close the letter and go deal",
+    zh: "合上信函",
+    en: "Close letter",
   },
   "tutorial.invite.returnedEyebrow": {
     zh: "再致 · 邀请函",
@@ -224,8 +241,12 @@ export const tutorial = {
     en: "Invitation · Seat reserved",
   },
   "tutorial.invite.seatedTitle": {
-    zh: "{username}，欢迎正式入席",
+    zh: "{username}，欢迎入座",
     en: "{username}, welcome to the table",
+  },
+  "tutorial.invite.story": {
+    zh: "凌晨两点半，机箱风扇在桌底下嗡嗡转着。\n\n{username} 已经在这张图上耗了快一个小时。\n\n全长四分钟的图，前面三分钟的手感好得出奇——长串没飘，大跳没歪，连平时最容易乱的那段切分都严丝合缝地踩在了点上。\n角落里的连击数一路往上爬，{username} 甚至不敢吞口水，盯着屏幕，只听见自己心跳的声音越来越快。\n\n然后是最后一小段，{username} 以前练习的时候也从来没在这里断过，平时闭着眼都能划过去。\n偏偏就是那一瞬，小臂像被人轻轻拽了一把，光标多甩出去半个身位。\n\n短促的断连声一响，左下角的数字应声飞速减少，你也知道那代表着什么。\n\n音乐还在自顾自地收尾。屏幕暗了一半，耳机里突然静得有点发闷。你把手从键盘上移开，没砸桌子，也没急着去点重开，只是盯着那个孤零零的红色叉号发了会儿呆。\n\n可是你的心还在砰砰直跳，提醒着这刚刚发生的一切就是真的。\n\n“差点。”\n\n你不知道这声是在脑子里响的，还是有人接了一句。然后你条件反射的再次看向屏幕，才发现不知道什么时候切出了游戏，窗口里正停着眼前这张邀请函。\n\n你一时想不起是在哪儿看到这个网站的。大概是刚才等加载时，在某个帖子底下或是群聊记录里随手点开的——第一眼，你只当它又是个新的社区项目，只是点开当做碎片时间的调剂罢了。\n\n屋里很安静，只有机箱风扇在呜呜的转。耳机里已经彻底没声了，心跳也慢慢缓了下来。\n\n你晃了晃发酸的手腕，心想：反正今晚这手感是废了，直接睡又不甘心。\n\n……点进去看看，应该也亏不了什么吧。哦吼，还送新手大礼包呢，这下面就有一个大按钮，领了试试看吧。",
+    en: "2:30 AM. The PC fans are humming quietly under the desk.\n\n{username} has been grinding this map for almost an hour.\n\nFour minutes long, and the first three minutes felt unreal — streams locked in, jumps crisp, even that awkward rhythm section you usually mess up hit dead-on.\nThe combo counter kept climbing in the corner. {username} barely dared to swallow, eyes glued to the screen, heartbeat growing louder by the second.\n\nThen came the final pattern — a part {username} had never missed in practice, something you could clear with your eyes closed.\nAnd right at that moment, your forearm twitched as if someone tugged it, and the cursor drifted half a circle too wide.\n\nOne sharp combobreak sound, and the number in the bottom-left plummeted. You know what that means.\n\nThe song trailed off on its own. The screen dimmed halfway, the headphones fell strangely quiet. You took your hands off the keyboard — didn't slam the desk, didn't mash retry — just stared at that lonely red cross.\n\nStill, your heart kept pounding, reminding you it had really happened.\n\n“So close.”\n\nYou couldn't tell if that voice was in your head or someone answering back. When you looked up again out of habit, the game had somehow alt-tabbed out, leaving this invitation sitting right in front of you.\n\nYou couldn't quite remember where you found the link — maybe under some post or in a chat log while waiting for a map to load. At first glance it just looked like another community project to kill time.\n\nThe room was still, save for the soft whirr of the fans. Your headphones were silent, and your pulse slowly settled.\n\nYou rolled your sore wrist and thought: well, tonight's aim is cooked anyway, and going straight to bed feels too bitter.\n\n…Might as well take a look. Oh, and there's a starter gift too — there's a big button right below. Go ahead and claim it.",
   },
   "tutorial.invite.seatedHero": {
     zh: "绑定 osu! 账号即可拥有专属本体卡。通关「序章」后，可开启背包中的神秘卡包迎取。",
@@ -279,82 +300,153 @@ export const tutorial = {
 
   // ───── 3. Step 2 · gacha-entry 找到发牌按钮 ─────
   "tutorial.gachaEntry.1": {
-    zh: "看到桌中间那颗红色发牌按钮了吗？按一下，新手卡包就会发到桌上。",
-    en: "See the red Deal button in the middle of the desk? Press it and your starter pack lands on the table.",
+    zh: "看完了？那我们继续吧。虽然我看不到信里写了什么，但想来应该已经让你提起点兴趣了。",
+    en: "Finished reading? Let's keep going. I can't peek at what's written inside, but I'm guessing it caught your interest.",
   },
   "tutorial.gachaEntry.2": {
-    zh: "第一包算我的。手气这东西，越紧张越 choke。",
-    en: "The first pack's on me. Luck is funny that way — the more nervous you get, the more you choke.",
+    zh: "你手头有不少卡包，那就先开包看看手气吧。在「拟物桌面」中，抽卡的方式{gold:有两种}：一种是按下桌上那个{atk:红色大按钮}，卡包会从窗口上方发到桌面，点开即可；另一种是去{cyan:背包界面}直接开启。",
+    en: "Since you've got plenty of packs, let's see what you pull. In the Desk view there are {gold:two ways} to open packs: press that {atk:big red button} on the desk to deal packs onto the table, or open them straight from your {cyan:Backpack}.",
+  },
+  "tutorial.gachaEntry.3": {
+    zh: "我知道，这按钮对不少人来说都很眼熟——平时在群里只要有人甩出一张成绩图、顺带自谦一句“哎呀我好菜”，底下总会齐刷刷冒出一排这玩意。",
+    en: "I know — that button looks awfully familiar. In Discord servers, whenever someone drops a scorepost with a humble “man I'm so washed”, a whole row of Discord bot replies with this exact thing pops up right underneath.",
+  },
+  "tutorial.gachaEntry.4": {
+    zh: "不过在这里它没那么大杀伤力，至少不会把你挂在群里公开处刑。按一下试试看吧。",
+    en: "Here though, it's harmless — at least it won't publicly roast you in chat. Go ahead and press it.",
   },
 
   // ───── 4. Step 3 · gacha-open 撕开第一包 ─────
   "tutorial.gachaOpen.1": {
-    zh: "点一下桌上的卡包，抓住右上角的撕条往左一拉就能拆开；桌上没包就再按发牌按钮。",
-    en: "Click a pack on the desk, grab the tear strip at the top right and pull it left to open it. No pack on the desk? Press the Deal button again.",
-  },
-  "tutorial.gachaOpen.2": {
-    zh: "每张卡都有职业和 2 个技能；重复的卡以后可以分解，也可以拿去升命座。",
-    en: "Every card has a job and 2 skills. Duplicates can be dismantled later, or used to raise Constellations.",
-  },
-  // 旁白：攒到第 1 次开包时在旁边说一句，不挡操作
-  "tutorial.gachaOpen.aside1.1": {
-    zh: "第一包开完了。收好卡，我们去翻翻卡册。",
-    en: "That's your first pack. Keep those cards safe — let's go flip through the Album.",
+    zh: "{pink:卡包}飞到桌面上了！点击卡包就可以拆开。如果担心手气不好，先去洗个手再回来也行。",
+    en: "The {pink:pack} flew right onto the desk! Click it to tear it open. If you're worried about your luck, maybe go wash your hands first.",
   },
 
   // ───── 5. Step 4 · album 翻开卡册 ─────
   "tutorial.album.1": {
-    zh: "刚开的卡已经收进卡册了。去点桌上的卡册，把它翻开。",
-    en: "The cards you just opened are already in the Album. Click the Album on the desk to flip it open.",
+    zh: "接下来看看「{pink:卡册}」。卡册囊括了配队以外所有针对单张卡牌的操作，也兼作你的卡面收藏展示柜。",
+    en: "Now let's take a look at the “{pink:Album}”. It holds everything you can do to a single card outside of building a squad, plus your collection showcase.",
+  },
+  "tutorial.album.2": {
+    zh: "目前游戏还处于内测阶段，拟物桌面的卡册交互仍在打磨中，如有不便还请见谅。我们当前的主力优化集中在{pink:扁平界面}，日常操作也推荐优先切换过去使用。",
+    en: "Since we're still in beta, the desk Album still needs plenty of polish — bear with us while we improve it. Most of our focus right now is on the {pink:Flat view}, so feel free to use it for most day-to-day actions.",
+  },
+  "tutorial.album.3": {
+    zh: "和传统 gacha 游戏不同，本作省去了{gold:体力与材料}卡点，侧重玩法与机制多样性，试错成本很低。哪怕是稀有度不高的卡，也能练成中坚战力——谁会拒绝把朋友做成自己的主力呢？",
+    en: "Unlike typical gacha games, there's no {gold:stamina or material gating} here — the focus is on variety and low-cost experimentation. Even lower-rarity cards can be trained into core fighters. Who wouldn't want to turn their friends into their ace squad?",
   },
 
   // ───── 6. Step 5 · album-detail 打开卡牌详情 ─────
   "tutorial.albumDetail.1": {
-    zh: "点一下发光的那张卡，打开详情看看怎么养成。",
-    en: "Click the glowing card to open its details and see how to train it.",
+    zh: "点一下发光的那张卡，打开「{pink:卡面详情}」，我们来看看卡面怎么养成。",
+    en: "Click the glowing card to open its {pink:Card Details}, and let's walk through how card training works.",
+  },
+  "tutorial.albumDetail.2": {
+    zh: "如果你更习惯宽敞点的排版，也可以点右上角的「{cyan:完整详情 / 养成}」跳到{pink:扁平界面}看完整信息。不过这里就先用当前界面来讲吧。",
+    en: "If you'd like a roomier layout, you can always open “{cyan:Full details / Train}” in the top-right for the {pink:Flat view} page. We'll stick with this view for now though.",
   },
 
-  // ───── 7. Step 6 · card-train 职业、经验池与洗技能 ─────
+  // ───── 7. Step 6 · card-train 职业、经验与洗技能 ─────
   // 备用台词：卡牌详情没开着时（刷新或被关掉），先引导玩家点回详情
   "tutorial.cardTrain.closed.1": {
-    zh: "先打开卡册并点开一张卡牌的详情，我们再接着看经验池和职业养成。",
-    en: "Open the Album and click into a card's details first, then we'll look at the EXP pool and jobs.",
+    zh: "先打开卡册并点开一张卡牌的详情，我们再接着看卡面养成。",
+    en: "Open the Album and click into a card's details first, then we'll carry on with card training.",
   },
   "tutorial.cardTrain.1": {
-    zh: "卡牌分坦克、战士、法师、辅助四类职业；用克制属性打敌人弱点，能更快击破弱点盾。",
-    en: "Cards come in four jobs: Tank, Warrior, Mage and Support. Hit an enemy's Weakness with a counter element to break its Weakness shield faster.",
+    zh: "下面我们一项一项过一遍——内容稍微有点长，但因为游戏内还没做 wiki 界面，先忍耐一下吧。",
+    en: "We'll go through these one by one — it's a bit wordy, I know, but since there's no in-game wiki yet… bear with me!",
   },
   "tutorial.cardTrain.2": {
-    zh: "经验池是全队共用的，远征打节点拿到的经验都会存进这里，随时可以分给任意一张卡升级。",
-    en: "The EXP pool is shared by the whole squad. All the EXP you earn clearing expedition nodes is stored here, and you can hand it to any card to level it up whenever you like.",
+    zh: "最上方显示的是这张卡对应的 osu! 玩家名、{gold:卡片品质}和{cyan:主要职业}。",
+    en: "First up at the top: the osu! player's name, the card's {gold:rarity}, and its {cyan:main job}.",
   },
   "tutorial.cardTrain.3": {
-    zh: "刷到不顺手的技能，可以在技能栏花碎片和金币「洗技能」，每洗 5 次还有一次自选保底。",
-    en: "Stuck with a skill you don't like? In the skill bar you can spend Shards and coins to “Reroll Skill”, and every 5 rerolls you get a pick-your-own guarantee.",
+    zh: "卡片共有 {gold:7 种品质}：{rc:普通}、{ru:罕见}、{rr:稀有}、{re:史诗}、{rl:传说}、{rm:神话}、{rp:棱彩}。品质越高基础面板越好，更重要的是高稀有度拥有专属的{pink:强力技能池}，不少关键技能只会出现在高阶卡的池子里。",
+    en: "There are {gold:7 rarities}: {rc:Common}, {ru:Uncommon}, {rr:Rare}, {re:Epic}, {rl:Legendary}, {rm:Mythic}, and {rp:Prismatic}. Higher rarity boosts base stats, and more importantly unlocks {pink:stronger skill pools} that only appear in higher-tier cards.",
+  },
+  "tutorial.cardTrain.4": {
+    zh: "低稀有度卡牌升满级所需的{cyan:经验}比高稀有度少得多，资源紧缺时拉一张{rc:普通}卡过渡很划算。另外在「{pink:远征}」里，不花{gold:远征点数}默认只能带{rc:普通}～{re:史诗}上阵；部分特殊关卡也会有额外的稀有度限制。",
+    en: "Lower-rarity cards need far less {cyan:EXP} to max out, making them great budget picks when resources are tight. By the way, in {pink:Expeditions}, you can only deploy {rc:Common} through {re:Epic} cards without spending {gold:Expedition Points}, and some stages set their own rarity limits.",
+  },
+  "tutorial.cardTrain.5": {
+    zh: "{cyan:分解卡片}会固定返还 {gold:4 个}同品质{cyan:碎片}。碎片可以用来{pink:洗技能}、按 {gold:24:1} 升{cyan:命座}，也能直接喂卡涨{cyan:经验}。跨品质喂碎片会有{gold:品质差倍率}：高阶碎片喂低阶卡经验更多，反之则更少。",
+    en: "{cyan:Dismantling} a card always grants {gold:4 Shards} of the same rarity. Shards can be used to {pink:reroll skills}, raise {cyan:Constellations} ({gold:24:1}), or feed directly as {cyan:EXP} — feeding across rarities applies a {gold:rarity multiplier}, so higher-tier shards give extra EXP to lower-tier cards and vice versa.",
+  },
+  "tutorial.cardTrain.6": {
+    zh: "如果低阶碎片攒得太多，还可以加点{gold:金币}去商店换高一档的{cyan:碎片盲盒}。",
+    en: "Also, if you end up with extra low-tier shards, you can spend a few {gold:coins} in the Shop to trade them for higher-tier {cyan:shard mystery boxes}.",
+  },
+  "tutorial.cardTrain.7": {
+    zh: "再看职业系统：游戏共有 {gold:4 大职业}（坦克、战士、法师、辅助）和一共 {gold:14 个}{cyan:子职业}，决定 {hp:HP} / {atk:ATK} / {def:DEF} / {int:INT} 的分配权重——比如狂战士偏{atk:极致物攻}，圣骑士会{def:兼顾防御}。花{gold:金币}解锁子职业后，就能在养成界面{pink:随时免费切换}。",
+    en: "There are {gold:4 main jobs} (Tank, Warrior, Mage, Support) split into {gold:14} {cyan:sub-jobs} in total, each shifting {hp:HP} / {atk:ATK} / {def:DEF} / {int:INT} weights — for instance, Berserker goes {atk:all-in on ATK} while Paladin {def:balances in DEF}. Unlocking a sub-job costs {gold:coins}, and once unlocked you can {pink:switch freely anytime}.",
+  },
+  "tutorial.cardTrain.8": {
+    zh: "合适的子职业配上对路的技能往往事半功倍，等以后实战里多试试不同组合就摸透了（毕竟 wiki 还没做完）。",
+    en: "Pairing the right sub-job with the right skills goes a long way — experiment with different kits as you tackle harder stages since the wiki isn't ready yet.",
+  },
+  "tutorial.cardTrain.9": {
+    zh: "接着是「{cyan:原生特质}」，抽卡时随机获得 1 个且{warn:先天锁定、无法重洗}。如果你认领了自己的本体卡并设置特质，就会覆盖原本卡池里的初始特质；特质池后续也可能会继续扩充。",
+    en: "Next is the card's {cyan:Trait} — rolled randomly when pulled and {warn:locked permanently (cannot be rerolled)}. If you claim your own Hero card and pick a trait, it overrides your initial pool trait. The trait pool may grow or change in future updates.",
+  },
+  "tutorial.cardTrain.10": {
+    zh: "下面的是「{bp:个体值}」，同样是抽卡时自带的先天浮动，{warn:无法洗练}。前期不必强求，以后抽到同名卡时挑数值更高的留着即可。",
+    en: "Below that is {bp:IV} — an innate stat roll fixed on pull that {warn:can't be rerolled}. Don't stress over it early on; if you pull duplicates, just keep the higher roll.",
+  },
+  "tutorial.cardTrain.11": {
+    zh: "至于{cyan:命中}、{cyan:暴击率}与{cyan:暴击伤害}，由于内测暂未开放 {gold:MOD 系统}，目前基本保持在基准值（只有极少数被动技能会微调），后续更新会再补全。",
+    en: "As for {cyan:Hit}, {cyan:Crit}, and {cyan:Crit DMG}: since the {gold:MOD system} isn't enabled in beta yet, these stay at baseline values (aside from a tiny handful of passives). Stay tuned for future updates!",
+  },
+  "tutorial.cardTrain.12": {
+    zh: "基础升级方面：{gold:Lv.1 → 40} 只吃经验不花金币，{gold:40 / 50 / 60 / 70 级}突破时才收{gold:金币}。金币不够时多余经验会暂存在卡上不会丢失；不过满级卡带进「{pink:远征}」时，战斗直接分给该卡的途中经验会{warn:溢出作废}。",
+    en: "For leveling: {gold:Lv.1 → 40} costs only EXP with zero coins, while breakthroughs at {gold:Lv.40 / 50 / 60 / 70} cost {gold:coins}. If you're short on coins, extra EXP stays stored on the card. Just note that once a card is max level, direct mid-battle EXP from {pink:Expeditions} {warn:overflows and is wasted}.",
+  },
+  "tutorial.cardTrain.13": {
+    zh: "「{pink:镀闪}」消耗分解闪卡得到的{gold:闪卡精华}，{cyan:只影响外观特效}，不加任何数值。喜欢亮晶晶的卡面可以试试。（公测后规则可能会微调）",
+    en: "As for {pink:Foil}: {gold:Foil Essence} comes from dismantling foil cards and is {cyan:purely cosmetic} — no stat bonus. If you like shiny cards, give it a try! (Subject to tweaks after beta.)",
+  },
+  "tutorial.cardTrain.14": {
+    zh: "「{cyan:命座}」在本作里做了简化，收益纯粹就是{gold:面板数值加成}。升命有两种方式：喂 {gold:1 张同名卡} +1，或者喂 {gold:24 个同品质碎片} +1（{gold:6:1} 拆解比例）。",
+    en: "Next, {cyan:Constellations}: we kept this simple — it's purely a {gold:stat multiplier}. Raise it either by feeding {gold:1 duplicate card} (+1) or {gold:24 same-rarity shards} (+1), a {gold:6:1} dismantle ratio.",
+  },
+  "tutorial.cardTrain.15": {
+    zh: "满命加成按品质分档，从{rc:普通}的 {gold:+60%} 到{rp:棱彩}的 {gold:+96%} 不等。",
+    en: "Max-constellation bonuses scale by rarity, ranging from {gold:+60%} at {rc:Common} up to {gold:+96%} at {rp:Prismatic}.",
+  },
+  "tutorial.cardTrain.16": {
+    zh: "最后是「{pink:技能}」。{rc:普通}～{rl:传说}有 {gold:2 个技能槽}，{rm:神话}～{rp:棱彩}有 {gold:3 个技能槽}。技能分{cyan:主动}和{cyan:被动}，按职业与品质池随机抽取，单张卡不会抽到两个一模一样的技能。",
+    en: "Finally, {pink:Skills}: {rc:Common} through {rl:Legendary} cards have {gold:2 skill slots}, while {rm:Mythic} and {rp:Prismatic} have {gold:3}. Skills are split into {cyan:active} and {cyan:passive}, drawn from the card's job and rarity pool with no duplicates on the same card.",
+  },
+  "tutorial.cardTrain.17": {
+    zh: "不顺手的技能可以花同品质{cyan:碎片}和{gold:金币}重洗；为了防止太非，每洗 {gold:4 次}后的{pink:第 5 次}可以直接从技能池里{pink:自选技能}，按队伍需要挑就行。",
+    en: "Rerolling a skill costs same-rarity {cyan:shards} and {gold:coins}. To protect against bad luck, after {gold:4 rerolls} the {pink:5th} lets you {pink:pick your exact skill} from the pool — tailor it to what your squad needs.",
   },
 
   // ───── 8. Step 7 · expedition-entry 远征入口与出征准备 ─────
   "tutorial.expeditionEntry.1": {
-    zh: "这一步聊完你就升到 Lv.3 了。接下来去点桌上的「对战垫」进入地图台：选图 → 分配点数与配队 → 出征打节点。",
-    en: "Once we finish this chat you'll hit Lv.3. Next, click the “Battle Mat” on the desk to reach the map table: pick a map → assign points and lineup → head out and clear nodes.",
+    zh: "养成系统可算是讲完了。",
+    en: "Phew — that covers the whole card training system.",
   },
   "tutorial.expeditionEntry.2": {
-    zh: "出征准备页可以把点数配给卡槽、AP 上限和稀有度权限，每张图也会限制单场同时上场的数量（序章单场最多上场 4 张）。前期先把 AP 点够，稀有度权限可以慢慢再开。",
-    en: "On the expedition prep page you can put points into card slots, the AP cap and the Rarity limit. Each map also caps how many cards can be on the field at once (the Prologue allows 4). Fill up AP first; the Rarity limit can wait.",
+    zh: "接下来将进入主玩法「{pink:远征}」的教学。由于目前拟物界面尚未打磨完毕，交互相对没那么顺手，这里推荐点击右上角的「{pink:扁平界面}」继续引导。",
+    en: "Next up is the main {pink:Expedition} tutorial. Since the Desk view is still being polished and feels a bit clunky right now, we recommend clicking “{pink:Flat view}” in the top-right to continue.",
   },
   "tutorial.expeditionEntry.3": {
-    zh: "出发后出征阵容会锁定，途中强化不生效，参战卡也不能分解或融合。战斗里留意敌方意图、用克制技能破盾，AP 花完记得点「结束回合」。",
-    en: "Once you set out, the lineup is locked, mid-run boosts don't apply, and cards in the run can't be dismantled or fused. In a fight, watch the enemy's intent, break shields with counter skills, and remember to press “End turn” when your AP runs out.",
+    zh: "当然，你也可以直接点击桌面上的「{cyan:远征}」模块出发。不过拟物界面并没有做后续远征引导，还是建议你前往{pink:扁平界面}进行游戏中的大多数操作。",
+    en: "Of course, you can also head out straight from the {cyan:Expedition} mat on the desk. Still, the Desk view doesn't have the follow-up expedition guide yet, so {pink:Flat view} is strongly recommended for most gameplay.",
   },
   "tutorial.expeditionEntry.4": {
-    zh: "现在点开桌上的「对战垫」，从「序章 · 鼠标萌新与神秘 MP 房」开始你的第一次远征吧。",
-    en: "Now open the “Battle Mat” on the desk and start your first expedition with “Prologue — Mouse Newbie and the Mystery MP Room”.",
+    zh: "在进行{pink:远征}之前，强烈推荐先把手头的{gold:新手卡包}抽完——在这些卡牌的帮助下，你应该就能顺利通关{pink:序章}。",
+    en: "Before setting out on an {pink:Expedition}, we strongly recommend opening all of your {gold:Starter Packs} first — with those cards, clearing the {pink:Prologue} should be a breeze.",
+  },
+  "tutorial.expeditionEntry.5": {
+    zh: "准备好了，就去{pink:扁平界面}的出征准备界面吧，在那里我们就可以进行下一步的引导了。",
+    en: "Once you're ready, head to the Expedition Prep page in {pink:Flat view} so we can continue the next part of the guide.",
   },
 
   // ───── 9. Step 8 · prologue 序章配队与战斗（等外部流程，顶部小条）─────
   "tutorial.prologue.1": {
-    zh: "序章要带满 8 张卡（单场最多上场 4 张，其余作替补），在出征准备页点「一键配队」就能快速排满；有人倒下时可以换替补上场。",
-    en: "The Prologue needs a full 8 cards (up to 4 on the field, the rest on the bench). Press “Auto lineup” on the prep page to fill the squad fast; when someone goes down, swap in a bench card.",
+    zh: "准备好了，就前往{pink:扁平界面}继续吧。",
+    en: "Once you're ready, head over to {pink:Flat view} to continue.",
   },
   "tutorial.prologue.2": {
     zh: "序章的战斗顶部会常驻战术提示。打完「序章 · 鼠标萌新与神秘 MP 房」回到桌面，教程就会自动继续。",

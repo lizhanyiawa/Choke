@@ -9,6 +9,7 @@ import {
 import { createPortal } from "react-dom"
 import { FiMusic } from "react-icons/fi"
 
+import { fetchMe } from "@/desk/session/api"
 import { playSfx } from "@/audio/sfx"
 import { useT } from "@/i18n/messages"
 import { useModal } from "@/ui/useModal"
@@ -87,6 +88,9 @@ const ENTRY_TARGETS = new Set([
   "expedition-entry",
   "desk-pack",
   "button-entry",
+  "desk-flat-entry",
+  "flat-expedition-entry",
+  "flat-to-desk",
 ])
 
 /* ------------------------------------------------------------------
@@ -99,6 +103,8 @@ interface DialogueProps {
   targetMissing: boolean
   /** 现在指着面板的关闭按钮：提示先关面板 */
   closeFirst: boolean
+  /** 现在指着扁平顶栏的拟物桌面按钮：提示切回拟物桌面继续 */
+  toDeskFirst: boolean
   /** 有高亮目标 */
   hasTarget: boolean
   /** 等外部流程（序章）：顶部一条小玻璃条，可以收成胶囊 */
@@ -118,6 +124,7 @@ function TutorialDialogue({
   levelFlash,
   targetMissing,
   closeFirst,
+  toDeskFirst,
   hasTarget,
   compact,
   busy,
@@ -136,11 +143,14 @@ function TutorialDialogue({
   /** null = 没手动收放过，跟着 busy 走 */
   const [collapsed, setCollapsed] = useState<boolean | null>(null)
   const typedRef = useRef<TypedTextHandle>(null)
-  const lineText = script.lines[Math.min(lineIndex, script.lines.length - 1)].text
+  const lineText = toDeskFirst
+    ? t("tutorial.ui.goToDeskBody")
+    : script.lines[Math.min(lineIndex, Math.max(0, script.lines.length - 1))].text
   const waitingForTarget = script.advanceOn !== "continue" && targetMissing
   const lastLine = lineIndex >= script.lines.length - 1
 
   const advanceLine = useCallback(() => {
+    if (toDeskFirst) return
     if (typedRef.current?.isTyping()) {
       typedRef.current.reveal()
       return
@@ -154,7 +164,7 @@ function TutorialDialogue({
       playSfx("tab")
       onComplete()
     }
-  }, [script, lineIndex, onComplete])
+  }, [script, lineIndex, onComplete, toDeskFirst])
 
   const confirmSkip = () => {
     playSfx("close")
@@ -244,7 +254,9 @@ function TutorialDialogue({
         {levelFlash && (
           <span className="tut-levelup">LEVEL UP · Lv.{levelFlash}</span>
         )}
-        {script.advanceOn === "continue" ? (
+        {toDeskFirst ? (
+          <span className="tut-dialog__hint">{t("tutorial.ui.goToDeskFirst")}</span>
+        ) : script.advanceOn === "continue" ? (
           <button
             type="button"
             className="tut-dialog__next"
@@ -403,6 +415,21 @@ export function TutorialOverlay({
     () => typeof document !== "undefined" && !!document.querySelector(".invite-modal")
   )
   const [suspendedSkipOpen, setSuspendedSkipOpen] = useState(false)
+  const [rawUsername, setRawUsername] = useState<string | null>(null)
+  useEffect(() => {
+    if (!userId) return
+    let cancelled = false
+    fetchMe()
+      .then((me) => {
+        if (!cancelled) setRawUsername(me.username)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [userId])
+  const displayUsername =
+    !rawUsername || /^游客(\s|$)/.test(rawUsername) ? t("tutorial.ui.you") : rawUsername
   // 刷新到养成步骤时，详情默认没开，也要提示玩家先回到卡册。
   const detailOpen = !rawScript?.detail || cardDetailOpen
   const script = useMemo(() => {
@@ -415,8 +442,8 @@ export function TutorialOverlay({
           lines: rawScript.detail.closedLines,
         }
         : rawScript
-    return localizeScript(shown, t)
-  }, [rawScript, detailOpen, t])
+    return localizeScript(shown, t, { username: displayUsername })
+  }, [rawScript, detailOpen, t, displayUsername])
   // 开包动画 / 拆邀请函弹窗期间只把引导层藏起来，不卸载对话：台词下标保留，回来接着说
   const layerHidden = suspended || inviteOpen
   const visible = !!userId && !!script
@@ -599,14 +626,17 @@ export function TutorialOverlay({
       level: progress.level,
       tutorialDone: progress.tutorialDone,
     }
+    const isFlat = document.documentElement.classList.contains("flat-ui")
     const value =
       typeof script.target === "function"
         ? script.target(context)
         : Array.isArray(script.target) || typeof script.target === "string"
           ? script.target
-          : context.panelOpen
-            ? script.target?.panel
-            : script.target?.desktop
+          : isFlat
+            ? (script.target?.flat ?? script.target?.panel ?? script.target?.desktop)
+            : context.panelOpen
+              ? script.target?.panel
+              : script.target?.desktop
     const stepCandidates = Array.isArray(value) ? value : value ? [value] : []
     const lineValue = context.panelOpen || document.querySelector(".card-detail") ? activeLine?.target : undefined
     const lineCandidates = Array.isArray(lineValue) ? lineValue : lineValue ? [lineValue] : []
@@ -641,6 +671,10 @@ export function TutorialOverlay({
       if (rect.right <= 0 || rect.bottom <= 0 ||
         rect.left >= window.innerWidth || rect.top >= window.innerHeight) continue
       return id
+    }
+    if (isFlat) {
+      const toDesk = document.querySelector<HTMLElement>('[data-tutorial-id="flat-to-desk"]')
+      if (toDesk) return "flat-to-desk"
     }
     return null
   }, [script, activeLine?.target, progress.level, progress.tutorialDone])
@@ -874,6 +908,7 @@ export function TutorialOverlay({
               levelFlash={levelFlash}
               targetMissing={targetMissing}
               closeFirst={holeId === CLOSE_TARGET}
+              toDeskFirst={holeId === "flat-to-desk"}
               hasTarget={holeId !== null}
               compact={compact}
               busy={busy}

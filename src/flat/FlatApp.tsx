@@ -30,6 +30,7 @@ import {
   useProgressSynced,
   useTutorialProgress,
 } from "@/tutorial/store"
+import { TutorialOverlay } from "@/tutorial/TutorialOverlay"
 import { useUnlockToasts } from "@/tutorial/unlock-toast"
 import { featureLockHint, featureLockTag } from "@/tutorial/unlocks"
 
@@ -706,6 +707,11 @@ function FlatShell({
           <ChatLauncher minimized={chatMode === "mini"} />
         )
       )}
+      <TutorialOverlay
+        key={`tutorial:${user.id}`}
+        userId={user.id}
+        onboarded={!!user.onboarded}
+      />
     </FlatContext.Provider>
   )
 }

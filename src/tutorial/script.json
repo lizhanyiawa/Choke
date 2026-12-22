@@ -3,7 +3,9 @@
     "welcome": {
       "target": {
         "desktop": "invite-letter",
-        "panel": ["hud-close"]
+        "panel": [
+          "hud-close"
+        ]
       },
       "advanceOn": "event",
       "event": "invite-claimed",
@@ -15,14 +17,23 @@
         {
           "mood": "happy",
           "textKey": "tutorial.welcome.2"
+        },
+        {
+          "mood": "idle",
+          "textKey": "tutorial.welcome.3"
+        },
+        {
+          "mood": "happy",
+          "textKey": "tutorial.welcome.4"
         }
       ]
     },
-
     "gacha-entry": {
       "target": {
         "desktop": "button-entry",
-        "panel": ["hud-close"]
+        "panel": [
+          "hud-close"
+        ]
       },
       "advanceOn": "event",
       "event": "pack-dealt",
@@ -32,56 +43,73 @@
           "textKey": "tutorial.gachaEntry.1"
         },
         {
-          "mood": "smug",
+          "mood": "happy",
           "textKey": "tutorial.gachaEntry.2"
+        },
+        {
+          "mood": "smug",
+          "textKey": "tutorial.gachaEntry.3"
+        },
+        {
+          "mood": "happy",
+          "textKey": "tutorial.gachaEntry.4"
         }
       ]
     },
-
     "gacha-open": {
       "target": {
-        "desktop": ["desk-pack", "button-entry"],
-        "panel": ["hud-close"]
+        "desktop": [
+          "desk-pack",
+          "button-entry"
+        ],
+        "panel": [
+          "hud-close"
+        ]
       },
       "advanceOn": "event",
       "event": "pack-opened",
-      "gate": { "count": 1 },
+      "gate": {
+        "count": 1
+      },
       "lines": [
         {
           "mood": "happy",
           "textKey": "tutorial.gachaOpen.1"
-        },
-        {
-          "mood": "idle",
-          "textKey": "tutorial.gachaOpen.2"
-        }
-      ],
-      "asides": [
-        {
-          "at": 1,
-          "lines": [{ "mood": "happy", "textKey": "tutorial.gachaOpen.aside1.1" }]
         }
       ]
     },
-
     "album": {
       "target": {
         "desktop": "album-entry",
-        "panel": ["album-grid", "hud-close"]
+        "panel": [
+          "album-grid",
+          "hud-close"
+        ]
       },
       "advanceOn": "click",
       "lines": [
         {
           "mood": "idle",
           "textKey": "tutorial.album.1"
+        },
+        {
+          "mood": "idle",
+          "textKey": "tutorial.album.2"
+        },
+        {
+          "mood": "happy",
+          "textKey": "tutorial.album.3"
         }
       ]
     },
-
     "album-detail": {
       "target": {
         "desktop": "album-entry",
-        "panel": ["album-first-card", "album-grid", "hud-close"]
+        "panel": [
+          "album-first-card",
+          "album-grid",
+          "hud-close"
+        ]
       },
       "advanceOn": "event",
       "event": "card-detail-opened",
@@ -89,10 +117,13 @@
         {
           "mood": "happy",
           "textKey": "tutorial.albumDetail.1"
+        },
+        {
+          "mood": "idle",
+          "textKey": "tutorial.albumDetail.2"
         }
       ]
     },
-
     "card-train": {
       "target": {
         "desktop": "album-entry",
@@ -109,7 +140,11 @@
       "detail": {
         "closedTarget": {
           "desktop": "album-entry",
-          "panel": ["album-first-card", "album-grid", "hud-close"]
+          "panel": [
+            "album-first-card",
+            "album-grid",
+            "hud-close"
+          ]
         },
         "closedLines": [
           {
@@ -122,28 +157,156 @@
         {
           "mood": "idle",
           "textKey": "tutorial.cardTrain.1",
+          "detailTab": "train"
+        },
+        {
+          "mood": "idle",
+          "textKey": "tutorial.cardTrain.2",
           "detailTab": "train",
-          "target": ["card-detail-header", "card-detail-subjob"]
+          "target": [
+            "card-detail-header"
+          ]
+        },
+        {
+          "mood": "idle",
+          "textKey": "tutorial.cardTrain.3",
+          "detailTab": "train",
+          "target": [
+            "card-detail-header"
+          ]
         },
         {
           "mood": "happy",
-          "textKey": "tutorial.cardTrain.2",
+          "textKey": "tutorial.cardTrain.4",
           "detailTab": "train",
-          "target": ["card-detail-exp-pool", "card-exp-pool", "card-detail-level"]
+          "target": [
+            "card-detail-header"
+          ]
+        },
+        {
+          "mood": "idle",
+          "textKey": "tutorial.cardTrain.5",
+          "detailTab": "train",
+          "target": [
+            "card-detail-feed",
+            "card-detail-dispose"
+          ]
+        },
+        {
+          "mood": "idle",
+          "textKey": "tutorial.cardTrain.6",
+          "detailTab": "train",
+          "target": [
+            "card-detail-feed"
+          ]
+        },
+        {
+          "mood": "idle",
+          "textKey": "tutorial.cardTrain.7",
+          "detailTab": "train",
+          "target": [
+            "card-detail-subjob"
+          ]
+        },
+        {
+          "mood": "idle",
+          "textKey": "tutorial.cardTrain.8",
+          "detailTab": "train",
+          "target": [
+            "card-detail-subjob"
+          ]
+        },
+        {
+          "mood": "idle",
+          "textKey": "tutorial.cardTrain.9",
+          "detailTab": "train",
+          "target": [
+            "card-detail-trait"
+          ]
+        },
+        {
+          "mood": "idle",
+          "textKey": "tutorial.cardTrain.10",
+          "detailTab": "train",
+          "target": [
+            "card-detail-stats"
+          ]
+        },
+        {
+          "mood": "idle",
+          "textKey": "tutorial.cardTrain.11",
+          "detailTab": "train",
+          "target": [
+            "card-detail-stats"
+          ]
+        },
+        {
+          "mood": "happy",
+          "textKey": "tutorial.cardTrain.12",
+          "detailTab": "train",
+          "target": [
+            "card-detail-level",
+            "card-detail-exp-pool",
+            "card-exp-pool"
+          ]
+        },
+        {
+          "mood": "happy",
+          "textKey": "tutorial.cardTrain.13",
+          "detailTab": "train",
+          "target": [
+            "card-detail-foil"
+          ]
+        },
+        {
+          "mood": "idle",
+          "textKey": "tutorial.cardTrain.14",
+          "detailTab": "stars",
+          "target": [
+            "card-detail-constellation"
+          ]
+        },
+        {
+          "mood": "idle",
+          "textKey": "tutorial.cardTrain.15",
+          "detailTab": "stars",
+          "target": [
+            "card-detail-constellation"
+          ]
+        },
+        {
+          "mood": "idle",
+          "textKey": "tutorial.cardTrain.16",
+          "detailTab": "skills",
+          "target": [
+            "card-detail-skills"
+          ]
         },
         {
           "mood": "smug",
-          "textKey": "tutorial.cardTrain.3",
+          "textKey": "tutorial.cardTrain.17",
           "detailTab": "skills",
-          "target": ["card-detail-skills"]
+          "target": [
+            "card-detail-skills"
+          ]
         }
       ]
     },
-
     "expedition-entry": {
       "target": {
-        "desktop": "battle-entry",
-        "panel": "expedition-entry"
+        "desktop": [
+          "desk-flat-entry",
+          "battle-entry"
+        ],
+        "panel": [
+          "desk-flat-entry",
+          "expedition-entry"
+        ],
+        "flat": [
+          "expedition-prologue-go",
+          "expedition-prologue",
+          "flat-expedition-entry"
+        ]
       },
       "advanceOn": "continue",
       "lines": [
@@ -156,12 +319,16 @@
           "textKey": "tutorial.expeditionEntry.2"
         },
         {
-          "mood": "serious",
+          "mood": "idle",
           "textKey": "tutorial.expeditionEntry.3"
         },
         {
-          "mood": "smug",
+          "mood": "serious",
           "textKey": "tutorial.expeditionEntry.4"
+        },
+        {
+          "mood": "smug",
+          "textKey": "tutorial.expeditionEntry.5"
         }
       ]
     },
@@ -178,7 +345,6 @@
         }
       ]
     },
-
     "graduation": {
       "advanceOn": "continue",
       "closePanelOnExit": true,
@@ -205,56 +371,92 @@
   "hints": {
     "backpack": {
       "lines": [
-        { "textKey": "tutorial.hint.backpack.1" },
-        { "textKey": "tutorial.hint.backpack.2" }
+        {
+          "textKey": "tutorial.hint.backpack.1"
+        },
+        {
+          "textKey": "tutorial.hint.backpack.2"
+        }
       ]
     },
     "battle": {
       "lines": [
-        { "textKey": "tutorial.hint.battle.1" },
-        { "textKey": "tutorial.hint.battle.2" }
+        {
+          "textKey": "tutorial.hint.battle.1"
+        },
+        {
+          "textKey": "tutorial.hint.battle.2"
+        }
       ]
     },
     "codex": {
       "lines": [
-        { "textKey": "tutorial.hint.codex.1" },
-        { "textKey": "tutorial.hint.codex.2" }
+        {
+          "textKey": "tutorial.hint.codex.1"
+        },
+        {
+          "textKey": "tutorial.hint.codex.2"
+        }
       ]
     },
     "market": {
       "lines": [
-        { "textKey": "tutorial.hint.market.1" },
-        { "textKey": "tutorial.hint.market.2" }
+        {
+          "textKey": "tutorial.hint.market.1"
+        },
+        {
+          "textKey": "tutorial.hint.market.2"
+        }
       ]
     },
     "market-locked": {
       "lines": [
-        { "textKey": "tutorial.hint.marketLocked.1" },
-        { "textKey": "tutorial.hint.marketLocked.2" }
+        {
+          "textKey": "tutorial.hint.marketLocked.1"
+        },
+        {
+          "textKey": "tutorial.hint.marketLocked.2"
+        }
       ]
     },
     "account": {
       "lines": [
-        { "textKey": "tutorial.hint.account.1" },
-        { "textKey": "tutorial.hint.account.2" }
+        {
+          "textKey": "tutorial.hint.account.1"
+        },
+        {
+          "textKey": "tutorial.hint.account.2"
+        }
       ]
     },
     "quests": {
       "lines": [
-        { "textKey": "tutorial.hint.quests.1" },
-        { "textKey": "tutorial.hint.quests.2" }
+        {
+          "textKey": "tutorial.hint.quests.1"
+        },
+        {
+          "textKey": "tutorial.hint.quests.2"
+        }
       ]
     },
     "shop": {
       "lines": [
-        { "textKey": "tutorial.hint.shop.1" },
-        { "textKey": "tutorial.hint.shop.2" }
+        {
+          "textKey": "tutorial.hint.shop.1"
+        },
+        {
+          "textKey": "tutorial.hint.shop.2"
+        }
       ]
     },
     "mail": {
       "lines": [
-        { "textKey": "tutorial.hint.mail.1" },
-        { "textKey": "tutorial.hint.mail.2" }
+        {
+          "textKey": "tutorial.hint.mail.1"
+        },
+        {
+          "textKey": "tutorial.hint.mail.2"
+        }
       ]
     }
   }
