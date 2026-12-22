@@ -42,7 +42,7 @@ export const shop = {
   "shop.bought": { zh: "买到了：{text}", en: "Bought: {text}" },
   "shop.coins": { zh: "金币", en: "Coins" },
   "shop.essence": { zh: "闪卡精华", en: "Foil Essence" },
-  "shop.expPool": { zh: "经验池", en: "EXP Pool" },
+  "shop.expPool": { zh: "经验", en: "EXP" },
   "shop.shardsOnHand": { zh: "手上的碎片", en: "Shards on hand" },
   "shop.oddsHint": { zh: "每次随机开出下面其中一项", en: "Each draw gives one of the items below" },
   "shop.focus.aria": { zh: "钱包与重置情报", en: "Wallet and reset times" },

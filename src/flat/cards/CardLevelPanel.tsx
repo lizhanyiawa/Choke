@@ -501,11 +501,11 @@ export function CardLevelPanel({
               {wallet &&
                 (expPool > 0 ? (
                   <span className="card-inspect__lv-pool-hint">
-                    经验池余额：{expPool.toLocaleString("en-US")}
+                    经验余额：{expPool.toLocaleString("en-US")}
                   </span>
                 ) : (
                   <span className="card-inspect__lv-pool-hint">
-                    经验池是空的 · <Link to={FLAT_ROUTES.supply}>去补给箱领取</Link>
+                    经验是空的 · <Link to={FLAT_ROUTES.supply}>去补给箱领取</Link>
                   </span>
                 ))}
             </div>
@@ -521,11 +521,11 @@ export function CardLevelPanel({
         >
           <div className="card-inspect__wb-collapse-inner">
             <div className="card-inspect__wb-drawer">
-          {/* 上区：经验池微调 + 7 品质碎片 */}
+          {/* 上区：经验微调 + 7 品质碎片 */}
           <div className="card-inspect__wb-upper">
             <div className="card-inspect__wb-box card-inspect__wb-pool">
               <div className="card-inspect__wb-box-head">
-                <span className="card-inspect__wb-box-title">经验池微调</span>
+                <span className="card-inspect__wb-box-title">经验微调</span>
                 <span className="card-inspect__wb-pool-val">
                   {pourAmount.toLocaleString("en-US")} / {expPool.toLocaleString("en-US")}
                 </span>
@@ -568,7 +568,7 @@ export function CardLevelPanel({
               </div>
               {wallet && expPool <= 0 && (
                 <p className="card-inspect__muted card-inspect__wb-pool-empty">
-                  经验池是空的。补给箱离线也会攒经验池，
+                  经验是空的。补给箱离线也会攒经验，
                   <Link to={FLAT_ROUTES.supply}>去补给箱领取</Link>；也可以先用下面的碎片或多余卡牌喂卡。
                 </p>
               )}
@@ -851,7 +851,7 @@ export function CardLevelPanel({
           <div className="card-inspect__wb-footer">
             <div className="card-inspect__wb-summary-line">
               <span>
-                已选：经验池 {pourAmount.toLocaleString("en-US")} + 碎片 {pendingShardCount} + 卡牌 {selectedFodderIds.length}（共 +{totalPendingExp.toLocaleString("en-US")} EXP）
+                已选：经验 {pourAmount.toLocaleString("en-US")} + 碎片 {pendingShardCount} + 卡牌 {selectedFodderIds.length}（共 +{totalPendingExp.toLocaleString("en-US")} EXP）
               </span>
               {wbPreview.blockedCost > 0 && (
                 <span className="card-inspect__shortage">

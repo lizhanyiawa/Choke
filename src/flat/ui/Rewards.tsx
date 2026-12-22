@@ -25,7 +25,8 @@ const REWARD_LABEL_EN: Record<string, string> = {
   闪卡精华: "Foil Essence",
   玩家经验: "Player EXP",
   出战卡经验: "Card EXP",
-  经验池: "EXP pool",
+  经验池: "EXP",
+  经验: "EXP",
   卡牌: "Cards",
 }
 

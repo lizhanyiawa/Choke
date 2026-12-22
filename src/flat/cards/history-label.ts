@@ -23,7 +23,7 @@ const HISTORY_SOURCE_LABEL: Record<string, string> = {
   "private-trade-tax": "私下交易手续费",
   "private-trade-escrow": "私下交易托管",
   "private-trade-refund": "私下交易退还",
-  "exp-allocate": "经验池灌注",
+  "exp-allocate": "经验灌注",
   "feed-shards": "碎片投喂",
   "feed-cards": "卡牌投喂",
   breakthrough: "命座突破",

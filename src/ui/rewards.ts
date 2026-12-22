@@ -47,7 +47,7 @@ export function rewardLines(reward: Reward, itemName: (id: string) => string, pa
   if (reward.essence) lines.push({ kind: "essence", label: "闪卡精华", count: reward.essence })
   if (reward.playerExp) lines.push({ kind: "playerExp", label: "玩家经验", count: reward.playerExp })
   if (reward.cardExp) lines.push({ kind: "playerExp", label: "出战卡经验", count: reward.cardExp })
-  if (reward.expPool) lines.push({ kind: "playerExp", label: "经验池", count: reward.expPool })
+  if (reward.expPool) lines.push({ kind: "playerExp", label: "经验", count: reward.expPool })
   for (const stack of reward.items ?? []) {
     lines.push({ kind: "item", label: itemName(stack.itemId), count: stack.count })
   }

@@ -48,7 +48,7 @@ export const inventory = {
   "backpack.held": { zh: "当前持有", en: "On hand" },
   "backpack.coins": { zh: "金币", en: "Coins" },
   "backpack.essence": { zh: "闪卡精华", en: "Foil essence" },
-  "backpack.exp": { zh: "经验池", en: "EXP pool" },
+  "backpack.exp": { zh: "经验", en: "EXP" },
   "backpack.coinsNote": {
     zh: "来自成就、补给箱、远征和在市场卖卡；用于洗技能、突破、在市场买卡和商店。",
     en: "Earned from achievements, supply crates, expeditions and selling cards on the market. Spent on skill rerolls, breakthroughs, market purchases and the shop.",

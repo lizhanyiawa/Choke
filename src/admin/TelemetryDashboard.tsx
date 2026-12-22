@@ -31,7 +31,7 @@ const RANGES: { id: TelemetryRange; label: string }[] = [
 const KINDS: { id: EconomyKind; label: string }[] = [
   { id: "coins", label: "金币" },
   { id: "essence", label: "精华" },
-  { id: "expPool", label: "经验池" },
+  { id: "expPool", label: "经验" },
   { id: "pack", label: "卡包" },
   { id: "item", label: "碎片" },
 ]

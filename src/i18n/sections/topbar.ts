@@ -141,7 +141,7 @@ export const topbar = {
   "hint.codex": { zh: "全部卡牌和收集进度", en: "All cards and your collection progress" },
   "hint.market": { zh: "和别的玩家买卖卡牌", en: "Buy and sell cards with other players" },
   "hint.chat": { zh: "和其他玩家聊天、加好友", en: "Chat and make friends" },
-  "hint.backpack": { zh: "卡包、碎片与经验池", en: "Packs, shards and the EXP pool" },
+  "hint.backpack": { zh: "卡包、碎片与经验", en: "Packs, shards and EXP" },
   "hint.account": { zh: "绑定 osu!、签到、退出登录", en: "Link osu!, check in, log out" },
   "hint.more": { zh: "其余的入口", en: "The rest of the entrances" },
   "hint.desk": { zh: "摆满物件的桌面", en: "A desk full of objects" },
@@ -153,14 +153,14 @@ export const topbar = {
 
   // ───── 8. 顶栏（topbar.*）─────
   "topbar.homeAria": { zh: "Choke! 首页", en: "Choke! home" },
-  "topbar.expPool": { zh: "经验池", en: "EXP pool" },
+  "topbar.expPool": { zh: "经验", en: "EXP" },
   "topbar.expPoolTitle": {
-    zh: "经验池：{count}（点击前往卡册分配经验）",
-    en: "EXP pool: {count} (click to allocate EXP in the album)",
+    zh: "经验：{count}（点击前往卡册分配经验）",
+    en: "EXP: {count} (click to allocate EXP in the album)",
   },
   "topbar.expPoolEmptyTitle": {
-    zh: "经验池是空的：点击去补给箱领取",
-    en: "Your EXP pool is empty. Click to claim some from supply crates",
+    zh: "经验是空的：点击去补给箱领取",
+    en: "Your EXP is empty. Click to claim some from supply crates",
   },
   "topbar.gold": { zh: "金币", en: "Gold" },
   "topbar.goldTitle": { zh: "金币：{count}", en: "Gold: {count}" },

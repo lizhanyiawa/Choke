@@ -247,13 +247,13 @@ export const cards = {
   },
   "album.err.fallback": { zh: "请求失败，请重试。", en: "Request failed. Please try again." },
   "album.done.recycle": {
-    zh: "已回收 {n} 张 · +{coins} 金币 · +{exp} 经验池",
-    en: "Recycled {n} cards · +{coins} coins · +{exp} EXP pool",
+    zh: "已回收 {n} 张 · +{coins} 金币 · +{exp} 经验",
+    en: "Recycled {n} cards · +{coins} coins · +{exp} EXP",
   },
   "album.done.dismantle": { zh: "已分解 {n} 张 · {rewards}", en: "Dismantled {n} cards · {rewards}" },
   "album.reward.coins": { zh: "{n} 金币", en: "{n} coins" },
   "album.reward.essence": { zh: "{n} 精华", en: "{n} essence" },
-  "album.reward.exp": { zh: "{n} 经验池", en: "{n} EXP pool" },
+  "album.reward.exp": { zh: "{n} 经验", en: "{n} EXP" },
   "album.loading": { zh: "正在加载卡牌…", en: "Loading cards…" },
 
   // ───── 4. 图鉴（codex.*）─────

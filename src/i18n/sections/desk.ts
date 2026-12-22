@@ -1336,8 +1336,8 @@ export const desk = {
     en: "Foil essence",
   },
   "desk.cards.expPool": {
-    zh: "经验池",
-    en: "EXP pool",
+    zh: "经验",
+    en: "EXP",
   },
   "desk.cards.stageTag": {
     zh: "背包",
@@ -1870,8 +1870,8 @@ export const desk = {
     en: "Confirm recycle",
   },
   "desk.cards.recycleConfirmMsg": {
-    zh: "确认将「{name}」卖给 NPC 回收？可获得 {coins} 金币（今日全价额度剩余 {remaining} 张，不返还经验池）。",
-    en: "Sell “{name}” to NPC recycle for {coins} coins? ({remaining} full-price slots left today; EXP pool is not refunded.)",
+    zh: "确认将「{name}」卖给 NPC 回收？可获得 {coins} 金币（今日全价额度剩余 {remaining} 张，不返还经验）。",
+    en: "Sell “{name}” to NPC recycle for {coins} coins? ({remaining} full-price slots left today; EXP is not refunded.)",
   },
   "desk.cards.noMirrors": {
     zh: "背包/卡册里还没有镜像卡。",
@@ -2006,8 +2006,8 @@ export const desk = {
     en: "Codex data · base stats (Lv.1 / Constellation 0). Your actual card stats are in the album.",
   },
   "desk.cards.dismantleNote": {
-    zh: "分解得到 {SHARDS_PER_DISMANTLE} 个{rarity}碎片，碎片用于洗技能，洗技能要消耗同品质碎片。闪卡另给精华，精华只用于镀闪。已投入的经验按比例返还到经验池。",
-    en: "Dismantling gives {SHARDS_PER_DISMANTLE} {rarity} shards. Shards are spent on skill rerolls, which cost shards of the same rarity. Foil cards also give essence, which is only used for foiling. EXP already invested is refunded proportionally to the EXP pool.",
+    zh: "分解得到 {SHARDS_PER_DISMANTLE} 个{rarity}碎片，碎片用于洗技能，洗技能要消耗同品质碎片。闪卡另给精华，精华只用于镀闪。已投入的经验按比例返还到经验。",
+    en: "Dismantling gives {SHARDS_PER_DISMANTLE} {rarity} shards. Shards are spent on skill rerolls, which cost shards of the same rarity. Foil cards also give essence, which is only used for foiling. EXP already invested is refunded proportionally to EXP.",
   },
   "desk.cards.viewOsuProfile": {
     zh: "查看 osu! 主页",
@@ -2522,8 +2522,8 @@ export const desk = {
     en: "Already Lv.{cap}. Can't level up any further.",
   },
   "desk.cards.expShort": {
-    zh: "还差 {toLocaleString} EXP 升到 Lv.{level}，可以从下面的经验池补。",
-    en: "{toLocaleString} EXP short of Lv.{level}. Top up from the EXP pool below.",
+    zh: "还差 {toLocaleString} EXP 升到 Lv.{level}，可以从下面的经验补。",
+    en: "{toLocaleString} EXP short of Lv.{level}. Top up from EXP below.",
   },
   "desk.cards.expPoolHint": {
     zh: "远征累计获得，可分给任意卡",
@@ -2550,8 +2550,8 @@ export const desk = {
     en: "Confirm allocation",
   },
   "desk.cards.allocateMsg": {
-    zh: "从经验池分 {toLocaleString} EXP 给 {name}（经验池 {toLocaleString2} → {toLocaleString3}）。分出去的经验不能直接收回，分解这张卡时会按比例返还到经验池（回收不返还经验池）。",
-    en: "Allocate {toLocaleString} EXP from the EXP pool to {name} (EXP pool {toLocaleString2} → {toLocaleString3}). Allocated EXP can't be taken back directly. Dismantling this card returns a share of it to the EXP pool (recycling doesn't refund the EXP pool).",
+    zh: "从经验分 {toLocaleString} EXP 给 {name}（经验 {toLocaleString2} → {toLocaleString3}）。分出去的经验不能直接收回，分解这张卡时会按比例返还到经验（回收不返还经验）。",
+    en: "Allocate {toLocaleString} EXP from EXP to {name} (EXP {toLocaleString2} → {toLocaleString3}). Allocated EXP can't be taken back directly. Dismantling this card returns a share of it to EXP (recycling doesn't refund EXP).",
   },
   "desk.cards.foil": {
     zh: "镀闪",
@@ -2714,8 +2714,8 @@ export const desk = {
     en: "Dismantle · get {SHARDS_PER_DISMANTLE} {rarity} shards",
   },
   "desk.cards.dismantleNote2": {
-    zh: "分解得到 {SHARDS_PER_DISMANTLE} 个{rarity}碎片，碎片用于洗技能，洗技能要消耗同品质碎片。闪卡另给精华，精华只用于镀闪。已投入的经验按比例返还到经验池。",
-    en: "Dismantling gives {SHARDS_PER_DISMANTLE} {rarity} shards. Shards are used for skill rerolls, which cost shards of the same rarity. Foil cards also give essence, which is only used for foiling. EXP you've invested is partly returned to the EXP pool.",
+    zh: "分解得到 {SHARDS_PER_DISMANTLE} 个{rarity}碎片，碎片用于洗技能，洗技能要消耗同品质碎片。闪卡另给精华，精华只用于镀闪。已投入的经验按比例返还到经验。",
+    en: "Dismantling gives {SHARDS_PER_DISMANTLE} {rarity} shards. Shards are used for skill rerolls, which cost shards of the same rarity. Foil cards also give essence, which is only used for foiling. EXP you've invested is partly returned to EXP.",
   },
   "desk.cards.osuProfile": {
     zh: "osu! 资料",
@@ -3078,8 +3078,8 @@ export const desk = {
   },
   // panels/cards/useCardDetail.ts
   "desk.cards.loadFailMe": {
-    zh: "精华 / 经验池 / 金币",
-    en: "Essence / EXP pool / Coins",
+    zh: "精华 / 经验 / 金币",
+    en: "Essence / EXP / Coins",
   },
   "desk.cards.loadFailFuel": {
     zh: "可熔卡",
@@ -3146,8 +3146,8 @@ export const desk = {
     en: "Enter a whole number of EXP greater than 0",
   },
   "desk.cards.expAllocated": {
-    zh: "已从经验池分配 +{toLocaleString} EXP",
-    en: "Allocated +{toLocaleString} EXP from the EXP pool",
+    zh: "已从经验分配 +{toLocaleString} EXP",
+    en: "Allocated +{toLocaleString} EXP from EXP",
   },
   "desk.cards.expListedBlock": {
     zh: "挂在市场上的卡不能分配经验，请先下架",
@@ -3304,8 +3304,8 @@ export const desk = {
     en: "★ Pick unlocked (every {pityInterval} rerolls)",
   },
   "desk.cards.dismantleExpPart": {
-    zh: " + {toLocaleString} 经验池",
-    en: " + {toLocaleString} EXP pool",
+    zh: " + {toLocaleString} 经验",
+    en: " + {toLocaleString} EXP",
   },
   "desk.cards.dismantleEssencePart": {
     zh: " + {dismantleEssence} 精华",
@@ -3323,8 +3323,8 @@ export const desk = {
   },
   // panels/cards/useCardDetail.ts
   "desk.cards.dismantleDoneExp": {
-    zh: " · +{toLocaleString} 经验池",
-    en: " · +{toLocaleString} EXP pool",
+    zh: " · +{toLocaleString} 经验",
+    en: " · +{toLocaleString} EXP",
   },
   "desk.cards.dismantleDoneEssence": {
     zh: " · +{essenceGained} 精华",
@@ -3340,8 +3340,8 @@ export const desk = {
     en: ", {list}",
   },
   "desk.cards.batchExpPool": {
-    zh: "{n} 经验池",
-    en: "{n} EXP pool",
+    zh: "{n} 经验",
+    en: "{n} EXP",
   },
   "desk.cards.batchEssence": {
     zh: "{n} 精华",
@@ -5858,8 +5858,8 @@ export const desk = {
     en: "This month",
   },
   "desk.shop.expPoolTimes": {
-    zh: "经验池 ×{expPool}",
-    en: "EXP pool ×{expPool}",
+    zh: "经验 ×{expPool}",
+    en: "EXP ×{expPool}",
   },
   "desk.shop.essenceTimes": {
     zh: "闪卡精华 ×{essence}",
@@ -5870,8 +5870,8 @@ export const desk = {
     en: "{v} shards",
   },
   "desk.shop.expPool": {
-    zh: "经验池",
-    en: "EXP pool",
+    zh: "经验",
+    en: "EXP",
   },
   "desk.shop.foilEssence": {
     zh: "闪卡精华",

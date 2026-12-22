@@ -64,7 +64,7 @@ interface Notice {
 let seq = 0
 
 function gainText(gained: Gained): string {
-  return `+${gained.coins} 金币 / +${gained.expPool} 经验池${gained.normalPacks ? ` / +${gained.normalPacks} 普通卡包` : ""}`
+  return `+${gained.coins} 金币 / +${gained.expPool} 经验${gained.normalPacks ? ` / +${gained.normalPacks} 普通卡包` : ""}`
 }
 
 function useIsDark(): boolean {
@@ -426,7 +426,7 @@ export function PlantationPage() {
         return
       }
       pushFloat({ slot, text: `顺走 +${res.loot.displayPp} pp!`, tone: "pink" })
-      notify(`偷到 ${res.friendName} 的 ${res.loot.displayPp}pp：+${res.loot.coins} 金币 / +${res.loot.expPool} 经验池`, "pink")
+      notify(`偷到 ${res.friendName} 的 ${res.loot.displayPp}pp：+${res.loot.coins} 金币 / +${res.loot.expPool} 经验`, "pink")
       playSfx("harvest")
     })
 
@@ -537,7 +537,7 @@ export function PlantationPage() {
               <span>邻居街区</span>
             </button>
             <ResourcePill tone="gold" icon={<LuCoins className="w-3.5 h-3.5" />} label="金币" value={data.coins.toLocaleString()} />
-            <ResourcePill tone="cyan" icon={<LuTicket className="w-3.5 h-3.5" />} label="经验池" value={data.expPool.toLocaleString()} />
+            <ResourcePill tone="cyan" icon={<LuTicket className="w-3.5 h-3.5" />} label="经验" value={data.expPool.toLocaleString()} />
             <ResourcePill tone="dark" icon={<LuZap className="w-3.5 h-3.5 text-[#3cbadb]" />} label="鞭子" value={`${data.whipRemaining}/${DAILY_WHIP_LIMIT}`} />
             <ResourcePill tone="pink" icon={<LuHand className="w-3.5 h-3.5" />} label="偷菜" value={`${visitFarm ? visitFarm.stealRemaining : data.stealRemaining}/${DAILY_STEAL_LIMIT}`} />
           </div>

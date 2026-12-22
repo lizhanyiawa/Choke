@@ -2782,7 +2782,7 @@ export function AlbumPage() {
                     </li>
                     {recExp > 0 && (
                       <li>
-                        <b>{recExp.toLocaleString("en-US")}</b> 经验（返还至经验池）
+                        <b>{recExp.toLocaleString("en-US")}</b> 经验（返还至经验）
                       </li>
                     )}
                     {disEssence > 0 && (
@@ -2809,7 +2809,7 @@ export function AlbumPage() {
               </div>
               <p className="album-batch__alert">
                 {isDis
-                  ? "分解后卡牌将永久销毁，已投入经验按比例返还到经验池，操作不可撤回。"
+                  ? "分解后卡牌将永久销毁，已投入经验按比例返还到经验，操作不可撤回。"
                   : "回收后卡牌将永久移出卡册，操作不可撤回。"}
               </p>
               {upgradeNotice?.error && (

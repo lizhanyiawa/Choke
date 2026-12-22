@@ -139,7 +139,7 @@ export function AlbumInspectorRight({
   const upgradeBlockedTip = isMaxLevel
     ? "已达等级上限"
     : expShort1
-      ? `经验池不足（还差 ${(cost1.poolExp - userExpPool).toLocaleString("en-US")} EXP）`
+      ? `经验不足（还差 ${(cost1.poolExp - userExpPool).toLocaleString("en-US")} EXP）`
       : coinShort1
         ? `突破金币不足（还差 ${(cost1.coins - userCoins).toLocaleString("en-US")} 金币）`
         : ""
@@ -272,7 +272,7 @@ export function AlbumInspectorRight({
               </span>
             </div>
             <span className="album-inspector__pool bk-num">
-              经验池 {userExpPool.toLocaleString("en-US")} EXP
+              经验 {userExpPool.toLocaleString("en-US")} EXP
             </span>
           </div>
 

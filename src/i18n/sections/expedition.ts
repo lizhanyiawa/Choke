@@ -417,7 +417,7 @@ export const expedition = {
   },
   "lane.reward.coins": { zh: "金币 {n}", en: "Coins {n}" },
   "lane.reward.cardExp": { zh: "卡经验 {n}", en: "Card EXP {n}" },
-  "lane.reward.expPool": { zh: "经验池 {n}", en: "EXP pool {n}" },
+  "lane.reward.expPool": { zh: "经验 {n}", en: "EXP {n}" },
   "lane.reward.shards": { zh: "碎片 {n}", en: "Shards {n}" },
 
   // ───── 6. 节点详情（detail.*）─────
