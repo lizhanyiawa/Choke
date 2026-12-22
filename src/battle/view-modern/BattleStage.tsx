@@ -75,6 +75,8 @@ interface Props {
   onEndTurn: () => void
   onRestart: () => void
   onSwitchUi?: () => void
+  /** 进入战斗时自动播一次开战鼓点与「战斗开始」横扫（不经准备页） */
+  autoIntro?: boolean
   /** 嵌在别的流程里时由宿主接管退出和结算按钮；不传是独立战斗页 */
   host?: BattleHostHooks
   exit?: BattleExit
@@ -145,6 +147,7 @@ export function BattleStage({
   onEndTurn,
   onRestart,
   onSwitchUi,
+  autoIntro = false,
   host,
   exit = DESK_BATTLE_EXIT,
 }: Props) {
@@ -650,6 +653,14 @@ export function BattleStage({
   }, [actionError])
 
   const skillRows = useSkillRows(battle, onPlay)
+
+  const introPlayedRef = useRef(false)
+  useEffect(() => {
+    if (!autoIntro || !battle || introPlayedRef.current) return
+    introPlayedRef.current = true
+    playSfx("start")
+    laterPlayback(() => sweepBanner("战斗开始", "start"), 30)
+  }, [autoIntro, battle, laterPlayback, sweepBanner])
 
   /** 开战 / 重开：鼓点 + 横扫的 战斗开始；run 是页面给的 onStart 或 onRestart */
   const begin = (run: () => void) => {

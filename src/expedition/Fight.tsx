@@ -33,6 +33,13 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
     state, serverStatus, synced, won, missingPoolCards, working, pending,
     actionError, syncError, confirmLeave, setConfirmLeave, leave, act, play, pump, guard,
   } = useFight(userId, view, onView, onExit, t)
+  const isFreshFight =
+    serverStatus !== "won" &&
+    serverStatus !== "lost" &&
+    state.phase === "player" &&
+    state.turn === 1 &&
+    state.defenseTier === 0 &&
+    !state.cards.some((c) => c.acted || c.thisTurnSkills.length > 0)
   const host: BattleHostHooks = {
     exitLabel: t("fight.exitLabel"),
     onExit: () => void leave(),
@@ -108,6 +115,7 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
           actionError={actionError}
           onSelectStage={noop}
           onStart={noop}
+          autoIntro={isFreshFight}
           onPlay={play}
           onDefend={(tier) => act({ type: "defend", tier })}
           onSwap={(slot, benchUid) => act({ type: "swap", slot, benchUid })}
