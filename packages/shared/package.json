@@ -27,6 +27,7 @@
     "./reset": "./src/reset.ts",
     "./presence": "./src/presence.ts",
     "./telemetry": "./src/telemetry.ts",
+    "./log-settings": "./src/log-settings.ts",
     "./chat-flair": "./src/chat-flair.ts",
     "./chat": "./src/chat.ts",
     "./chat-faces": "./src/chat-faces.ts",

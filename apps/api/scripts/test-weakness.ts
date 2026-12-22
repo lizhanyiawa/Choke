@@ -110,7 +110,9 @@ function findHit(state: BattleState): BattleAction {
   check("隐藏：同时发出一次 weakness_found 事件", h1.events.filter((e) => e.type === "weakness_found").length === 1)
   check("隐藏：日志里有提示", h1.log.some((line) => line.includes("发现隐藏弱点")))
 
-  const next = apply(h1, { type: "endTurn" })
+  // 跳过一回合清掉疲惫并攒够 AP，再用同一个技能打中
+  const rest = apply(h1, { type: "endTurn" })
+  const next = apply(rest, { type: "endTurn" })
   const h2 = apply(next, first)
   check("隐藏：再用同一个技能（同属性）打中，不重复记录也不再发事件",
     h2.hiddenFound.length === next.hiddenFound.length && !h2.events.some((e) => e.type === "weakness_found"))

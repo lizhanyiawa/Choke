@@ -750,13 +750,12 @@ export function endTurn(state: BattleState): string | null {
   state.hasActedThisTurn = false
   state.swapCooldown = Math.max(0, state.swapCooldown - 1)
 
-  // AP 恢复（§6.2：基础 +2，舞者在场 +1，恐惧 -1，空转 AP=0 额外 +1，再扣除压制惩罚）
+  // AP 恢复（§6.2：基础 +2，舞者在场 +1，恐惧 -1，再扣除压制惩罚）
   const dancerBonus = Math.min(1, teamEffectSum(state.cards, "apRegenBonus"))
   const fearPenalty = state.teamStatuses.some((s) => s.id === "fear") ? -1 : 0
-  const idleBonus = state.ap === 0 ? 1 : 0
   const supApPenalty = suppressionEffects(state).apPenalty
-  if (state.modRuntime) state.modRuntime.idleLastTurn = idleBonus === 1
-  const apGain = Math.max(1, 2 + dancerBonus + fearPenalty + idleBonus - supApPenalty)
+  if (state.modRuntime) state.modRuntime.idleLastTurn = state.ap === 0
+  const apGain = Math.max(1, 2 + dancerBonus + fearPenalty - supApPenalty)
   state.ap = Math.min(state.apMax, state.ap + apGain)
 
   // HD+EZ：上一回合释放辅助 / 治疗技能留下的全队初始 Combo

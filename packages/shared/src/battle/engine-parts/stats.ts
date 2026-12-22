@@ -30,8 +30,11 @@ function statusBonus(statuses: StatusEffect[], stat: "atk" | "int" | "def"): num
   return posMax + negSum
 }
 
+/** 算我方属性要用到的那部分战斗状态；出征准备页没有完整的 BattleState，只拼这几项 */
+export type StatContext = Pick<BattleState, "cards" | "bench" | "teamHp" | "teamHpMax" | "teamStatuses" | "playerSupports">
+
 /** 替补份额：替补卡该项数据之和 × BENCH_WEIGHT，平分给活着的上阵卡（单卡最多吃到正常份额的 2 倍） */
-function benchShare(state: BattleState, stat: "atk" | "int" | "def"): number {
+function benchShare(state: StatContext, stat: "atk" | "int" | "def"): number {
   if (state.bench.length === 0) return 0
   const alive = state.cards.filter((c) => !c.down).length
   const total = state.bench.reduce(
@@ -42,7 +45,7 @@ function benchShare(state: BattleState, stat: "atk" | "int" | "def"): number {
   return (total * BENCH_WEIGHT) / divisor
 }
 
-export function statOf(state: BattleState, card: BattleCard, stat: "atk" | "int" | "def"): number {
+export function statOf(state: StatContext, card: BattleCard, stat: "atk" | "int" | "def"): number {
   let value = card.stats[stat] * FIELD_WEIGHT + benchShare(state, stat)
   const lowHp = state.teamHp / Math.max(1, state.teamHpMax) < LOW_HP_THRESHOLD
   if (stat !== "def" && lowHp) {
@@ -65,7 +68,7 @@ export function statOf(state: BattleState, card: BattleCard, stat: "atk" | "int"
   return Math.max(1, Math.round(value * Math.max(0.2, 1 + cardMod + teamMod + supMod + chatterBonus + weakenMod)))
 }
 
-function armorBreakStacks(state: BattleState): number {
+function armorBreakStacks(state: StatContext): number {
   return state.teamStatuses.find((s) => s.id === "armor_break")?.stacks ?? 0
 }
 
@@ -75,7 +78,7 @@ export function manualDefenseTier(state: BattleState): number {
 }
 
 /** 重装甲支援档位（如 warden_armor）：给全队 DEF / 魔法抗性加成，扣除破防层数 */
-export function armorSupportTier(state: BattleState): number {
+export function armorSupportTier(state: StatContext): number {
   const tier = state.playerSupports
     .filter((s) => s.kind === "armor" && !s.bannedTurns)
     .reduce((max, s) => Math.max(max, s.defenseTier ?? 0), 0)
@@ -83,7 +86,7 @@ export function armorSupportTier(state: BattleState): number {
 }
 
 /** 我方某张卡承受伤害时用的抗性（物理看 DEF，魔法看 INT），含重装甲加成 */
-export function playerResist(state: BattleState, card: BattleCard, magic: boolean): number {
+export function playerResist(state: StatContext, card: BattleCard, magic: boolean): number {
   const base = statOf(state, card, magic ? "int" : "def")
   return Math.round(base * (1 + ARMOR_RESIST_PER_TIER * armorSupportTier(state)))
 }
