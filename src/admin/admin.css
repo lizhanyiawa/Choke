@@ -1104,3 +1104,19 @@ label.admin-row > span {
     transition: none;
   }
 }
+.tm-issues {
+  max-height: 420px;
+  overflow: auto;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.tm-issues li {
+  padding: 6px 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.tm-issues pre {
+  white-space: pre-wrap;
+}

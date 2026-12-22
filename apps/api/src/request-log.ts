@@ -1,5 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify"
 
+import { SLOW_REQUEST_MS } from "@choke/shared/log-settings"
+
 import { readSessionUser } from "./auth/guard"
 
 const QUIET_ROUTES = new Set(["/health", "/presence/beat"])
@@ -48,9 +50,10 @@ export function registerRequestLog(app: FastifyInstance) {
       suppressed = limitedSkipped || undefined
       limitedSkipped = 0
     }
-    const level = status >= 500 ? "error" : status >= 400 ? "warn" : "info"
+    const slow = reply.elapsedTime >= SLOW_REQUEST_MS || undefined
+    const level = status >= 500 ? "error" : status >= 400 || slow ? "warn" : "info"
     request.log[level](
-      { ...base(request), status, ms: Math.round(reply.elapsedTime * 10) / 10, suppressed },
+      { ...base(request), status, ms: Math.round(reply.elapsedTime * 10) / 10, slow, suppressed },
       "request",
     )
   })

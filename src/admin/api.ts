@@ -1,4 +1,5 @@
 import type { ReportContextLine, ReportView } from "@choke/shared/chat"
+import type { LogIssue, LogSettings } from "@choke/shared/log-settings"
 import type { MailAttachment, MailAudience, MailKind } from "@choke/shared/mail"
 
 import { request } from "@/desk/session/api"
@@ -236,4 +237,21 @@ export function fetchTelemetrySettings(signal?: AbortSignal): Promise<{ retentio
 
 export function saveTelemetrySettings(retentionDays: number): Promise<{ removed: number; retentionDays: number }> {
   return request("/api/admin/telemetry/settings", json({ retentionDays }))
+}
+
+export type LogState = {
+  settings: LogSettings
+  usage: Record<"normal" | "issue", { files: number; bytes: number }>
+}
+
+export function fetchLogSettings(signal?: AbortSignal): Promise<LogState> {
+  return request("/api/admin/logs/settings", { signal })
+}
+
+export function fetchLogIssues(signal?: AbortSignal): Promise<{ issues: LogIssue[] }> {
+  return request("/api/admin/logs/issues", { signal })
+}
+
+export function saveLogSettings(settings: LogSettings): Promise<LogState & { removed: number }> {
+  return request("/api/admin/logs/settings", json(settings))
 }

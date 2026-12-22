@@ -17,6 +17,10 @@ import { CORS_ORIGINS } from "./auth/env"
 import { handleError, notFoundHandler } from "./error-handler"
 import { globalRateLimit } from "./global-rate-limit"
 import { registerRequestLog } from "./request-log"
+import { createLogLimiter } from "./log-limit"
+import { createLogWriter } from "./log-files"
+import { startLogCleanup } from "./log-cleanup"
+import { adminLogRoutes } from "./routes/admin-logs"
 import { battleRoutes } from "./routes/battle"
 import { cardRoutes } from "./routes/cards"
 import { deckRoutes } from "./routes/decks"
@@ -59,9 +63,23 @@ function trustProxySetting(): boolean | string[] {
   return raw.split(",").map((item) => item.trim()).filter(Boolean)
 }
 
+// 日志按正常 / 异常分文件写在 LOG_DIR。开发时终端另外打彩色的全部记录；
+// 否则标准输出只留异常，免得同一条写两遍盘
+const logFiles = createLogWriter()
+const prettyStream = prettyEnabled ? createPrettyStream() : null
+process.on("exit", () => logFiles.flushSync())
+
 const app = Fastify({
-  // 开发时在终端里看彩色的一行一条；生产和重定向到文件时保持 JSON
-  logger: prettyEnabled ? { stream: createPrettyStream() } : true,
+  logger: {
+    hooks: { logMethod: createLogLimiter() },
+    stream: {
+      write(line: string) {
+        const kind = logFiles.write(line)
+        if (prettyStream) prettyStream.write(line)
+        else if (kind === "issue") process.stdout.write(line)
+      },
+    },
+  },
   // 请求日志改由 request-log.ts 每个请求写一行
   logController: new LogController({ disableRequestLogging: true }),
   trustProxy: trustProxySetting(),
@@ -104,6 +122,7 @@ await app.register(mailRoutes)
 await app.register(ledgerRoutes)
 await app.register(adminRoutes)
 await app.register(adminTelemetryRoutes)
+await app.register(adminLogRoutes)
 await app.register(progressionRoutes)
 await app.register(expeditionRoutes)
 await app.register(questRoutes)
@@ -123,6 +142,8 @@ const stopOnlineSampler = startOnlineSampler(app.log)
 app.addHook("onClose", async () => stopOnlineSampler())
 const stopTelemetryCleanup = startTelemetryCleanup(app.log)
 app.addHook("onClose", async () => stopTelemetryCleanup())
+const stopLogCleanup = startLogCleanup(app.log)
+app.addHook("onClose", async () => stopLogCleanup())
 
 const port = Number(process.env.PORT ?? 6768)
 await app.listen({ port, host: "0.0.0.0" })

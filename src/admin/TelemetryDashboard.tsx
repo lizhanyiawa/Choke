@@ -21,6 +21,7 @@ import {
   type TelemetryOverview,
   type TelemetryRange,
 } from "./api"
+import { LogSettingsPanel } from "./LogSettingsPanel"
 
 const RANGES: { id: TelemetryRange; label: string }[] = [
   { id: "24h", label: "24小时" },
@@ -1031,6 +1032,7 @@ export function TelemetryDashboard() {
           <UiSection data={data} busy={loading || cleaning} message={message} retentionDays={retentionDays} onRefresh={refresh} onCleanup={cleanup} onRetentionChange={changeRetention} />
         </div>
       )}
+      <LogSettingsPanel />
     </div>
   )
 }
