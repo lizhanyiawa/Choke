@@ -556,8 +556,14 @@
   padding: 2.2cqw 4cqw;
 }
 
+.cfb2__skills > .ht-wrap {
+  flex: 0 0 14cqw;
+}
 .cfb2__skill {
   flex: 0 0 14cqw;
+  height: 14cqw;
+  width: 100%;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 2cqw;

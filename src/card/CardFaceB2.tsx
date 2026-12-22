@@ -1,5 +1,8 @@
 import { memo, useEffect, useMemo, useState, type ButtonHTMLAttributes, type CSSProperties } from "react"
 
+import { HoverTip } from "@/components/HoverTip"
+import { describeSkill } from "@choke/shared/skill-check"
+import { skillById } from "@choke/shared/skills"
 import { isSubJobOf, SUB_JOBS } from "@choke/shared/sub-jobs"
 import { cn } from "@/lib/utils"
 import { elementName, jobName } from "@/i18n/labels"
@@ -217,6 +220,15 @@ export const CardFaceB2 = memo(function CardFaceB2({
         <div className="cfb2__skills">
           {card.skills.slice(0, 3).map((skill, i) => {
             const action = skillActions?.[i]
+            const def = skill.id ? skillById(skill.id) : undefined
+            const skillTip = def ? (
+              <div className="cfb2__skill-tip">
+                <strong>
+                  {skillName(skill.name, locale)} · {def.passive ? translate(locale, "desk.cards.passive") : `${skill.ap} AP`} · {elementName(skill.element, t)}
+                </strong>
+                <p>{describeSkill(def)}</p>
+              </div>
+            ) : undefined
             const content = <>
               <span
                 className="cfb2__el"
@@ -235,9 +247,14 @@ export const CardFaceB2 = memo(function CardFaceB2({
               )}
             </>
             const props = { className: "cfb2__skill", "data-surcharged": skill.surcharged ? "true" : undefined }
-            return action
-              ? <button key={skill.id ?? i} {...props} {...action}>{content}</button>
-              : <div key={skill.id ?? i} {...props}>{content}</div>
+            const row = action
+              ? <button {...props} {...action}>{content}</button>
+              : <div {...props}>{content}</div>
+            return (
+              <HoverTip key={skill.id ?? i} tip={skillTip} block align="start">
+                {row}
+              </HoverTip>
+            )
           })}
           {/* 不足三行补空槽，所有卡的技能区一样高 */}
           {Array.from({ length: 3 - Math.min(card.skills.length, 3) }, (_, i) => (
