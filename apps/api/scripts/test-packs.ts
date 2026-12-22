@@ -142,6 +142,8 @@ await test("开包：扣一包，发 5 张卡，流水里有 -1 个包", async (
     assert.ok(card.subJob)
     assert.equal(card.subJob, instance.subJob)
     assert.deepEqual(instance.unlockedSubJobs, [card.subJob])
+    assert.equal(card.card.id, card.cardId)
+    assert.ok(card.card.name)
   }
   assert.equal(await packCount("pk-ok", "normal"), 1)
   const packLedger = await db
@@ -167,6 +169,9 @@ await test("连开：一个事务里开 3 包，发 15 张，扣 3 包，流水�
   const opens = res.json().data.opens as { results: { uuid: string }[] }[]
   assert.equal(opens.length, 3)
   assert.equal(opens.reduce((sum, open) => sum + open.results.length, 0), 15)
+  for (const card of opens.flatMap((open) => open.results) as unknown as { cardId: string; card: { id: string } }[]) {
+    assert.equal(card.card.id, card.cardId)
+  }
   assert.equal(new Set(opens.flatMap(open => open.results.map(card => card.uuid).filter(Boolean))).size, 15)
   assert.equal(await packCount("pk-batch", "normal"), 0)
   const packLedger = await db

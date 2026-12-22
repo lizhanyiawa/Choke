@@ -1070,6 +1070,8 @@ export interface OpenPackCard {
   rollBp?: number
   /** 这张卡掷出的技能；技能挂在卡实例上 */
   skillRefs: CardSkillRef[]
+  /** 卡定义，开包接口顺带返回 */
+  card?: ApiCardDef
 }
 
 export interface OpenPackResult {

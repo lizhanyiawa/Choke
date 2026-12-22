@@ -25,7 +25,7 @@ async function faceOfPulled(item: PulledCard): Promise<CardFaceData> {
     skillRefs: item.skillRefs,
   }
   try {
-    const detail = await fetchCardDetail(item.cardId)
+    const detail = item.card ?? (await fetchCardDetail(item.cardId))
     return toFace({ ...detail, ...instance, pulled: detail.pulled ?? item.pulled })
   } catch {
     return toFace({

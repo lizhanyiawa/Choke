@@ -1,4 +1,4 @@
-import { and, eq, getTableColumns } from "drizzle-orm"
+import { and, eq, getTableColumns, inArray } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import { z } from "zod"
 
@@ -11,7 +11,7 @@ import { isPrologueCleared } from "../prologue"
 import { publicCache } from "../public-cache"
 import { TxAbort, guardAbort, lockUser, runTx } from "../tx"
 import { claimTrait } from "../traits/claim"
-import { grantHeroCard, openPack, openPackBatch } from "../gacha/open"
+import { grantHeroCard, openPack, openPackBatch, type DrawnCard } from "../gacha/open"
 import {
   EVENT_PACKS,
   MYSTERY_PACK,
@@ -268,9 +268,10 @@ export async function packRoutes(app: FastifyInstance) {
       ),
     )
     if (!result) return
+    const withCard = await cardAttacher([result])
     return {
       ok: true,
-      data: { ...result, packs: await getPackCounts(userId) },
+      data: { ...withCard(result), packs: await getPackCounts(userId) },
     }
   })
 
@@ -297,9 +298,33 @@ export async function packRoutes(app: FastifyInstance) {
       openPackBatch(userId, params.data.pool, body.data.count),
     )
     if (!opens) return
+    const withCard = await cardAttacher(opens)
     return {
       ok: true,
-      data: { opens, packs: await getPackCounts(userId) },
+      data: { opens: opens.map(withCard), packs: await getPackCounts(userId) },
     }
+  })
+}
+
+type Opened = { results: DrawnCard[]; bonus: DrawnCard | null }
+
+/** 给开出的每张卡带上卡定义，前端不用再逐张请求 /cards/:id */
+async function cardAttacher(opens: Opened[]) {
+  const ids = opens.flatMap(({ results, bonus }) => [...results, ...(bonus ? [bonus] : [])].map((card) => card.cardId))
+  // 这时卡已经入库，查不到资料也不能让开包报错；前端会退回逐张请求
+  const rows = await db
+    .select()
+    .from(cards)
+    .where(inArray(cards.id, [...new Set(ids)]))
+    .catch((error) => {
+      console.warn("[packs] 读取卡定义失败", error)
+      return []
+    })
+  const byId = new Map(rows.map((row) => [row.id, row]))
+  const attach = (card: DrawnCard) => ({ ...card, card: byId.get(card.cardId) })
+  return <T extends Opened>(open: T) => ({
+    ...open,
+    results: open.results.map(attach),
+    bonus: open.bonus ? attach(open.bonus) : null,
   })
 }
