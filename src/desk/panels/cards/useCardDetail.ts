@@ -13,10 +13,12 @@ import {
   levelCap,
   totalExpAtLevel,
 } from "@choke/shared/progression"
-import { defaultListingPrice } from "@choke/shared/economy"
+import { constellationShardCost, defaultListingPrice, npcRecycleValue } from "@choke/shared/economy"
 import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import { ITEMS, shardItemId, type ItemStack } from "@choke/shared/items"
 import { skillById } from "@choke/shared/skills"
+import { defaultSubJobFor, isSubJobOf, type SubJob } from "@choke/shared/sub-jobs"
+import type { Rarity } from "@choke/shared/types"
 import { useT, translate } from "@/i18n/messages"
 import { useModal } from "@/ui/useModal"
 
@@ -30,6 +32,15 @@ import {
   ascendCard,
   dismantleCard,
   enhanceCard,
+  feedCardsToCard,
+  feedCardShards,
+  fetchFodderCandidates,
+  fetchRecycleQuota,
+  recycleCardsBatch,
+  switchCardSubJob,
+  unlockCardSubJob,
+  type ApiFodderCandidate,
+  type RecycleQuota,
   fetchFuel,
   fetchMe,
   fetchResonance,
@@ -57,9 +68,10 @@ export interface CardDetailProps {
 }
 
 type Pending =
-  | { kind: "ascend"; material?: ApiUserCard }
+  | { kind: "ascend"; material?: ApiUserCard; useShards?: boolean }
   | { kind: "list"; value: number }
   | { kind: "dismantle" }
+  | { kind: "recycle" }
   | { kind: "exp"; amount: number }
   | { kind: "foil" }
   | { kind: "reroll" }
@@ -107,6 +119,9 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
   const [mirrorPickerOpen, setMirrorPickerOpen] = useState(false)
   const [selectingSlot, setSelectingSlot] = useState<number | null>(null)
   const [price, setPrice] = useState(() => String(defaultListingPrice(card.rarity)))
+  const [fodderRows, setFodderRows] = useState<ApiFodderCandidate[] | null>(null)
+  const [fodderLoading, setFodderLoading] = useState(false)
+  const [recycleQuota, setRecycleQuota] = useState<RecycleQuota | null>(null)
   const progress = useTutorialProgress(userId)
   const marketUnlocked = isModuleUnlocked("market", progress)
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -244,6 +259,17 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
     return () => controller.abort()
   }, [readOnly, userId, card.id])
 
+  useEffect(() => {
+    if (readOnly || !userId || isHeroCardId(card.id)) return
+    const controller = new AbortController()
+    fetchRecycleQuota(userId, controller.signal)
+      .then((q) => {
+        if (!controller.signal.aborted) setRecycleQuota(q)
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [readOnly, userId, card.id, reloadKey])
+
   const hero = isHeroCardId(current.id)
   const cap = levelCap(hero)
   const conCap = constellationCap(hero)
@@ -254,6 +280,29 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
   const ownShardId = shardItemId(current.rarity)
   const ownShardCount = items?.[ownShardId] ?? 0
   const sameCardFuel = fuel.filter((row) => row.id === current.id).length
+  const shardAscendCost = constellationShardCost(current.rarity)
+  const subJob = isSubJobOf(current.subJob, current.job) ? current.subJob : defaultSubJobFor(current.job)
+  const unlockedSubJobs: SubJob[] = useMemo(() => {
+    const set = new Set<SubJob>()
+    for (const item of current.unlockedSubJobs ?? []) {
+      if (isSubJobOf(item, current.job)) set.add(item)
+    }
+    set.add(subJob)
+    return [...set]
+  }, [current.unlockedSubJobs, current.job, subJob])
+  const recycleCoins = useMemo(
+    () =>
+      hero
+        ? 0
+        : npcRecycleValue(
+            current.rarity,
+            current.level,
+            current.exp,
+            hero,
+            recycleQuota ? recycleQuota.remaining <= 0 : false,
+          ),
+    [hero, current.rarity, current.level, current.exp, recycleQuota],
+  )
   const resonatedSources = useMemo(
     () => new Set(resonance?.records.map((r) => r.sourceCardId) ?? []),
     [resonance],
@@ -263,7 +312,8 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
     [mirrorCards, resonatedSources],
   )
   const canAscend =
-    current.constellation < conCap && (hero ? availableMirrors.length > 0 : sameCardFuel > 0)
+    current.constellation < conCap &&
+    (hero ? availableMirrors.length > 0 : sameCardFuel > 0 || ownShardCount >= shardAscendCost)
   const expPct = maxed ? 100 : Math.min(100, (current.exp / Math.max(1, need)) * 100)
   const expRoom = Math.max(
     0,
@@ -377,18 +427,25 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
     }
   }
 
-  const ascend = async (material?: ApiUserCard) => {
+  const ascend = async (opts?: { material?: ApiUserCard; useShards?: boolean }) => {
     if (!userId || readOnly || running.current) return
     setBusy("ascend")
     setMessage(null)
     try {
-      const result = await ascendCard(userId, current.userCardId, material?.userCardId)
+      const result = await ascendCard(
+        userId,
+        current.userCardId,
+        opts?.useShards ? { useShards: true } : opts?.material?.userCardId,
+      )
+      if (opts?.useShards) {
+        fetchMe().then((me) => setItems(me.items ?? {})).catch(() => {})
+      }
       playSfx("levelup", { rate: 1.25 })
       setCurrent(result.card)
       if (result.resonance && result.summary) {
         setResonance({ records: result.resonance, summary: result.summary })
       }
-      if (material) {
+      if (opts?.material) {
         setMirrorCards((prev) => prev.filter((c) => c.userCardId !== result.consumedUserCardId))
         setMirrorPickerOpen(false)
       }
@@ -571,11 +628,128 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
     }
   }
 
+  const unlockSubJob = async (target: SubJob) => {
+    if (!userId || readOnly || running.current || listed) return
+    setBusy("subjob")
+    setMessage(null)
+    try {
+      const res = await unlockCardSubJob(userId, current.userCardId, target)
+      playSfx("levelup")
+      setCurrent((prev) => ({ ...prev, subJob: res.subJob, unlockedSubJobs: res.unlockedSubJobs }))
+      setCoins(res.coins)
+      setMessage({ text: t("desk.cards.subJobUnlocked") })
+      onChanged?.()
+      emitDeskData("user")
+    } catch (error) {
+      playSfx("error")
+      setMessage({ text: error instanceof Error ? error.message : t("desk.cards.errActionFailed"), error: true })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const switchSubJob = async (target: SubJob) => {
+    if (!userId || readOnly || running.current || listed || target === subJob) return
+    setBusy("subjob")
+    setMessage(null)
+    try {
+      const res = await switchCardSubJob(userId, current.userCardId, target)
+      playSfx("tab")
+      setCurrent((prev) => ({ ...prev, subJob: res.subJob, unlockedSubJobs: res.unlockedSubJobs }))
+      setMessage({ text: t("desk.cards.subJobSwitched") })
+      onChanged?.()
+    } catch (error) {
+      playSfx("error")
+      setMessage({ text: error instanceof Error ? error.message : t("desk.cards.errActionFailed"), error: true })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const loadFodder = async () => {
+    if (!userId || readOnly || fodderLoading) return
+    setFodderLoading(true)
+    try {
+      const res = await fetchFodderCandidates(userId, current.userCardId)
+      setFodderRows(res.rows)
+    } catch {
+      setFodderRows([])
+    } finally {
+      setFodderLoading(false)
+    }
+  }
+
+  const feedShards = async (shardRarity: Rarity, count: number) => {
+    if (!userId || readOnly || running.current || listed || count <= 0) return
+    setBusy("feed-shards")
+    setMessage(null)
+    try {
+      const res = await feedCardShards(userId, current.userCardId, shardRarity, count)
+      playSfx("levelup")
+      setCurrent(res.card)
+      setItems(res.items)
+      setMessage({ text: t("desk.cards.feedExpDone", { exp: res.expGained.toLocaleString("en-US") }) })
+      onChanged?.()
+      emitDeskData("user")
+    } catch (error) {
+      playSfx("error")
+      setMessage({ text: error instanceof Error ? error.message : t("desk.cards.errActionFailed"), error: true })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const feedFodderCards = async (fodderIds: number[]) => {
+    if (!userId || readOnly || running.current || listed || fodderIds.length === 0) return
+    setBusy("feed-cards")
+    setMessage(null)
+    try {
+      const res = await feedCardsToCard(userId, current.userCardId, fodderIds)
+      playSfx("levelup")
+      setCurrent(res.card)
+      if (typeof res.essence === "number") setEssence(res.essence)
+      setFodderRows((prev) => (prev ? prev.filter((r) => !res.consumedIds.includes(r.userCardId)) : prev))
+      setMessage({ text: t("desk.cards.feedExpDone", { exp: res.expGained.toLocaleString("en-US") }) })
+      onChanged?.()
+      reloadFuel()
+      emitDeskData("packs")
+    } catch (error) {
+      playSfx("error")
+      setMessage({ text: error instanceof Error ? error.message : t("desk.cards.errActionFailed"), error: true })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const recycleSelf = async () => {
+    if (!userId || readOnly || running.current || hero) return
+    setBusy("recycle")
+    setMessage(null)
+    let ok = false
+    try {
+      const res = await recycleCardsBatch(userId, [current.userCardId])
+      ok = true
+      playSfx("coin")
+      setCoins(res.coins)
+      setMessage({ text: t("desk.cards.recycleSingleDone", { coins: res.coinsGained.toLocaleString("en-US") }) })
+      onDismantled?.(current.userCardId)
+      onChanged?.()
+      emitDeskData("packs")
+      closeTimer.current = window.setTimeout(onClose, DISMANTLE_CLOSE_MS)
+    } catch (error) {
+      playSfx("error")
+      setMessage({ text: error instanceof Error ? error.message : t("desk.cards.errActionFailed"), error: true })
+    } finally {
+      if (!ok) setBusy(null)
+    }
+  }
+
   const confirmPending = () => {
     const action = pending
     setPending(null)
     if (!action) return
-    if (action.kind === "ascend") void ascend(action.material)
+    if (action.kind === "ascend") void ascend({ material: action.material, useShards: action.useShards })
+    else if (action.kind === "recycle") void recycleSelf()
     else if (action.kind === "list") void list(action.value)
     else if (action.kind === "exp") void allocateExp(action.amount)
     else if (action.kind === "foil") void enhance()
@@ -588,6 +762,8 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
     progress, marketUnlocked, dialogRef, face, loadFailures, close, hero, cap, conCap,
     need, maxed, canLevel, btCoins, ownShardCount, sameCardFuel, resonatedSources,
     availableMirrors, canAscend, expPct, expRoom, dismantleEssence, dismantleExp, reroll, bp, levelUp, allocateExp,
+    subJob, unlockedSubJobs, unlockSubJob, switchSubJob, shardAscendCost,
+    fodderRows, fodderLoading, loadFodder, feedShards, feedFodderCards, recycleQuota, recycleCoins,
     doReroll, askList, confirmPending, current, busy, message, pending,
     listed, essence, expPool, expAllocInput, items, coins, rerollInfo, fuelLoadFailed,
     resonance, mirrorCards, mirrorPickerOpen, selectingSlot, price, isClosing, setPending,

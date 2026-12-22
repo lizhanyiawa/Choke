@@ -1785,6 +1785,94 @@ export const desk = {
     zh: "收起",
     en: "Collapse",
   },
+  "desk.cards.subJobUnlocked": {
+    zh: "已解锁并切换至新子职业",
+    en: "Sub-job unlocked and equipped",
+  },
+  "desk.cards.subJobSwitched": {
+    zh: "已切换子职业",
+    en: "Sub-job switched",
+  },
+  "desk.cards.feedExpDone": {
+    zh: "已投入 {exp} EXP",
+    en: "Granted {exp} EXP",
+  },
+  "desk.cards.recycleSingleDone": {
+    zh: "已回收，获得 {coins} 金币",
+    en: "Recycled for {coins} coins",
+  },
+  "desk.cards.feedTitle": {
+    zh: "碎片与狗粮喂卡",
+    en: "Shard & fodder feeding",
+  },
+  "desk.cards.expandFeed": {
+    zh: "展开喂卡",
+    en: "Open feeder",
+  },
+  "desk.cards.feedSummary": {
+    zh: "可直接喂入各品质碎片或多余低阶卡牌为本卡补充经验。",
+    en: "Feed shards of any rarity or extra cards to boost EXP directly.",
+  },
+  "desk.cards.listedNoFeed": {
+    zh: "挂在市场上的卡不能喂经验。",
+    en: "Cards listed on the market cannot be fed EXP.",
+  },
+  "desk.cards.perPiece": {
+    zh: "片",
+    en: "pc",
+  },
+  "desk.cards.loadingFodder": {
+    zh: "加载狗粮中…",
+    en: "Loading fodder…",
+  },
+  "desk.cards.refreshFodder": {
+    zh: "刷新可选狗粮卡",
+    en: "Refresh fodder cards",
+  },
+  "desk.cards.feedSelectedCards": {
+    zh: "喂入已选 {count} 张卡",
+    en: "Feed {count} selected",
+  },
+  "desk.cards.subJobTitle": {
+    zh: "子职业专精（调整四维权重）",
+    en: "Sub-job (stat weights)",
+  },
+  "desk.cards.subJobActive": {
+    zh: "当前生效",
+    en: "Active",
+  },
+  "desk.cards.subJobFreeSwitch": {
+    zh: "已解锁 · 免费切换",
+    en: "Unlocked · Free switch",
+  },
+  "desk.cards.subJobUnlockCost": {
+    zh: "{coins} 金币解锁",
+    en: "Unlock {coins} coins",
+  },
+  "desk.cards.ascendWithShards": {
+    zh: "用 {cost} 片{rarity}碎片升命座",
+    en: "Ascend with {cost} {rarity} shards",
+  },
+  "desk.cards.raiseConShardsMsg": {
+    zh: "升命座：消耗 {cost} 片{rarity}碎片，{name} 的命座 {constellation} → {constellation2}。碎片消耗后不退还。",
+    en: "Raise Constellation: spend {cost} {rarity} shards. {name}'s Constellation goes {constellation} → {constellation2}.",
+  },
+  "desk.cards.recycling": {
+    zh: "回收中…",
+    en: "Recycling…",
+  },
+  "desk.cards.recycleBtn": {
+    zh: "NPC 回收（+{coins} 金币）",
+    en: "NPC recycle (+{coins} coins)",
+  },
+  "desk.cards.confirmRecycle": {
+    zh: "确认回收",
+    en: "Confirm recycle",
+  },
+  "desk.cards.recycleConfirmMsg": {
+    zh: "确认将「{name}」卖给 NPC 回收？可获得 {coins} 金币（今日全价额度剩余 {remaining} 张，不返还经验池）。",
+    en: "Sell “{name}” to NPC recycle for {coins} coins? ({remaining} full-price slots left today; EXP pool is not refunded.)",
+  },
   "desk.cards.noMirrors": {
     zh: "背包/卡册里还没有镜像卡。",
     en: "No mirror cards in your backpack or album yet.",

@@ -22,10 +22,10 @@
 
 .card-detail.is-hud .card-detail__panel {
   align-items: center;
-  gap: 28px;
+  gap: 32px;
   /* 卡面随视口自适应 + 面板，常见桌面视口下完整可见不撑满全屏 */
-  width: min(940px, 100%);
-  max-height: min(680px, calc(100dvh - 48px));
+  width: min(1160px, 100%);
+  max-height: min(760px, calc(100dvh - 40px));
   padding: 0;
   overflow: visible;
   border-radius: 0;
@@ -37,7 +37,7 @@
 
 /* 卡面：桌上拿起来的那张卡，略微歪一点，投影落在桌上 */
 .card-detail.is-hud .card-detail__face {
-  width: clamp(220px, min(24vw, 38vh), 300px);
+  width: clamp(240px, min(25vw, 42vh), 320px);
   flex: 0 0 auto;
   align-self: center;
   rotate: -1.5deg;
@@ -54,23 +54,23 @@
   align-self: stretch;
   gap: 12px;
   /* 锁在视口可用高度内，内部 .card-detail__scroll 独立顺畅滚动 */
-  height: min(680px, calc(100dvh - 48px));
+  height: min(760px, calc(100dvh - 40px));
   min-height: 0;
-  max-height: min(680px, calc(100dvh - 48px));
-  padding: 20px 22px 16px;
+  max-height: min(760px, calc(100dvh - 40px));
+  padding: 22px 26px 18px;
   overflow: visible;
   box-sizing: border-box;
 }
 
 /* 新手教程展开在底部时：为详情底部留出安全避让空间，不遮挡经验池与按钮 */
 body:has(.tut-layer--over-detail .tut-dialog:not(.tut-dialog--top):not(:has(.tut-pill))) .card-detail.is-hud {
-  padding-bottom: 196px;
+  padding-bottom: 184px;
 }
 body:has(.tut-layer--over-detail .tut-dialog:not(.tut-dialog--top):not(:has(.tut-pill))) .card-detail.is-hud .card-detail__panel,
 body:has(.tut-layer--over-detail .tut-dialog:not(.tut-dialog--top):not(:has(.tut-pill))) .card-detail.is-hud .card-detail__info {
-  height: min(480px, calc(100dvh - 220px));
+  height: min(560px, calc(100dvh - 208px));
   min-height: 0;
-  max-height: calc(100dvh - 220px);
+  max-height: calc(100dvh - 208px);
 }
 .card-detail.is-hud .card-detail__info::before {
   content: "";
@@ -108,8 +108,8 @@ body:has(.tut-layer--over-detail .tut-dialog:not(.tut-dialog--top):not(:has(.tut
 
 /* ---------- 关闭：实心圆键 ---------- */
 .card-detail.is-hud .card-detail__close {
-  top: 18px;
-  right: 18px;
+  top: 20px;
+  right: 26px;
   width: 40px;
   height: 40px;
   border-radius: 50%;
@@ -127,10 +127,10 @@ body:has(.tut-layer--over-detail .tut-dialog:not(.tut-dialog--top):not(:has(.tut
 /* ---------- 头部：大名字 + 签 ---------- */
 .card-detail.is-hud .card-detail__head {
   gap: 8px;
-  padding-right: 56px;
 }
 .card-detail.is-hud .card-detail__name {
   margin: 0;
+  padding-right: 52px;
   font: 800 26px/1.15 var(--hud-display);
   letter-spacing: 0.005em;
   text-wrap: balance;

@@ -1,6 +1,6 @@
 import { getLocale } from "@/i18n/locale"
 import { rarityName } from "@/i18n/rarity"
-import { useState, type CSSProperties, type ReactNode } from "react"
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { LuTrash2 } from "react-icons/lu"
 
@@ -22,7 +22,10 @@ import {
   formatNo,
 } from "@/card/data"
 import { FOIL_COST, FOIL_REROLL_COST, MARKET_MAX_PRICE } from "@/card/economy"
-import { SHARDS_PER_DISMANTLE } from "@choke/shared/items"
+import { SHARDS_PER_DISMANTLE, shardItemId } from "@choke/shared/items"
+import { cardFeedExpValue, shardFeedExpPerUnit } from "@choke/shared/progression"
+import { SUB_JOBS, subJobUnlockCost, subJobsFor } from "@choke/shared/sub-jobs"
+import { RARITIES } from "@choke/shared/types"
 import { skillById } from "@choke/shared/skills"
 import { describeSkill } from "@choke/shared/skill-check"
 import { RESONANCE_ATTRIBUTES, RESONANCE_ATTR_CAP, RESONANCE_TOTAL_CAP } from "@choke/shared/resonance"
@@ -76,14 +79,27 @@ export function CardDetail(props: CardDetailProps & { hud?: boolean }) {
   const t = useT()
   const { userId, onChanged, hud = false, readOnly = false } = props
   const [tab, setTab] = useState<DetailTab>(readOnly ? "skills" : "train")
+  const [feedOpen, setFeedOpen] = useState(false)
+  const [selectedFodder, setSelectedFodder] = useState<number[]>([])
+  useEffect(() => {
+    if (readOnly) return
+    const onSwitchTab = (event: Event) => {
+      const next = (event as CustomEvent<{ tab?: DetailTab }>).detail?.tab
+      if (next) setTab(next)
+    }
+    window.addEventListener("tutorial:detail-tab", onSwitchTab)
+    return () => window.removeEventListener("tutorial:detail-tab", onSwitchTab)
+  }, [readOnly])
   const {
     progress, marketUnlocked, listingNote, dialogRef, face, loadFailures, close, hero, cap, conCap,
     need, maxed, canLevel, btCoins, ownShardCount, sameCardFuel, resonatedSources,
-    availableMirrors, canAscend, expPct, expRoom, dismantleEssence, dismantleExp, bp, levelUp, allocateExp,
+    availableMirrors, expPct, expRoom, dismantleEssence, dismantleExp, bp, levelUp, allocateExp,
     doReroll, askList, confirmPending, current, busy, message, pending,
     listed, essence, expPool, expAllocInput, items, coins, rerollInfo, fuelLoadFailed,
     resonance, mirrorCards, mirrorPickerOpen, selectingSlot, price, isClosing, setPending,
     setExpAllocInput, retry, setMirrorPickerOpen, setSelectingSlot, setPrice,
+    subJob, unlockedSubJobs, unlockSubJob, switchSubJob, shardAscendCost,
+    fodderRows, fodderLoading, loadFodder, feedShards, feedFodderCards, recycleQuota, recycleCoins,
   } = useCardDetail(props)
   const nextStarBp = battlePower({ ...face, constellation: current.constellation + 1 })
 
@@ -111,7 +127,7 @@ export function CardDetail(props: CardDetailProps & { hud?: boolean }) {
             } as CSSProperties
           }
         >
-          <div className="card-detail__head">
+          <div className="card-detail__head" data-tutorial-id="card-detail-header">
             <h2 className="card-detail__name">{current.name}</h2>
             <div className="card-detail__tags">
               <span className="card-detail__tag card-detail__tag--rarity">
@@ -120,7 +136,7 @@ export function CardDetail(props: CardDetailProps & { hud?: boolean }) {
               </span>
               <span className="card-detail__tag card-detail__tag--job">
                 <JobGlyph job={current.job} />
-                {JOB_LABEL[current.job]}
+                {JOB_LABEL[current.job]} · {SUB_JOBS[subJob].name}
               </span>
               {current.foil && (
                 <span className="card-detail__tag card-detail__tag--foil">
@@ -145,7 +161,7 @@ export function CardDetail(props: CardDetailProps & { hud?: boolean }) {
 
           <div className="card-detail__scroll">
             {isTraitId(face.trait) && (
-              <div className="card-detail__trait">
+              <div className="card-detail__trait" data-tutorial-id="card-detail-trait">
                 <div className="card-detail__trait-head">
                   <b>{TRAITS[face.trait].name}</b>
                   {face.traitVerified && <span className="card-detail__verified">{t("desk.cards.ownerClaimed")}</span>}
@@ -210,6 +226,7 @@ export function CardDetail(props: CardDetailProps & { hud?: boolean }) {
                     key={item.id}
                     type="button"
                     role="tab"
+                    data-tutorial-id={`card-detail-tab-${item.id}`}
                     className="card-detail__tab"
                     aria-selected={tab === item.id}
                     onClick={() => {
@@ -254,7 +271,7 @@ export function CardDetail(props: CardDetailProps & { hud?: boolean }) {
 
             {!readOnly && tab === "train" && (
               <>
-                <section className="card-detail__group card-detail__level">
+                <section className="card-detail__group card-detail__level" data-tutorial-id="card-detail-level">
                   <SectionHead icon="level" title={t("desk.cards.sortLevel")}>
                     {maxed ? (
                       t("desk.cards.maxLevel")
@@ -293,7 +310,7 @@ export function CardDetail(props: CardDetailProps & { hud?: boolean }) {
                   )}
                 </section>
 
-                <section className="card-detail__group">
+                <section className="card-detail__group" data-tutorial-id="card-detail-exp-pool">
                   <SectionHead icon="orb" title={t("desk.cards.expPool")}>
                     {t("desk.cards.expPoolHint")}
                   </SectionHead>
@@ -363,7 +380,144 @@ export function CardDetail(props: CardDetailProps & { hud?: boolean }) {
                   )}
                 </section>
 
-                <section className="card-detail__group">
+                <section className="card-detail__group" data-tutorial-id="card-detail-feed">
+                  <SectionHead icon="orb" title={t("desk.cards.feedTitle")}>
+                    <button
+                      type="button"
+                      className="bk-btn bk-btn--sm bk-btn--ghost"
+                      onClick={() => {
+                        const next = !feedOpen
+                        setFeedOpen(next)
+                        if (next && fodderRows === null) void loadFodder()
+                      }}
+                    >
+                      {feedOpen ? t("desk.cards.collapse") : t("desk.cards.expandFeed")}
+                    </button>
+                  </SectionHead>
+                  {!feedOpen ? (
+                    <p className="bk-note">{t("desk.cards.feedSummary")}</p>
+                  ) : maxed || listed ? (
+                    <p className="bk-note">{maxed ? t("desk.cards.atLevelCap", { cap }) : t("desk.cards.listedNoFeed")}</p>
+                  ) : (
+                    <>
+                      <div className="card-detail__feed-shards">
+                        {RARITIES.map((r) => {
+                          const count = items?.[shardItemId(r)] ?? 0
+                          const per = shardFeedExpPerUnit(r, current.rarity)
+                          return (
+                            <div key={r} className="card-detail__feed-row">
+                              <div className="card-detail__feed-meta">
+                                <b>{rarityName(r, getLocale())} ×{count}</b>
+                                <em>+{per} EXP/{t("desk.cards.perPiece")}</em>
+                              </div>
+                              <div className="card-detail__feed-btns">
+                                <button
+                                  type="button"
+                                  className="bk-btn bk-btn--sm"
+                                  disabled={busy !== null || count < 1}
+                                  onClick={() => void feedShards(r, 1)}
+                                >
+                                  +1
+                                </button>
+                                <button
+                                  type="button"
+                                  className="bk-btn bk-btn--sm"
+                                  disabled={busy !== null || count < 5}
+                                  onClick={() => void feedShards(r, 5)}
+                                >
+                                  +5
+                                </button>
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                      <div className="card-detail__actions">
+                        <button
+                          type="button"
+                          className="bk-btn bk-btn--sm"
+                          disabled={fodderLoading || busy !== null}
+                          onClick={() => void loadFodder()}
+                        >
+                          {fodderLoading ? t("desk.cards.loadingFodder") : t("desk.cards.refreshFodder")}
+                        </button>
+                        {selectedFodder.length > 0 && (
+                          <button
+                            type="button"
+                            className="bk-btn bk-btn--sm bk-btn--main"
+                            disabled={busy !== null}
+                            onClick={() => {
+                              const ids = selectedFodder
+                              setSelectedFodder([])
+                              void feedFodderCards(ids)
+                            }}
+                          >
+                            {t("desk.cards.feedSelectedCards", { count: selectedFodder.length })}
+                          </button>
+                        )}
+                      </div>
+                      {fodderRows && fodderRows.length > 0 && (
+                        <div className="card-detail__fodder-list">
+                          {fodderRows.slice(0, 24).map((f) => {
+                            const selected = selectedFodder.includes(f.userCardId)
+                            const gain = cardFeedExpValue(f.rarity, f.level, f.exp, current.rarity)
+                            return (
+                              <button
+                                key={f.userCardId}
+                                type="button"
+                                className={`card-detail__fodder-item${selected ? " is-selected" : ""}`}
+                                onClick={() =>
+                                  setSelectedFodder((prev) =>
+                                    selected ? prev.filter((id) => id !== f.userCardId) : [...prev, f.userCardId],
+                                  )
+                                }
+                              >
+                                <span>{f.name} · {rarityName(f.rarity, getLocale())} Lv.{f.level}</span>
+                                <b className="bk-num">+{gain}</b>
+                              </button>
+                            )
+                          })}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </section>
+
+                <section className="card-detail__group" data-tutorial-id="card-detail-subjob">
+                  <SectionHead icon="swords" title={t("desk.cards.subJobTitle")}>
+                    {SUB_JOBS[subJob].name}
+                  </SectionHead>
+                  <div className="card-detail__subjobs">
+                    {subJobsFor(current.job).map((sj) => {
+                      const active = sj.id === subJob
+                      const unlocked = unlockedSubJobs.includes(sj.id)
+                      const cost = subJobUnlockCost(current.rarity).coins
+                      return (
+                        <button
+                          key={sj.id}
+                          type="button"
+                          className={`card-detail__subjob${active ? " is-active" : ""}${!unlocked ? " is-locked" : ""}`}
+                          disabled={busy !== null || listed || active || (!unlocked && (coins ?? 0) < cost)}
+                          onClick={() => void (unlocked ? switchSubJob(sj.id) : unlockSubJob(sj.id))}
+                        >
+                          <div className="card-detail__subjob-head">
+                            <b>{sj.name}</b>
+                            <em>
+                              {active
+                                ? t("desk.cards.subJobActive")
+                                : unlocked
+                                  ? t("desk.cards.subJobFreeSwitch")
+                                  : t("desk.cards.subJobUnlockCost", { coins: cost })}
+                            </em>
+                          </div>
+                          <p>{sj.desc}</p>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </section>
+
+                <section className="card-detail__group" data-tutorial-id="card-detail-foil">
                   <SectionHead icon="sparkle" title={t("desk.cards.foil")}>
                     {current.foil ? t("desk.cards.rerollFoilDesc") : t("desk.cards.applyFoilDesc")}
                   </SectionHead>
@@ -424,7 +578,7 @@ export function CardDetail(props: CardDetailProps & { hud?: boolean }) {
 
             {!readOnly && tab === "stars" && (
               <>
-                <section className="card-detail__group">
+                <section className="card-detail__group" data-tutorial-id="card-detail-constellation">
                   <SectionHead icon="star" title={t("desk.cards.constellation")}>
                     <b className="bk-num">{current.constellation}</b> / {conCap}
                   </SectionHead>
@@ -467,7 +621,7 @@ export function CardDetail(props: CardDetailProps & { hud?: boolean }) {
                           if (hero) setMirrorPickerOpen((open) => !open)
                           else setPending({ kind: "ascend" })
                         }}
-                        disabled={!canAscend || busy !== null}
+                        disabled={busy !== null || (hero ? availableMirrors.length === 0 : sameCardFuel === 0)}
                       >
                         <HudIcon name="star" />
                         {busy === "ascend"
@@ -476,6 +630,17 @@ export function CardDetail(props: CardDetailProps & { hud?: boolean }) {
                             ? t("desk.cards.hideMirrors")
                             : t("desk.cards.raiseCon", { constellation: current.constellation, constellation2: current.constellation + 1 })}
                       </button>
+                      {!hero && (
+                        <button
+                          type="button"
+                          className="bk-btn"
+                          onClick={() => setPending({ kind: "ascend", useShards: true })}
+                          disabled={busy !== null || ownShardCount < shardAscendCost}
+                        >
+                          <HudIcon name="gem" />
+                          {t("desk.cards.ascendWithShards", { cost: shardAscendCost, rarity: rarityName(current.rarity, getLocale()) })}
+                        </button>
+                      )}
                       <span className="card-detail__fuel">
                         {hero
                           ? t("desk.cards.mirrorsAvailable", { length: availableMirrors.length })
@@ -521,7 +686,9 @@ export function CardDetail(props: CardDetailProps & { hud?: boolean }) {
                       message={
                         pending.material
                           ? t("desk.cards.raiseConMirrorMsg", { name: pending.material.name, level: pending.material.level, name2: current.name, constellation: current.constellation, constellation2: current.constellation + 1 })
-                          : t("desk.cards.raiseConSameMsg", { sameCardFuel, name: current.name, constellation: current.constellation, constellation2: current.constellation + 1 })
+                          : pending.useShards
+                            ? t("desk.cards.raiseConShardsMsg", { cost: shardAscendCost, rarity: rarityName(current.rarity, getLocale()), name: current.name, constellation: current.constellation, constellation2: current.constellation + 1 })
+                            : t("desk.cards.raiseConSameMsg", { sameCardFuel, name: current.name, constellation: current.constellation, constellation2: current.constellation + 1 })
                       }
                       onCancel={() => setPending(null)}
                       onConfirm={confirmPending}
@@ -731,8 +898,20 @@ export function CardDetail(props: CardDetailProps & { hud?: boolean }) {
                   )}
                 </section>
 
-                <section className="card-detail__group card-detail__dispose">
+                <section className="card-detail__group card-detail__dispose" data-tutorial-id="card-detail-dispose">
                   <SectionHead icon="trash" title={t("desk.cards.verbDismantle")} />
+                  <div className="card-detail__actions">
+                    <button
+                      type="button"
+                      className="bk-btn"
+                      onClick={() => setPending({ kind: "recycle" })}
+                      disabled={busy !== null || listed}
+                      title={listed ? t("desk.cards.listedNoDismantle") : undefined}
+                    >
+                      <HudIcon name="coin" />
+                      {busy === "recycle" ? t("desk.cards.recycling") : t("desk.cards.recycleBtn", { coins: recycleCoins })}
+                    </button>
+                  </div>
                   <div className="card-detail__actions">
                     <button
                       type="button"
@@ -745,6 +924,19 @@ export function CardDetail(props: CardDetailProps & { hud?: boolean }) {
                       {busy === "dismantle" ? t("desk.cards.dismantling") : t("desk.cards.dismantleBtn2", { SHARDS_PER_DISMANTLE, rarity: rarityName(current.rarity, getLocale()) })}
                     </button>
                   </div>
+                  {pending?.kind === "recycle" && (
+                    <ConfirmBar
+                      busy={busy !== null}
+                      confirmLabel={t("desk.cards.confirmRecycle")}
+                      message={t("desk.cards.recycleConfirmMsg", {
+                        name: current.name,
+                        coins: recycleCoins,
+                        remaining: recycleQuota ? recycleQuota.remaining : "—",
+                      })}
+                      onCancel={() => setPending(null)}
+                      onConfirm={confirmPending}
+                    />
+                  )}
                   {pending?.kind === "dismantle" && (
                     <ConfirmBar
                       danger
