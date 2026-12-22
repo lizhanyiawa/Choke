@@ -386,6 +386,41 @@ await test("走宝箱那条路：需要剧情标记；首通奖励只发一次",
   assert.equal(clear?.clears, 2)
 })
 
+await test("历史通关配队：自己和别人分开，缺卡标空，没结算的不进榜", async () => {
+  const author = await newPlayer()
+  const viewer = await newPlayer()
+  const teams = (userId: string, mapId = "test-trial") => call(userId, "GET", `${base(userId)}/maps/${mapId}/teams`)
+
+  await must(start(author.id, "test-trial", author.ids))
+  await walkTrial(author.id, author.ids, true)
+  const before = (await teams(viewer.id)).body.data
+  assert.ok(!before.others.some((team: { userId: string }) => team.userId === author.id), "还没结算")
+  assert.equal((await settle(author.id)).status, 200)
+
+  await db.delete(deckSlots).where(eq(deckSlots.userCardId, viewer.ids[0]!))
+  await db.delete(userCards).where(eq(userCards.id, viewer.ids[0]!))
+  const res = await teams(viewer.id)
+  assert.equal(res.status, 200, JSON.stringify(res.body))
+  const found = res.body.data.others.filter((team: { userId: string }) => team.userId === author.id)
+  assert.equal(found.length, 1)
+  const team = found[0]
+  assert.equal(team.username, author.id)
+  assert.equal(team.cards.length, author.ids.length)
+  assert.equal(team.fights.length, 2)
+  assert.deepEqual(team.fights[0].lineup, strongIds(author.ids))
+  assert.equal(team.allocationProblem, null)
+  const matched = new Map<number, number | null>(
+    team.cards.map((card: { userCardId: number; ownedUserCardId: number | null }) => [card.userCardId, card.ownedUserCardId]),
+  )
+  assert.equal(matched.get(author.ids[0]!), null, "删掉的那张是缺卡")
+  assert.equal(matched.get(author.ids[1]!), viewer.ids[1])
+
+  const own = (await teams(author.id)).body.data
+  assert.equal(own.mine.length, 1)
+  assert.ok(!own.others.some((t: { userId: string }) => t.userId === author.id))
+  assert.equal((await teams(viewer.id, "no-such-map")).status, 404)
+})
+
 await test("两次结算和分解池外卡并发，远征奖励只发一次，两笔流水与余额一致", async () => {
   const me = await newPlayer()
   const [extra] = await db.insert(userCards).values({ userId: me.id, cardId: "ex-w1" }).returning({ id: userCards.id })

@@ -493,6 +493,9 @@ export const expeditions = pgTable(
   },
   (table) => [
     index("expeditions_user_idx").on(table.userId, table.id.desc()),
+    index("expeditions_clears_idx")
+      .on(table.mapId, table.userId, table.endedAt.desc())
+      .where(sql`${table.endReason} = 'cleared'`),
     uniqueIndex("expeditions_one_open_idx")
       .on(table.userId)
       .where(sql`${table.status} in ('active', 'suspended')`),

@@ -102,6 +102,51 @@ export interface ExpeditionSettlement {
   viaMail: boolean
 }
 
+/** 历史通关配队里的一张卡：通关当时的快照，附带查看者自己能对上的卡 */
+export interface ClearTeamCard {
+  /** 通关者的实例编号，只用来和 fights 里的 lineup 对应 */
+  userCardId: number
+  face: Omit<CardFaceData, "serial">
+  chips: ChipSnapshot[]
+  /** 查看者卡册里可以顶上这个位置的卡；null 表示缺卡（在市场挂单或私下交易里的也算缺） */
+  ownedUserCardId: number | null
+}
+
+export interface ClearTeamFight {
+  nodeId: string
+  enemyName: string
+  /** 上场卡的 userCardId，按槽位顺序 */
+  lineup: number[]
+  stars: number
+  retries: number
+}
+
+export interface ClearTeam {
+  expeditionId: number
+  userId: string
+  username: string
+  clearedAt: string
+  /** 通关之后游戏内容改过，这套配队不保证还能过 */
+  outdated: boolean
+  allocation: ExpeditionAllocation
+  /** 查看者套用不了这份点数分配的原因；能套用是 null */
+  allocationProblem: string | null
+  stars: number
+  tier: number
+  objectivesMet: number
+  cards: ClearTeamCard[]
+  /** 只有打赢的战斗，按进入顺序 */
+  fights: ClearTeamFight[]
+}
+
+export interface ClearTeamsView {
+  mapId: string
+  /** 自己最近几次通关 */
+  mine: ClearTeam[]
+  /** 其他玩家，每人最近一次 */
+  others: ClearTeam[]
+}
+
 export interface ExpeditionView {
   id: number
   status: ExpeditionStatus

@@ -4,6 +4,7 @@ import { z } from "zod"
 import { MAX_ACTIONS_PER_UPLOAD, battleActionSchema } from "@choke/shared/battle/actions"
 
 import { requireSelf } from "../auth/guard"
+import { listClearTeams } from "../expedition/clear-teams"
 import {
   abandonExpedition,
   appendActions,
@@ -22,6 +23,8 @@ import {
 import { guardAbort } from "../tx"
 
 const paramsSchema = z.object({ userId: z.string() })
+
+const mapParamsSchema = z.object({ mapId: z.string().min(1).max(80) })
 
 const startSchema = z.object({
   mapId: z.string().min(1).max(80),
@@ -57,6 +60,15 @@ export async function expeditionRoutes(app: FastifyInstance) {
     const userId = self(request, reply)
     if (!userId) return
     return { ok: true, data: await listMaps(userId) }
+  })
+
+  app.get(`${base}/maps/:mapId/teams`, async (request, reply) => {
+    const userId = self(request, reply)
+    if (!userId) return
+    const { mapId } = mapParamsSchema.parse(request.params)
+    const view = await guardAbort(reply, () => listClearTeams(userId, mapId))
+    if (!view) return
+    return { ok: true, data: view }
   })
 
   app.get(`${base}/current`, async (request, reply) => {
