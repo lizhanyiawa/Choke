@@ -60,6 +60,17 @@ export type TutorialMood = "idle" | "happy" | "smug" | "serious"
 
 export type TutorialAdvance = "continue" | "click" | "event" | "external"
 
+export type TutorialArrowSide = "top" | "bottom" | "left" | "right"
+
+export interface TutorialArrow {
+  /** 箭头从目标哪一侧指过来；不传则自动避开屏幕边缘 */
+  side?: TutorialArrowSide
+  /** 箭头长度（px，默认 44） */
+  length?: number
+  /** 箭头尾杆粗细（px，默认 8） */
+  thickness?: number
+}
+
 export interface TutorialLine {
   text: string
   mood?: TutorialMood
@@ -67,6 +78,8 @@ export interface TutorialLine {
   target?: string | string[]
   /** 该行台词需要自动切换的卡牌详情页签 */
   detailTab?: "train" | "stars" | "skills" | "manage"
+  /** 这句台词的箭头方向 / 长短 / 粗细 */
+  arrow?: TutorialArrow
 }
 
 /** 目标解析上下文：有没有面板打开，决定该指“桌面物件”还是“面板里的元素” */
@@ -95,6 +108,10 @@ export type TutorialTarget =
 export interface TutorialScript {
   /** 高亮目标；不传 = 全屏遮罩（纯对话步骤） */
   target?: TutorialTarget
+  /** 整步默认箭头配置（可被单句 line.arrow 覆盖） */
+  arrow?: TutorialArrow
+  /** 只保留目标高亮框，不压暗整体界面 */
+  noShade?: boolean
   advanceOn: TutorialAdvance
   /** advanceOn === "event" 时等待的业务事件 */
   event?: TutorialEventType

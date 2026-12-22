@@ -334,6 +334,14 @@
     },
     "prologue": {
       "advanceOn": "external",
+      "noShade": true,
+      "target": {
+        "flat": [
+          "expedition-prologue-go",
+          "expedition-prologue",
+          "flat-expedition-entry"
+        ]
+      },
       "lines": [
         {
           "mood": "serious",

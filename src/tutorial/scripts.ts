@@ -20,6 +20,7 @@ export interface TutorialLineKey {
   mood?: TutorialLine["mood"]
   target?: TutorialLine["target"]
   detailTab?: TutorialLine["detailTab"]
+  arrow?: TutorialLine["arrow"]
 }
 
 /** 台本原样：和 TutorialScript 同构，只是台词用 textKey 代替 text */

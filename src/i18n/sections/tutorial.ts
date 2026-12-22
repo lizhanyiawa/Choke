@@ -445,12 +445,166 @@ export const tutorial = {
 
   // ───── 9. Step 8 · prologue 序章配队与战斗（等外部流程，顶部小条）─────
   "tutorial.prologue.1": {
-    zh: "准备好了，就前往{pink:扁平界面}继续吧。",
-    en: "Once you're ready, head over to {pink:Flat view} to continue.",
+    zh: "在扁平模式下点击「{pink:远征出击}」，之后选择「{pink:序章}」，再点「{pink:出征准备}」。如果你还有没抽完的{gold:新手卡包}，推荐先全部抽完再来远征。",
+    en: "In Flat view, click “{pink:Expedition}”, choose the “{pink:Prologue}”, and open “{pink:Prepare}”. If you still have unopened {gold:Starter Packs}, we recommend opening them all first.",
   },
   "tutorial.prologue.2": {
     zh: "序章的战斗顶部会常驻战术提示。打完「序章 · 鼠标萌新与神秘 MP 房」回到桌面，教程就会自动继续。",
     en: "The Prologue keeps a tactics tip pinned at the top of each fight. Clear “Prologue — Mouse Newbie and the Mystery MP Room”, come back to the desk, and the tutorial carries on by itself.",
+  },
+  "tutorial.prep.1": {
+    zh: "准备好了的话，我们来看看{pink:出征准备}这一页怎么配队。",
+    en: "Ready? Let's walk through the {pink:Expedition Prep} screen.",
+  },
+  "tutorial.prep.2": {
+    zh: "首先看右上角这块关卡信息：这里标明了本关的{gold:战斗场数}、{gold:编队规模}（携带上限与首发槽），以及推荐的{cyan:有利属性}和{gold:掉落奖励}。",
+    en: "First, check the stage card on the top right: it shows the number of {gold:battles}, {gold:team size} (total cap & starter slots), {cyan:favorable elements}, and {gold:rewards}.",
+  },
+  "tutorial.prep.3": {
+    zh: "下面的滑块用来配置本次远征的{gold:上场槽数}、{gold:AP 上限}，以及开放的{pink:稀有度权限}。",
+    en: "The sliders below configure your {gold:starter slots}, {gold:AP cap}, and {pink:rarity limit} for this run.",
+  },
+  "tutorial.prep.4": {
+    zh: "{gold:AP 上限}会在后面的战斗引导里详细讲；你可以先把它理解成「{cyan:行动点数}」，决定单回合能打出多少费用的技能。",
+    en: "We'll cover the {gold:AP cap} in detail during battle—for now, think of it as your {cyan:action points}, limiting the total skill cost you can spend per turn.",
+  },
+  "tutorial.prep.5": {
+    zh: "{pink:稀有度权限}方面，不花点数最高可带{re:史诗}品质的卡，再往上需要按顺序解锁。不过{gold:本体卡}是个例外——不管什么稀有度都能直接上场，且不消耗点数。",
+    en: "For the {pink:rarity limit}, up to {re:Epic} is free, and higher tiers unlock in order. Your {gold:Body Card} is the exception—it can always deploy regardless of rarity at no point cost.",
+  },
+  "tutorial.prep.6": {
+    zh: "想带更高稀有度、或开更多上场槽和 AP 上限，都需要消耗「{gold:远征点数}」；远征点数会随着{cyan:账号等级}提升逐步增加。",
+    en: "Unlocking higher rarities, extra slots, or a higher AP cap costs {gold:Expedition Points}, which increase as your {cyan:account level} rises.",
+  },
+  "tutorial.prep.7": {
+    zh: "不过部分关卡会限制上场人数上限，比如{pink:序章}最多只允许上阵 {gold:4 张}首发卡。",
+    en: "Some stages cap your starter count—for example, the {pink:Prologue} allows at most {gold:4} starters.",
+  },
+  "tutorial.prep.8": {
+    zh: "再往下是{cyan:队伍实时数据}，会实时汇总主力与替补的面板和职能覆盖。内测期间这部分排版可能还会继续优化，方便更直观地看懂数值。",
+    en: "Below that are your {cyan:live team stats}, summarizing main + bench stats and role coverage. This layout may keep evolving during beta for clarity.",
+  },
+  "tutorial.prep.9": {
+    zh: "接着看上方的「{pink:首发位}」和「{cyan:替补位}」：{pink:首发位}进战就会直接上场放技能；{cyan:替补位}则能在远征途中随时轮换——不光战斗里能换，战局外也可以调整。",
+    en: "Now look at the {pink:Starter} and {cyan:Bench} slots: {pink:starters} enter battle right away, while {cyan:bench} cards can swap in both mid-battle and between nodes.",
+  },
+  "tutorial.prep.10": {
+    zh: "替补位同样会为全队提供属性加成，而且首发（×5）与替补（×1）的权重差异也大有文章可做，配队时可以多试试不同组合。",
+    en: "Bench cards also contribute stats to the team—and the weight difference between starters (×5) and bench (×1) leaves plenty of room to experiment.",
+  },
+  "tutorial.prep.11": {
+    zh: "点击或拖拽下方卡册里的卡就能放入槽位，槽位之间也能拖拽或点击互换顺序。正在{atk:市场挂单}或{atk:其他远征出征中}的卡会标红锁定，无法选用。",
+    en: "Click or drag cards from the pool below into slots, and drag or click slots to reorder them. Cards {atk:listed on the market} or {atk:busy in another expedition} are marked red and locked.",
+  },
+  "tutorial.prep.12": {
+    zh: "卡册上方支持搜索、按职业/属性/稀有度筛选与排序；鼠标悬停在卡面上还能直接看技能说明和「{cyan:详情}」入口。",
+    en: "Above the pool you can search, filter by class/element/rarity, and sort; hover any card to preview its skills and open its {cyan:Details}.",
+  },
+  "tutorial.prep.13": {
+    zh: "如果一时拿不准怎么配，可以直接用右下角的「{pink:一键配队}」：\n• {pink:一键配队}：按当前筛选结果自动搭配平衡阵容\n• {gold:自动选最强}：按战力（BP）从高到低直接填满\n• {cyan:套用主卡组}：导入预设主卡组（自动跳过不可用卡）\n• 清空：清空当前已选阵容",
+    en: "Not sure what to pick? Use {pink:Auto lineup} at the bottom right:\n• {pink:Auto lineup}: builds a balanced squad from the current pool\n• {gold:Pick strongest}: fills with your highest BP cards\n• {cyan:Apply main deck}: imports your preset main deck (skipping unavailable cards)\n• Clear: empties all slots",
+  },
+  "tutorial.prep.14": {
+    zh: "配好队伍后，右侧会实时显示队伍数值与{gold:阵容体检}提醒，帮你检查属性覆盖和职能是否齐备。",
+    en: "Once your squad is set, the right panel updates live stats and {gold:team checkup} reminders for element and role coverage.",
+  },
+  "tutorial.prep.15": {
+    zh: "确认没问题后，点右下角的「{pink:开始出征}」就可以出发了！",
+    en: "When everything looks good, click {pink:Start expedition} at the bottom right to head out!",
+  },
+  "tutorial.prep.done": {
+    zh: "如果没什么问题了，就点击「{pink:开始出征}」开始远征吧！",
+    en: "If everything looks good, click “{pink:Start expedition}” to begin your expedition!",
+  },
+  "tutorial.prologue.resume": {
+    zh: "你当前有一场正在进行中的{pink:远征}——中途退出也可以随时从这里返回。点击右侧的「{pink:继续远征}」回到地图继续吧！",
+    en: "You have an {pink:expedition} in progress—you can exit midway and return here anytime. Click “{pink:Resume expedition}” on the right to jump back in!",
+  },
+
+  // ───── 9a. 远征中引导（RunView） ─────
+  "tutorial.run.1": {
+    zh: "欢迎来到{pink:远征地图}！地图由一个个菱形节点连成，点击前方高亮的可达节点就能查看预览并移动过去。",
+    en: "Welcome to the {pink:Expedition Map}! Nodes connect step by step—click an adjacent reachable node to preview it and move forward.",
+  },
+  "tutorial.run.2": {
+    zh: "每次移动或触发事件都会推进{gold:威胁值}。随着威胁等级升高，后续敌人的血量与攻防会变强，但对应的{cyan:掉落倍率}也会提高。",
+    en: "Each move or event raises your {gold:Threat}. Higher Threat tiers buff upcoming enemies' HP and stats, while boosting {cyan:loot multipliers} in return.",
+  },
+  "tutorial.run.3": {
+    zh: "地图上除了战斗格，还有{cyan:剧情}、{gold:事件}、{hp:休息}与{pink:宝箱}等节点：剧情与事件会以群聊弹窗呈现并由你做选择，休息能回血，宝箱可直接开出战利品。",
+    en: "Beyond combat, you'll find {cyan:Story}, {gold:Event}, {hp:Rest}, and {pink:Chest} nodes: stories and events pop up as group chats with choices, Rest heals your squad, and Chests grant loot directly.",
+  },
+  "tutorial.run.4": {
+    zh: "左下角的「{cyan:出征队伍}」可以随时查看本次携带的主力与替补状态。全队共享同一条血量，进入战斗前会自动同步，战间休息也会回复它。",
+    en: "Check your {cyan:Expedition Squad} at the bottom left anytime. Your whole party shares one HP pool that carries across fights and recovers at Rest nodes.",
+  },
+  "tutorial.run.5": {
+    zh: "想调整上场阵容时，可以在进入战斗时的选阵弹窗或战中「{pink:更换人员}」把{cyan:替补位}的卡换上场，灵活应对不同属性的敌人。",
+    en: "Need a different lineup? Swap {cyan:bench} cards in via the pre-battle lineup picker or mid-battle “{pink:Swap}” to counter upcoming enemy elements.",
+  },
+  "tutorial.run.6": {
+    zh: "右下角可以回看{cyan:群聊记录}、查看暂存的{gold:战利品}（结算时统一发放），以及追踪本关的{pink:星级目标}。",
+    en: "At the bottom right, you can review {cyan:Group Chat} history, inspect pending {gold:Loot} (paid out on settlement), and track {pink:Star Objectives}.",
+  },
+  "tutorial.run.7": {
+    zh: "右上角菜单支持三种离开方式：「{cyan:暂存退出}」保留进度随时回来继续；「{gold:提前结算}」立刻结束并带走已得奖励；「{warn:放弃远征}」则会清空本局战利品。",
+    en: "The top-right menu offers three ways out: “{cyan:Save & Quit}” pauses to resume later, “{gold:Early Settle}” ends now and keeps earned loot, and “{warn:Abandon}” forfeits pending rewards.",
+  },
+  "tutorial.run.8": {
+    zh: "好啦，现在点击当前格或前方的发光节点，准备迎接第一场战斗吧！",
+    en: "All set—click your current node or an adjacent glowing tile to move forward into your first fight!",
+  },
+
+  // ───── 9b. 战斗引导（BattleStage） ─────
+  "tutorial.fight.1": {
+    zh: "进入战斗！下方中央这一排宝石是你的{gold:AP（行动点数）}，每回合自动补满；释放主动技能与手动防御都会消耗 AP。",
+    en: "Battle start! These gems are your {gold:AP (Action Points)}, refilled each turn. Casting active skills and manual defense both spend AP.",
+  },
+  "tutorial.fight.2": {
+    zh: "中间是你的{pink:上场卡牌}。点击任意未行动的卡面或技能条即可释放技能；每张卡每回合只能主动行动一次，被动技能则会自动生效。",
+    en: "Here are your {pink:active cards}. Click an unacted card or skill row to cast—each card acts once per turn, while passives trigger automatically.",
+  },
+  "tutorial.fight.3": {
+    zh: "注意敌人血条旁的{cyan:弱点属性}与{gold:弱点护盾}：用克制属性攻击能打出更高伤害并削减护盾；打碎护盾会使敌人陷入易伤或破防，带「？」的隐藏弱点命中后就会揭晓。",
+    en: "Watch the enemy's {cyan:Weaknesses} and {gold:Shield}: hitting weaknesses deals bonus damage and chips shield away. Breaking shield exposes the foe, and hidden “?” weaknesses reveal on hit.",
+  },
+  "tutorial.fight.4": {
+    zh: "敌方预告框会显示下回合的行动。带「{atk:!}」的高威胁或{warn:蓄力}招式可以用刺客的打断技或硬控技能打断；标有「难打断」的招式成功率会降低。",
+    en: "Enemy intents preview their next moves. High-threat or {warn:charged} moves marked “{atk:!}” can be interrupted by Assassin interrupts or hard CC (moves marked hard-to-interrupt resist more).",
+  },
+  "tutorial.fight.5": {
+    zh: "面对猛攻时，可以花 {gold:1 AP} 点右侧的「{def:防御}」叠加减伤支援（最高 Lv2，队中有{cyan:坦克}在场时可叠到 Lv4，减伤高达 90%）。",
+    en: "Expecting heavy damage? Spend {gold:1 AP} on “{def:Defend}” on the right to stack damage reduction (up to Lv2, or Lv4 for 90% reduction with a {cyan:Tank} on field).",
+  },
+  "tutorial.fight.6": {
+    zh: "左侧的「{cyan:更换人员}」能把替补席的卡牌换上场。如果场上有人被打成 {warn:DOWN}，用替补换下还能顺便救场，且不受本回合已行动限制。",
+    en: "Use “{cyan:Swap}” on the left to bring in bench cards. If an active card is {warn:DOWN}, swapping a bench card in rescues that slot even after others have acted.",
+  },
+  "tutorial.fight.7": {
+    zh: "本回合操作完后，点击右下角「{pink:结束回合}」就会进入敌方行动。右上角还可以随时切换经典/新版战斗界面或调节倍速。",
+    en: "When you're done for the turn, hit “{pink:End Turn}” to hand over to the enemy. You can also toggle Classic/Modern UI or battle speed from the top bar.",
+  },
+  "tutorial.fight.8": {
+    zh: "战斗胜利会按回合数等条件评定{gold:星级}并累积战利品；万一翻车了也不用慌，可以{cyan:免费重试本战}（不丢远征进度），或选择提前结算。",
+    en: "Winning awards {gold:Stars} and loot toward your run. If you wipe, don't panic—you can {cyan:retry the fight for free} without losing run progress, or settle early.",
+  },
+
+  // ───── 9c. 远征结算引导（Settlement） ─────
+  "tutorial.settle.1": {
+    zh: "远征结算！上方展示本次的{gold:结局类型}、累计{pink:星级评价}与最终达到的{cyan:威胁等级}。",
+    en: "Expedition settled! At the top you'll see your {gold:run outcome}, total {pink:star rating}, and final {cyan:Threat tier}.",
+  },
+  "tutorial.settle.2": {
+    zh: "下方是本次收获的{gold:全部奖励}：包括通关经验、金币、碎片与卡包。首次通关关卡还会额外发放{pink:首通奖励}（若超出直发上限会通过邮件寄出）。",
+    en: "Below are all your {gold:rewards}—EXP, coins, shards, and packs. First-time clears also grant {pink:first-clear bonuses} (overflow items arrive via mail).",
+  },
+  "tutorial.settle.3": {
+    zh: "携带出征的卡牌也会在结算时分到{cyan:卡牌经验}。最后点击下方「{pink:返回远征大厅}」吧！",
+    en: "Deployed cards also receive {cyan:card EXP} at settlement. Click “{pink:Back to Lobby}” below to wrap up!",
+  },
+  "tutorial.settle.done": {
+    zh: "点击下方的「{pink:返回远征大厅}」，看看接下来解锁了哪些新功能吧！",
+    en: "Click “{pink:Back to Lobby}” below to see what new features you've unlocked!",
   },
 
   // ───── 10. Step 9 · graduation 毕业与新功能解锁 ─────

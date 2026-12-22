@@ -28,6 +28,10 @@
 .tut-layer--over-detail .tut-shade {
   display: none;
 }
+/* 战斗全屏层（1000）打开时，教程层需要浮到战斗舞台之上 */
+.tut-layer--over-fight {
+  z-index: 1200;
+}
 
 /* 开包等全屏动画期间的右上角跳过按钮（始终最高可点击层级） */
 .tut-skip-float {
@@ -149,6 +153,64 @@
   border-radius: 20px;
   box-shadow: 0 0 0 2px rgb(242 131 180 / 0.7);
   animation: tut-ring-pulse 1.8s var(--hud-ease) infinite;
+}
+
+/* 指向高亮框的裸粉色 QQ 弹跳箭头，自动避开屏幕边缘，支持自定义方向/长短/粗细 */
+.tut-ring__arrow {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--hud-pink);
+  filter:
+    drop-shadow(0 2px 0 rgb(255 255 255 / 0.85))
+    drop-shadow(0 4px 14px rgb(217 72 138 / 0.75));
+  pointer-events: none;
+}
+.tut-ring__arrow svg {
+  display: block;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tut-ring__arrow[data-side="top"] {
+  left: 50%;
+  bottom: calc(100% + 8px);
+  translate: -50% 0;
+  transform-origin: 50% 100%;
+  animation: tut-arrow-qq-down 1.05s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+.tut-ring__arrow[data-side="bottom"] {
+  left: 50%;
+  top: calc(100% + 8px);
+  translate: -50% 0;
+  transform-origin: 50% 0%;
+  animation: tut-arrow-qq-up 1.05s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+.tut-ring__arrow[data-side="bottom"] svg {
+  transform: rotate(180deg);
+}
+.tut-ring__arrow[data-side="left"] {
+  top: 50%;
+  right: calc(100% + 8px);
+  translate: 0 -50%;
+  transform-origin: 100% 50%;
+  animation: tut-arrow-qq-right 1.05s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+.tut-ring__arrow[data-side="left"] svg {
+  transform: rotate(-90deg);
+}
+.tut-ring__arrow[data-side="right"] {
+  top: 50%;
+  left: calc(100% + 8px);
+  translate: 0 -50%;
+  transform-origin: 0% 50%;
+  animation: tut-arrow-qq-left 1.05s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+.tut-ring__arrow[data-side="right"] svg {
+  transform: rotate(90deg);
 }
 
 /* ---------- 对话框 ---------- */
@@ -678,6 +740,54 @@
     scale: 1.06;
   }
 }
+@keyframes tut-arrow-qq-down {
+  0%,
+  100% {
+    transform: translateY(-10px) scaleX(0.92) scaleY(1.1);
+  }
+  48% {
+    transform: translateY(2px) scaleX(1.14) scaleY(0.82);
+  }
+  72% {
+    transform: translateY(-4px) scaleX(0.96) scaleY(1.05);
+  }
+}
+@keyframes tut-arrow-qq-up {
+  0%,
+  100% {
+    transform: translateY(10px) scaleX(0.92) scaleY(1.1);
+  }
+  48% {
+    transform: translateY(-2px) scaleX(1.14) scaleY(0.82);
+  }
+  72% {
+    transform: translateY(4px) scaleX(0.96) scaleY(1.05);
+  }
+}
+@keyframes tut-arrow-qq-right {
+  0%,
+  100% {
+    transform: translateX(-10px) scaleY(0.92) scaleX(1.1);
+  }
+  48% {
+    transform: translateX(2px) scaleY(1.14) scaleX(0.82);
+  }
+  72% {
+    transform: translateX(-4px) scaleY(0.96) scaleX(1.05);
+  }
+}
+@keyframes tut-arrow-qq-left {
+  0%,
+  100% {
+    transform: translateX(10px) scaleY(0.92) scaleX(1.1);
+  }
+  48% {
+    transform: translateX(-2px) scaleY(1.14) scaleX(0.82);
+  }
+  72% {
+    transform: translateX(4px) scaleY(0.96) scaleX(1.05);
+  }
+}
 @keyframes tut-dialog-in {
   from {
     opacity: 0;
@@ -742,6 +852,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tut-ring::before,
+  .tut-ring__arrow,
   .tut-dialog__hint,
   .tut-dialog,
   .tut-dialog__text,
