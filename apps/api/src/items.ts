@@ -30,15 +30,15 @@ export async function loadItems(userId: string, executor: Tx | typeof db = db): 
 }
 
 export async function grantItems(tx: Tx, userId: string, stacks: readonly ItemStack[]) {
-  for (const { itemId, count } of mergeStacks(stacks)) {
-    await tx
-      .insert(userItems)
-      .values({ userId, itemId, count })
-      .onConflictDoUpdate({
-        target: [userItems.userId, userItems.itemId],
-        set: { count: sql`${userItems.count} + ${count}` },
-      })
-  }
+  const merged = mergeStacks(stacks)
+  if (merged.length === 0) return
+  await tx
+    .insert(userItems)
+    .values(merged.map(({ itemId, count }) => ({ userId, itemId, count })))
+    .onConflictDoUpdate({
+      target: [userItems.userId, userItems.itemId],
+      set: { count: sql`${userItems.count} + excluded.count` },
+    })
 }
 
 /** 扣物品；任何一项不够就抛 TxAbort，整笔事务回滚 */

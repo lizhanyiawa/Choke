@@ -1,4 +1,4 @@
-import { and, eq, getTableColumns } from "drizzle-orm"
+import { and, eq, getTableColumns, inArray } from "drizzle-orm"
 import { z } from "zod"
 
 import { db } from "../../db/client"
@@ -35,6 +35,23 @@ export async function removeUserCard(tx: Tx, userId: string, userCardId: number)
   // 卡被消耗时身上的芯片自动卸下，回到背包（芯片本身不随卡销毁）
   await tx.delete(userCardModSlots).where(eq(userCardModSlots.userCardId, userCardId))
   return true
+}
+
+/**
+ * removeUserCard 的批量版：出征、挂单、锁定由调用方事先查过并剔除，这里只删。
+ * 删到的张数对不上说明状态变了，整笔回滚。
+ */
+export async function removeUserCards(tx: Tx, userId: string, userCardIds: number[]) {
+  if (userCardIds.length === 0) return
+  const removed = await tx
+    .delete(userCards)
+    .where(and(inArray(userCards.id, userCardIds), eq(userCards.userId, userId), eq(userCards.isProtected, false)))
+    .returning({ id: userCards.id })
+  if (removed.length !== userCardIds.length) {
+    throw new TxAbort(409, "conflict", "卡牌状态刚刚变化了，请刷新后重试")
+  }
+  await tx.delete(deckSlots).where(inArray(deckSlots.userCardId, userCardIds))
+  await tx.delete(userCardModSlots).where(inArray(userCardModSlots.userCardId, userCardIds))
 }
 
 export const cardColumns = {

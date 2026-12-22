@@ -22,6 +22,13 @@ const BATCH = 500
  * 批内先 for update 锁住这些卡：并发的升级、换芯片要等这一批写完才能把 bp 重新置 NULL，不会被我们的旧值盖掉。
  */
 export async function ensureUserCardBp(userId: string): Promise<void> {
+  // 大多数时候没有要补算的卡，不为此开事务、加锁
+  const [pending] = await db
+    .select({ id: userCards.id })
+    .from(userCards)
+    .where(and(eq(userCards.userId, userId), isNull(userCards.bp)))
+    .limit(1)
+  if (!pending) return
   for (;;) {
     const done = await db.transaction(async (tx) => {
       const stale = await tx

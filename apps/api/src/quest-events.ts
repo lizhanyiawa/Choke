@@ -22,9 +22,39 @@ export interface QuestEventOptions {
   now?: number
 }
 
+type Matched = { questId: string; target: number; amount: number }
+
+/** 所有匹配的任务合成一条 upsert，进度封顶在目标数 */
+async function upsertProgress(tx: Tx | typeof db, userId: string, matched: Matched[], max: boolean): Promise<void> {
+  if (matched.length === 0) return
+  const target = sql`CASE ${questProgress.questId} ${sql.join(
+    matched.map((item) => sql`WHEN ${item.questId} THEN ${item.target}::int`),
+    sql` `,
+  )} END`
+  await tx
+    .insert(questProgress)
+    .values(
+      matched.map((item) => ({
+        userId,
+        questId: item.questId,
+        periodKey: ONCE_KEY,
+        progress: Math.min(item.target, item.amount),
+      })),
+    )
+    .onConflictDoUpdate({
+      target: [questProgress.userId, questProgress.questId, questProgress.periodKey],
+      set: {
+        progress: max
+          ? sql`LEAST(${target}, GREATEST(${questProgress.progress}, excluded.progress))`
+          : sql`LEAST(${target}, ${questProgress.progress} + excluded.progress)`,
+        updatedAt: sql`now()`,
+      },
+    })
+}
+
 /**
  * 记一笔进度：在发生动作的同一个事务里调用，动作回滚进度也一起回滚。
- * 每条匹配的任务一次 upsert，进度封顶在目标数；已经领过的任务继续记到封顶也没有副作用。
+ * 已经领过的任务继续记到封顶也没有副作用。
  * 累加类事件按 amount 加；取最大值类事件按 value 取较大者。
  */
 export async function recordQuestEvent(
@@ -36,21 +66,21 @@ export async function recordQuestEvent(
   const max = isMaxEvent(event)
   const amount = max ? (options.value ?? 0) : (options.amount ?? 1)
   if (amount <= 0) return
-  for (const [questId, def] of QUESTS) {
-    if (!questCounts(def, event, options)) continue
-    await tx
-      .insert(questProgress)
-      .values({ userId, questId, periodKey: ONCE_KEY, progress: Math.min(def.target, amount) })
-      .onConflictDoUpdate({
-        target: [questProgress.userId, questProgress.questId, questProgress.periodKey],
-        set: {
-          progress: max
-            ? sql`LEAST(${def.target}::int, GREATEST(${questProgress.progress}, ${amount}::int))`
-            : sql`LEAST(${def.target}::int, ${questProgress.progress} + ${amount})`,
-          updatedAt: sql`now()`,
-        },
-      })
-  }
+  const matched = QUESTS.filter(([, def]) => questCounts(def, event, options)).map(([questId, def]) => ({
+    questId,
+    target: def.target,
+    amount,
+  }))
+  await upsertProgress(tx, userId, matched, max)
+}
+
+/** 一批卡的「获得卡牌」进度：按每张的稀有度汇总后只写一次 */
+export async function recordCardsObtained(tx: Tx, userId: string, rarities: string[]): Promise<void> {
+  const matched = QUESTS.flatMap(([questId, def]) => {
+    const amount = rarities.filter((rarity) => questCounts(def, "card-obtain", { rarity })).length
+    return amount > 0 ? [{ questId, target: def.target, amount }] : []
+  })
+  await upsertProgress(tx, userId, matched, false)
 }
 
 /**

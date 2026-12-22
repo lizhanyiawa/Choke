@@ -35,9 +35,12 @@ export async function runTx<T>(
   }
 }
 
-/** 锁住该用户的行，让同一用户的「先查后写」事务串行执行 */
+/**
+ * 锁住该用户的行，让同一用户的「先查后写」事务串行执行。
+ * 用 NO KEY UPDATE：别人插入引用这个用户的行（关注、私聊等）不用排队。
+ */
 export async function lockUser(tx: Tx, userId: string) {
-  await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update")
+  await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("no key update")
 }
 
 /** 业务函数自己开事务时用：TxAbort 转成统一的错误响应并返回 null，其它错误继续往上抛 */

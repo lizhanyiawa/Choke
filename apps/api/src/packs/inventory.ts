@@ -1,4 +1,4 @@
-import { and, eq, gt, sql } from "drizzle-orm"
+import { and, eq, gte, sql } from "drizzle-orm"
 import { randomUUID } from "node:crypto"
 
 import { db } from "../db/client"
@@ -70,11 +70,12 @@ export async function consumePack(
   userId: string,
   pool: PackPoolId,
   executor: Tx | typeof db = db,
+  amount = 1,
 ): Promise<boolean> {
   const updated = await executor
     .update(userPacks)
-    .set({ count: sql`${userPacks.count} - 1` })
-    .where(and(eq(userPacks.userId, userId), eq(userPacks.pool, pool), gt(userPacks.count, 0)))
+    .set({ count: sql`${userPacks.count} - ${amount}` })
+    .where(and(eq(userPacks.userId, userId), eq(userPacks.pool, pool), gte(userPacks.count, amount)))
     .returning({ count: userPacks.count })
   return updated.length > 0
 }

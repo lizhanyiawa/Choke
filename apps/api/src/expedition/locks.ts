@@ -12,7 +12,8 @@ type Exec = Tx | typeof db
  */
 export async function lockedUserCardIds(exec: Exec, userId: string, now = Date.now()): Promise<Set<number>> {
   const rows = await exec
-    .select({ pool: expeditions.pool })
+    // 卡池快照很大，只让数据库取出编号
+    .select({ ids: sql<number[]>`jsonb_path_query_array(${expeditions.pool}, '$[*].userCardId')` })
     .from(expeditions)
     .where(
       and(
@@ -22,7 +23,7 @@ export async function lockedUserCardIds(exec: Exec, userId: string, now = Date.n
       ),
     )
   const ids = new Set<number>()
-  for (const row of rows) for (const card of row.pool) ids.add(card.userCardId)
+  for (const row of rows) for (const id of row.ids) ids.add(id)
   return ids
 }
 

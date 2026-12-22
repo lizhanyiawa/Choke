@@ -16,7 +16,7 @@ import { recordLedger, type LedgerEntryInput } from "../../ledger"
 import { recordQuestEvent } from "../../quest-events"
 import { TxAbort, lockUser, runTx, type Tx } from "../../tx"
 import { requireFeature } from "../../unlocks"
-import { removeUserCard, paramsSchema, loadCard } from "./shared"
+import { removeUserCard, removeUserCards, paramsSchema, loadCard } from "./shared"
 
 async function countRecycledToday(executor: Tx | typeof db, userId: string, dayKey: string): Promise<number> {
   const [row] = await executor
@@ -178,7 +178,6 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
           skipped.push({ userCardId: target.id, reason: "card_listed" })
           continue
         }
-        await removeUserCard(tx, userId, target.id)
         removedUserCardIds.push(target.id)
         const rarity = target.rarity as Rarity
         rawItems.push({ itemId: shardItemId(rarity), count: SHARDS_PER_DISMANTLE })
@@ -186,6 +185,8 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
         expGained += refundExpOf(target.level, target.exp, rarity, false)
         ledger.push({ kind: "card", ref: target.cardId, delta: -1, userCardId: target.id })
       }
+
+      await removeUserCards(tx, userId, removedUserCardIds)
 
       const itemsGained = mergeStacks(rawItems)
       if (itemsGained.length > 0) {
@@ -312,6 +313,7 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
       let coinsGained = 0
       const expGained = 0
       let recycledCount = 0
+      const removedIds: number[] = []
       const ledger: LedgerEntryInput[] = []
       for (const target of targets) {
         if (target.isProtected) {
@@ -326,12 +328,14 @@ export function registerDismantleRecycleRoutes(app: FastifyInstance) {
           skipped.push({ userCardId: target.id, reason: "card_listed" })
           continue
         }
-        await removeUserCard(tx, userId, target.id)
+        removedIds.push(target.id)
         const isOverflow = usedToday + recycledCount >= NPC_RECYCLE_DAILY_LIMIT
         recycledCount += 1
         coinsGained += npcRecycleValue(target.rarity as Rarity, target.level, target.exp, false, isOverflow)
         ledger.push({ kind: "card", ref: target.cardId, delta: -1, userCardId: target.id })
       }
+
+      await removeUserCards(tx, userId, removedIds)
 
       let coins: number
       let expPool: number

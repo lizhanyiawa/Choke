@@ -3,7 +3,7 @@ import { eq, sql } from "drizzle-orm"
 import type { MailAttachment } from "@choke/shared/mail"
 
 import { users, userPacks } from "./db/schema"
-import { grantCard, lockCardDefinitions } from "./gacha/open"
+import { grantCards } from "./gacha/open"
 import { grantItems, mergeStacks } from "./items"
 import { recordLedger, type LedgerEntryInput, type LedgerSource } from "./ledger"
 import { PACK_POOLS, type PackPoolId } from "./packs/inventory"
@@ -52,18 +52,18 @@ export async function grantAttachment(
   }
 
   const sortedCards = [...(attachment.cards ?? [])].sort((a, b) => a.cardId.localeCompare(b.cardId))
-  await lockCardDefinitions(tx, sortedCards.map((card) => card.cardId))
-  for (const { cardId, count, foil } of sortedCards) {
-    for (let i = 0; i < count; i += 1) {
-      let granted
-      try {
-        granted = await grantCard(tx, { userId, cardId, foil })
-      } catch (error) {
-        throw new TxAbort(400, "unknown_card", error instanceof Error ? error.message : "附件里有不存在的卡")
-      }
-      ledger.push({ kind: "card", ref: cardId, delta: 1, userCardId: granted.userCardId })
-    }
+  const grants = sortedCards.flatMap(({ cardId, count, foil }) =>
+    Array.from({ length: count }, () => ({ cardId, foil })),
+  )
+  let granted
+  try {
+    granted = await grantCards(tx, userId, grants)
+  } catch (error) {
+    throw new TxAbort(400, "unknown_card", error instanceof Error ? error.message : "附件里有不存在的卡")
   }
+  granted.forEach(({ userCardId }, i) => {
+    ledger.push({ kind: "card", ref: grants[i]!.cardId, delta: 1, userCardId })
+  })
 
   await recordLedger(tx, userId, ledger, origin)
 }

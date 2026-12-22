@@ -136,15 +136,27 @@ async function loadOpen(exec: Exec, userId: string, lock = false): Promise<ExpRo
   return row ?? null
 }
 
-async function loadBattles(exec: Exec, expeditionId: number): Promise<BattleRow[]> {
+type BattleResult = Pick<BattleRow, "status" | "stars">
+
+/** 只取算星数要用的两列，操作记录和阵容很大 */
+async function loadBattleResults(exec: Exec, expeditionId: number): Promise<BattleResult[]> {
   return exec
-    .select()
+    .select({ status: expeditionBattles.status, stars: expeditionBattles.stars })
     .from(expeditionBattles)
     .where(eq(expeditionBattles.expeditionId, expeditionId))
     .orderBy(asc(expeditionBattles.id))
 }
 
-function totalStars(battles: BattleRow[]): number {
+async function findBattle(exec: Exec, expeditionId: number, nodeId: string): Promise<BattleRow | undefined> {
+  const [battle] = await exec
+    .select()
+    .from(expeditionBattles)
+    .where(and(eq(expeditionBattles.expeditionId, expeditionId), eq(expeditionBattles.nodeId, nodeId)))
+    .limit(1)
+  return battle
+}
+
+function totalStars(battles: BattleResult[]): number {
   return battles.reduce((sum, battle) => sum + (battle.status === "won" ? (battle.stars ?? 0) : 0), 0)
 }
 
@@ -241,9 +253,9 @@ function previewWindow(nodes: Record<string, MapNode>, position: string): Set<st
 }
 
 async function buildView(exec: Exec, exp: ExpRow): Promise<ExpeditionView> {
-  const battles = await loadBattles(exec, exp.id)
+  const battles = await loadBattleResults(exec, exp.id)
   const node = exp.map.nodes[exp.position]
-  const current = battles.find((battle) => battle.nodeId === exp.position)
+  const current = node && isFightNode(node) ? await findBattle(exec, exp.id, exp.position) : undefined
 
   const nodePreviews: ExpeditionView["nodePreviews"] = {}
   for (const nodeId of previewWindow(exp.map.nodes, exp.position)) {
@@ -272,7 +284,7 @@ async function buildView(exec: Exec, exp: ExpRow): Promise<ExpeditionView> {
     maxStars: maxMapStars(exp.map),
     startedAt: exp.startedAt.toISOString(),
     expiresAt: exp.expiresAt.toISOString(),
-    battle: current && isFightNode(node) ? battleView(current, mergeRewards(...exp.drops.filter((drop) => drop.node === current.nodeId).map((drop) => drop.reward))) : null,
+    battle: current ? battleView(current, mergeRewards(...exp.drops.filter((drop) => drop.node === current.nodeId).map((drop) => drop.reward))) : null,
     story: exp.nodeDone ? null : (currentPreview?.story ?? null),
     event: exp.nodeDone ? null : (currentPreview?.event ?? null),
     difficulty: difficultyStatus(exp.map, exp.threat),
@@ -612,11 +624,7 @@ export async function playEvent(userId: string, choice: number, now = Date.now()
 async function requireBattle(tx: Tx, exp: ExpRow): Promise<BattleRow> {
   const node = exp.map.nodes[exp.position]
   if (!isFightNode(node)) throw new TxAbort(400, "no_battle", "现在不在战斗节点上")
-  const [battle] = await tx
-    .select()
-    .from(expeditionBattles)
-    .where(and(eq(expeditionBattles.expeditionId, exp.id), eq(expeditionBattles.nodeId, exp.position)))
-    .limit(1)
+  const battle = await findBattle(tx, exp.id, exp.position)
   if (!battle) throw new TxAbort(409, "battle_missing", "这场战斗已经不在了，请返回地图重新进入")
   return battle
 }
@@ -777,7 +785,7 @@ export async function retryBattle(userId: string, now = Date.now()): Promise<Exp
  * 结束一次出征：算奖励、发奖励、写图鉴之外的记录。必须在事务里，且已经锁了用户和这条出征。
  */
 async function finalize(tx: Tx, exp: ExpRow, end: ExpeditionEnd, now: number): Promise<ExpeditionSettlement> {
-  const battles = await loadBattles(tx, exp.id)
+  const battles = await loadBattleResults(tx, exp.id)
   const stars = totalStars(battles)
   const maxStars = maxMapStars(exp.map)
   const cleared = end === "cleared" || (end === "expired" && atEnd(exp))
