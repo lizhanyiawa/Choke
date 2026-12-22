@@ -1,6 +1,6 @@
 import { battlePower, ELEMENT_COLOR, ELEMENT_LABEL, JOB_COLOR, JOB_LABEL } from "@/card/data"
 import { createBattleCard, calcTeamHpMax, type BattleStats } from "@choke/shared/battle/types"
-import { teamBattleStats, type TeamBattleStats } from "@choke/shared/battle/team-stats"
+import { teamBattleStats, type EnemyPeak, type TeamBattleStats } from "@choke/shared/battle/team-stats"
 import type { ExpeditionPoolCard, ExpeditionView } from "@choke/shared/expedition/view"
 import type { CardFaceData, Element } from "@choke/shared/types"
 
@@ -31,10 +31,14 @@ export function computeLineupHp(
 }
 
 /** 出征准备页的队伍战斗属性：上场与替补卡面各自按战斗口径建卡后汇总。 */
-export function teamBattleStatsOf(main: readonly CardFaceData[], bench: readonly CardFaceData[]): TeamBattleStats {
+export function teamBattleStatsOf(
+  main: readonly CardFaceData[],
+  bench: readonly CardFaceData[],
+  enemy?: EnemyPeak,
+): TeamBattleStats {
   const fieldCards = main.map((face, index) => createBattleCard(face, index + 1, face.id))
   const benchCards = bench.map((face, index) => createBattleCard(face, main.length + index + 1, face.id))
-  return teamBattleStats(fieldCards, benchCards)
+  return teamBattleStats(fieldCards, benchCards, enemy)
 }
 
 /** 比例格式化：0.0712 → 7.1% */

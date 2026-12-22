@@ -89,7 +89,7 @@ export const SUB_JOBS: Record<SubJob, SubJobDef> = {
   life: {
     id: "life",
     job: "mage",
-    name: "生命法",
+    name: "生灵师",
     desc: "高血量撑起团队血线的生存向法师",
     weights: { hp: 1.15, atk: 0.55, def: 0.85, int: 1.45 },
   },

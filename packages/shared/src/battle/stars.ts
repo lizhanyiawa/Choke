@@ -24,7 +24,7 @@ export function describeStar(cond: StarCondition): { title: string; target: stri
     case "turnsAtMost":
       return { title: "速通", target: `≤ ${cond.value} 回合` }
     case "noDown":
-      return { title: "无伤", target: "无人被 DOWN" }
+      return { title: "无伤", target: "无人倒地" }
     case "apSpentAtMost":
       return { title: "高效", target: `累计 AP ≤ ${cond.value}` }
   }
@@ -36,7 +36,7 @@ export function starProgress(cond: StarCondition, state: BattleState): string {
     case "turnsAtMost":
       return `${state.turn} / ${cond.value} 回合内`
     case "noDown":
-      return `本场 DOWN ${state.downCount} 次`
+      return `${state.downCount} 倒地`
     case "apSpentAtMost":
       return `消耗 ${state.apSpentTotal} / ${cond.value} AP`
   }

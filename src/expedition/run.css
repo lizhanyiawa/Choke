@@ -16,16 +16,66 @@ font-sans 出现 4 次 /* 战斗层用 inset 撑满视口，不用 100vw / 100dv
   gap: 8px;
 }
 
-/* 战胜结算说明：战果、敌人、攒下的战利品依次排开，不挤在按钮旁边 */
+/* 战胜结算说明：3 张横向大数字卡片（金币 / 经验池 / 出战卡经验） */
 .xp-fight-win {
   display: grid;
-  gap: 8px;
-  margin: 10px 0 14px;
+  gap: 10px;
+  margin: 10px 0 16px;
   text-align: center;
 }
 
 .choke-result-card .xp-fight-win p {
   margin: 0;
+}
+
+.xp-fight-win__cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.xp-fight-win__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 10px 8px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.04);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bk-line) 75%, transparent);
+}
+
+.xp-fight-win__card > span {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--bk-dim);
+}
+
+.choke-result-card .xp-fight-win .xp-fight-win__card > b {
+  display: block;
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 900;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.xp-fight-win__card.is-gold > b {
+  color: #fbbf24;
+}
+
+.xp-fight-win__card.is-cyan > b {
+  color: #38bdf8;
+}
+
+.xp-fight-win__card.is-pink > b {
+  color: var(--bk-osu-text, #f472b6);
+}
+
+.xp-fight-win__card > small {
+  font-size: 11px;
+  color: var(--bk-dim);
+  font-variant-numeric: tabular-nums;
 }
 
 .xp-fight-win__loot {
@@ -37,13 +87,6 @@ font-sans 出现 4 次 /* 战斗层用 inset 撑满视口，不用 100vw / 100dv
 .xp-fight-win__loot em {
   font-style: normal;
   color: var(--bk-dim);
-}
-
-.choke-result-card .xp-fight-win b {
-  display: inline;
-  margin: 0;
-  font-size: 13px;
-  color: inherit;
 }
 
 .choke-result-card .xp-fight-win .fl-chip b {

@@ -42,12 +42,10 @@ import {
 } from "@choke/shared/auto-lineup"
 import { ELEMENTS, type Element, type Job, type Rarity } from "@choke/shared/types"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
-import { benchHpBonusOf } from "@choke/shared/battle/team-stats"
 
 import { startExpedition, type MapListing } from "@/expedition/api"
 import type { createCardPool } from "./cards"
 import { getChapterVisual } from "@/expedition/chapterThemes"
-import { DifficultyTip } from "@/expedition/Stars"
 import {
   ELEMENT_COLOR,
   JOB_COLOR,
@@ -1012,10 +1010,12 @@ export function Prepare({
       notify(t("prep.notify.deckFull", { valid: valid.length }), "success")
     }
   }
-  const full = picked.length === map.deckSize
-  const canStart = full && !overBudget && map.startable && !busy
+  const readyToStart = picked.length >= alloc.slots && picked.length <= map.deckSize
+  const canStart = readyToStart && !overBudget && map.startable && !busy
   const mobile = narrow
-  const startLabel = mobile || full ? t("prep.go.start") : t("prep.go.need", { n: map.deckSize - picked.length })
+  const startLabel = mobile || readyToStart
+    ? t("prep.go.start")
+    : t("prep.go.need", { n: Math.max(1, alloc.slots - picked.length) })
   const startButton = (
     <button
       type="button"
@@ -1344,7 +1344,7 @@ export function Prepare({
           >
               <div className="xp-prep__pool-head">
                 {/* 常驻主条：标题 · 搜索 · 筛选开关 · 远征快捷芯片 · 排序 */}
-                <div className="xp-prep__filter-bar">
+                <div className="xp-prep__filter-bar" data-tutorial-id="prep-pool">
                   <div className="xp-prep__zone-title">
                     <i className="xp-prep__zone-bar" aria-hidden />
                     <h2>{t("prep.pool.title")}</h2>
@@ -1565,7 +1565,7 @@ export function Prepare({
               {map.summary && <p className="xp-prep__summary">{mapSummary(map.id, map.summary)}</p>}
             </div>
 
-            <div className="xp-prep__facts">
+            <div className="xp-prep__facts" data-tutorial-id="prep-facts">
               {map.kind === "daily" || map.kind === "weekly" ? (
                 <div className="xp-stat">
                   <span>{t("prep.fact.remaining")}</span>
@@ -1581,15 +1581,46 @@ export function Prepare({
                 <span>{t("prep.fact.deckSize")}</span>
                 <b className="bk-num">{t("prep.fact.deckDetail", { deck: map.deckSize, slots: alloc.slots })}</b>
               </div>
-              <div className="xp-stat">
-                <span>{t("prep.fact.difficulty")}</span>
-                <b>
-                  <DifficultyTip tier={visual.difficultyTier} tip={t(visual.difficultyTip)} />
+              <div className="xp-stat xp-stat--wide">
+                <span>{t("prep.fact.weakness")}</span>
+                <b className="xp-prep__fact-pills">
+                  {map.weaknesses.length > 0 ? (
+                    map.weaknesses.map((el) => (
+                      <span
+                        key={el}
+                        className="xp-prep__fact-pill"
+                        style={{ "--c": ELEMENT_COLOR[el] } as CSSProperties}
+                      >
+                        <i aria-hidden />
+                        {t(ELEMENT_KEY[el])}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="xp-prep__fact-empty">{t("prep.fact.weaknessNone")}</span>
+                  )}
                 </b>
               </div>
-              <div className="xp-stat">
-                <span>{t("prep.fact.squad")}</span>
-                <b>{t(visual.squadTip, visual.squadVars)}</b>
+              <div className="xp-stat xp-stat--wide">
+                <span>{t("prep.fact.rewards")}</span>
+                <b className="xp-prep__fact-pills">
+                  {map.rewards.drops.length === 0 && (map.clears > 0 || map.rewards.firstClear.length === 0) ? (
+                    <span className="xp-prep__fact-empty">{t("prep.fact.rewardsNone")}</span>
+                  ) : (
+                    <>
+                      {map.rewards.drops.map((kind) => (
+                        <span key={kind} className="xp-prep__reward-tag">
+                          {t(`prep.reward.${kind}`)}
+                        </span>
+                      ))}
+                      {map.clears === 0 &&
+                        map.rewards.firstClear.map((kind) => (
+                          <span key={`fc-${kind}`} className="xp-prep__reward-tag is-first">
+                            {t("prep.fact.firstClear")}·{t(`prep.reward.${kind}`)}
+                          </span>
+                        ))}
+                    </>
+                  )}
+                </b>
               </div>
             </div>
 
@@ -1608,6 +1639,7 @@ export function Prepare({
               previewMetrics={previewMetrics}
               poolRows={poolRows}
               onFix={onLineupFix}
+              enemyPeak={map.enemyPeak}
             />
           </div>
 
@@ -1633,7 +1665,20 @@ export function Prepare({
             <div className="xp-prep__foot-actions" aria-label={t("prep.act.aria")}>
               <button
                 type="button"
-                className="bk-btn bk-btn--sm"
+                className="bk-btn"
+                data-act="primary"
+                data-tutorial-id="prep-auto"
+                onClick={oneClick}
+                disabled={!rows || busy}
+              >
+                {t("prep.act.oneClick")}
+              </button>
+              <button type="button" className="bk-btn" onClick={autoPick} disabled={!rows}>
+                {t("prep.act.autoPick")}
+              </button>
+              <button
+                type="button"
+                className="bk-btn"
                 onClick={applyCurrentDeck}
                 disabled={!rows || deckIds.length === 0}
                 title={deckIds.length === 0 ? t("prep.act.noDeck") : t("prep.act.applyDeckTitle", { n: deckIds.length })}
@@ -1642,20 +1687,7 @@ export function Prepare({
               </button>
               <button
                 type="button"
-                className="bk-btn bk-btn--sm"
-                data-act="primary"
-                data-tutorial-id="prep-auto"
-                onClick={oneClick}
-                disabled={!rows || busy}
-              >
-                {t("prep.act.oneClick")}
-              </button>
-              <button type="button" className="bk-btn bk-btn--sm" onClick={autoPick} disabled={!rows}>
-                {t("prep.act.autoPick")}
-              </button>
-              <button
-                type="button"
-                className="bk-btn bk-btn--sm bk-btn--ghost"
+                className="bk-btn bk-btn--ghost"
                 data-act="clear"
                 onClick={() => applyOrderedIds([])}
                 disabled={picked.length === 0}
@@ -1689,6 +1721,9 @@ export function Prepare({
               </dd>
             </div>
           </dl>
+          {visibleBench.length < benchCount && (
+            <p className="xp-prep__warn">{t("prep.warn.benchShort", { n: visibleBench.length, max: benchCount })}</p>
+          )}
           {nearEnd && (map.kind === "daily" || map.kind === "weekly") && (
             <p className="xp-prep__warn">{t("prep.warn.confirmNearEnd")}</p>
           )}
@@ -1921,6 +1956,7 @@ interface TeamStatsProps {
   previewMetrics: { mainCount: number; baseHp: number; totalPower: number }
   poolRows: Row[]
   onFix: (fix: LineupFix) => void
+  enemyPeak: MapListing["enemyPeak"]
 }
 
 /** 拖放本身就是过渡更新。再让出一帧给卡槽，连续换位时只重算最新的侧栏。 */
@@ -1941,10 +1977,9 @@ const TeamStats = memo(function TeamStats({
   previewMetrics,
   poolRows,
   onFix,
+  enemyPeak,
 }: TeamStatsProps) {
   const t = useT()
-  const locale = useLocale()
-  const apMax = alloc.apUpgrade ? UPGRADED_AP_MAX : BASE_AP_MAX
   const pickedRows = useMemo(() => [...starterRows, ...benchRows], [benchRows, starterRows])
 
   /** 体检：上场没配满不下结论；换人建议只在有短板时算 */
@@ -1969,8 +2004,8 @@ const TeamStats = memo(function TeamStats({
   }, [alloc.slots, benchRows, poolRows, starterRows])
 
   const battleTeam = useMemo(
-    () => teamBattleStatsOf(starterRows.map((r) => r.face), benchRows.map((r) => r.face)),
-    [benchRows, starterRows],
+    () => teamBattleStatsOf(starterRows.map((r) => r.face), benchRows.map((r) => r.face), enemyPeak),
+    [benchRows, enemyPeak, starterRows],
   )
 
   const checkup = useMemo(
@@ -2006,18 +2041,21 @@ const TeamStats = memo(function TeamStats({
       heroCount,
       avgLevel: pickedRows.length > 0 ? Math.round(levelSum / pickedRows.length) : 0,
       skillStrengthSum,
-      benchHpSum: benchHpBonusOf(benchRows.map((r) => r.hp)),
     }
-  }, [benchRows, pickedRows])
+  }, [pickedRows])
 
   return (
-    <div className="xp-prep__brief-stats" aria-label={t("prep.stats.title")}>
+    <div className="xp-prep__brief-stats" data-tutorial-id="prep-stats" aria-label={t("prep.stats.title")}>
       <div className="xp-prep__stats-head">
         <h2>{t("prep.stats.title")}</h2>
         <span className="bk-num">
           {pickedRows.length} / {deckSize}
         </span>
       </div>
+
+      {starterRows.length >= alloc.slots && benchRows.length < deckSize - alloc.slots && (
+        <p className="xp-prep__warn">{t("prep.warn.benchShort", { n: benchRows.length, max: deckSize - alloc.slots })}</p>
+      )}
 
       {starterRows.length >= alloc.slots && starterRows.length > 0 && (
         <div className="xp-prep__check" aria-label={t("prep.check.title")}>
@@ -2065,72 +2103,43 @@ const TeamStats = memo(function TeamStats({
         </div>
       )}
 
-      <div className="xp-prep__kpi-grid">
-        <div className="xp-prep__kpi">
-          <span>{t("prep.kpi.baseHp", { n: alloc.slots })}</span>
-          <b className="bk-num is-good">
-            {previewMetrics.mainCount > 0 ? previewMetrics.baseHp.toLocaleString("en-US") : "—"}
-          </b>
+      <div className="xp-prep__stat-block">
+        <h3>{t("prep.stats.battle")}</h3>
+        <div className="xp-prep__core-grid">
+          {(
+            [
+              { key: "hp", label: t("prep.kpi.hp"), tone: "is-good", data: battleTeam.breakdown.hp },
+              { key: "atk", label: t("prep.kpi.atk"), tone: "", data: battleTeam.breakdown.atk },
+              { key: "def", label: t("prep.kpi.def"), tone: "", data: battleTeam.breakdown.def },
+              { key: "int", label: t("prep.kpi.int"), tone: "", data: battleTeam.breakdown.int },
+            ] as const
+          ).map((item) => (
+            <div key={item.key} className="xp-prep__core-card">
+              <span>{item.label}</span>
+              <b className={`bk-num ${item.data.total > 0 ? item.tone : "is-empty"}`}>
+                {item.data.total > 0 ? item.data.total.toLocaleString("en-US") : "—"}
+              </b>
+              <small className="bk-num">
+                {item.data.total > 0
+                  ? t("prep.kpi.statMix", {
+                      main: item.data.main.toLocaleString("en-US"),
+                      bench: item.data.bench.toLocaleString("en-US"),
+                    })
+                  : "—"}
+              </small>
+            </div>
+          ))}
         </div>
+      </div>
+
+      <div className="xp-prep__pair-grid">
         <div className="xp-prep__kpi">
           <span>{t("prep.kpi.totalPower")}</span>
           <b className="bk-num">{previewMetrics.totalPower.toLocaleString("en-US")} BP</b>
         </div>
         <div className="xp-prep__kpi">
-          <span>{t("prep.kpi.avgLevel")}</span>
-          <b className="bk-num">{teamStats.avgLevel > 0 ? `Lv.${teamStats.avgLevel}` : "—"}</b>
-        </div>
-        <div className="xp-prep__kpi">
           <span>{t("prep.kpi.skillSum")}</span>
           <b className="bk-num">{teamStats.skillStrengthSum.toLocaleString("en-US")}</b>
-        </div>
-        <div className="xp-prep__kpi">
-          <span>{t("prep.kpi.apCap")}</span>
-          <b className="bk-num">{apMax}</b>
-        </div>
-        <div className="xp-prep__kpi">
-          <span>{t("prep.kpi.benchHp")}</span>
-          <b className="bk-num is-good">
-            {teamStats.benchHpSum > 0 ? `+${teamStats.benchHpSum.toLocaleString("en-US")}` : "—"}
-          </b>
-        </div>
-      </div>
-
-      <div className="xp-prep__stat-block">
-        <h3>{t("prep.stats.battle")}</h3>
-        <div className="xp-prep__kpi-grid">
-          <div className="xp-prep__kpi">
-            <span>{t("prep.kpi.hp")}</span>
-            <b className="bk-num">{battleTeam.hpMax > 0 ? battleTeam.hpMax.toLocaleString("en-US") : "—"}</b>
-          </div>
-          <div className="xp-prep__kpi">
-            <span>{t("prep.kpi.atk")}</span>
-            <b className="bk-num">{battleTeam.atk > 0 ? battleTeam.atk.toLocaleString("en-US") : "—"}</b>
-          </div>
-          <div className="xp-prep__kpi">
-            <span>{t("prep.kpi.int")}</span>
-            <b className="bk-num">{battleTeam.int > 0 ? battleTeam.int.toLocaleString("en-US") : "—"}</b>
-          </div>
-          <div className="xp-prep__kpi">
-            <span>{t("prep.kpi.phys")}</span>
-            <b className="bk-num">{formatRatio(battleTeam.physicalReduction)}</b>
-          </div>
-          <div className="xp-prep__kpi">
-            <span>{t("prep.kpi.magic")}</span>
-            <b className="bk-num">{formatRatio(battleTeam.magicReduction)}</b>
-          </div>
-          <div className="xp-prep__kpi">
-            <span>{t("prep.kpi.crit")}</span>
-            <b className="bk-num">{formatRatio(battleTeam.crit / 100)}</b>
-          </div>
-          <div className="xp-prep__kpi">
-            <span>{t("prep.kpi.hit")}</span>
-            <b className="bk-num">{formatRatio(battleTeam.hit / 100)}</b>
-          </div>
-          <div className="xp-prep__kpi">
-            <span>{t("prep.kpi.swift")}</span>
-            <b className="bk-num">{battleTeam.swiftCount}</b>
-          </div>
         </div>
       </div>
 
@@ -2164,7 +2173,7 @@ const TeamStats = memo(function TeamStats({
                 : role.presence === "bench"
                   ? `仅在替补：${role.benchNames.join("、")}（需换上场生效）`
                   : role.missingHint
-            const tag = role.presence === "field" ? "前排" : role.presence === "bench" ? "替补" : "缺失"
+            const tag = role.presence === "field" ? "前排" : role.presence === "bench" ? "替补" : "未带"
             return (
               <HoverTip
                 key={role.id}
@@ -2218,14 +2227,49 @@ const TeamStats = memo(function TeamStats({
           <span>
             {t("prep.trait.hero", { n: teamStats.heroCount })}
           </span>
-          <span>
-            {t("prep.slider.rarity")} <b>{rarityName(alloc.maxRarity, locale)}</b>
-          </span>
         </div>
       </div>
 
-      <div className="xp-prep__stat-block">
-        <h3>{t("prep.stats.members")}</h3>
+      <details className="xp-prep__fold">
+        <summary>
+          <span>{t("prep.stats.sub")}</span>
+          <LuChevronDown className="xp-prep__fold-arrow" aria-hidden />
+        </summary>
+        <ul className="xp-prep__sub-list">
+          <li>
+            <span>{t("prep.kpi.avgLevel")}</span>
+            <b className={`bk-num ${teamStats.avgLevel > 0 ? "" : "is-empty"}`}>
+              {teamStats.avgLevel > 0 ? `Lv.${teamStats.avgLevel}` : "—"}
+            </b>
+          </li>
+          <li>
+            <span>{t("prep.kpi.phys")}</span>
+            <b className="bk-num">{formatRatio(battleTeam.physicalReduction)}</b>
+          </li>
+          <li>
+            <span>{t("prep.kpi.magic")}</span>
+            <b className="bk-num">{formatRatio(battleTeam.magicReduction)}</b>
+          </li>
+          <li>
+            <span>{t("prep.kpi.crit")}</span>
+            <b className="bk-num">{formatRatio(battleTeam.crit / 100)}</b>
+          </li>
+          <li>
+            <span>{t("prep.kpi.hit")}</span>
+            <b className="bk-num">{formatRatio(battleTeam.hit / 100)}</b>
+          </li>
+          <li>
+            <span>{t("prep.kpi.swift")}</span>
+            <b className="bk-num">{battleTeam.swiftCount}</b>
+          </li>
+        </ul>
+      </details>
+
+      <details className="xp-prep__fold">
+        <summary>
+          <span>{t("prep.stats.members")}</span>
+          <LuChevronDown className="xp-prep__fold-arrow" aria-hidden />
+        </summary>
         {pickedRows.length === 0 ? (
           <p className="bk-note">{t("prep.members.empty")}</p>
         ) : (
@@ -2247,7 +2291,7 @@ const TeamStats = memo(function TeamStats({
             ))}
           </ul>
         )}
-      </div>
+      </details>
     </div>
   )
 })

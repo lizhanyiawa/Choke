@@ -16,6 +16,7 @@ import {
   fetchExpeditionMaps,
   resumeExpedition,
   settleExpedition,
+  submitLineup,
   suspendExpedition,
   type MapListing,
 } from "@/expedition/api"
@@ -23,6 +24,7 @@ import { Fight } from "@/expedition/Fight"
 import { createCardPool } from "./cards"
 import { getChapterVisual, type ChapterVisual } from "@/expedition/chapterThemes"
 import { LineupPicker } from "@/desk/expedition/LineupPicker"
+import { defaultBattleLineup } from "@/desk/expedition/memory"
 import { Lobby } from "./Lobby"
 import { Prepare } from "./Prepare"
 import { RunView, type RunMenu } from "@/expedition/RunView"
@@ -252,6 +254,20 @@ export function ExpeditionPage() {
     setScreen({ name: "run", view })
   }
 
+  const enterBattle = () => {
+    if (screen.name !== "run" || !screen.view.battle) return
+    if (screen.view.battle.lineup.length > 0) {
+      setInBattle(true)
+      return
+    }
+    const lineup = defaultBattleLineup(user.id, screen.view)
+    void runAction(async () => {
+      const next = await submitLineup(user.id, lineup)
+      setScreen({ name: "run", view: next })
+      setInBattle(true)
+    })
+  }
+
   const onDone = () => {
     setScreen({ name: "lobby" })
     void cardPool.load().catch(() => {})
@@ -367,7 +383,7 @@ export function ExpeditionPage() {
       onAbandon: () => requestAbandon(mapDisplayName(screen.view.mapId, screen.view.map.name)),
     }
     return <>
-      <RunView userId={user.id} view={screen.view} onView={onView} menu={menu} notify={notify} portalRoot={document.querySelector(".flat-app")} onEnterBattle={() => setInBattle(true)} />
+      <RunView userId={user.id} view={screen.view} onView={onView} menu={menu} notify={notify} portalRoot={document.querySelector(".flat-app")} onEnterBattle={enterBattle} />
       {inBattle && screen.view.battle?.lineup.length === 0 && (
         <FlatDialog className="xp-lineup-dialog" title={t("line.title")} busy={lineupBusy} onClose={() => setInBattle(false)}>
           <LineupPicker
@@ -380,6 +396,7 @@ export function ExpeditionPage() {
         </FlatDialog>
       )}
       {abandonDialog}
+      {settleDialog}
     </>
   }
 

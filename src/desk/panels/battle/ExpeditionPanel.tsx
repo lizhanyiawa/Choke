@@ -509,7 +509,7 @@ function Prepare({
     .slice(0, alloc.slots)
     .map((r) => r.face)
   const baseHp = computeLineupHp(mainFaces, 1).max
-  const full = pickedIds.length === map.deckSize
+  const full = pickedIds.length >= alloc.slots && pickedIds.length <= map.deckSize
 
   /** 体检：只看前 alloc.slots 格（一键配队把上场的卡排在前面），上场没配满不下结论 */
   const lineupCheck = useMemo(() => {
@@ -911,6 +911,11 @@ function Prepare({
                 </button>
               </div>
             )}
+            {full && pickedIds.length < map.deckSize && (
+              <p className="xd-prep__note">
+                {t("prep.warn.benchShort", { n: pickedIds.length - alloc.slots, max: map.deckSize - alloc.slots })}
+              </p>
+            )}
             {!map.startable && map.lockedReason && (
               <p className="xd-aside__error" role="alert">
                 {map.lockedReason}
@@ -935,7 +940,7 @@ function Prepare({
                   ? t("desk.battle.overPoints")
                   : full
                     ? t("desk.battle.setOut")
-                    : t("desk.battle.needMore", { deckSize: map.deckSize - pickedIds.length })}
+                    : t("desk.battle.needMore", { deckSize: Math.max(1, alloc.slots - pickedIds.length) })}
               {canStart && <HudIcon name="arrow-right" />}
             </button>
           </div>

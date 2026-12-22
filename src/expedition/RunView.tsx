@@ -258,6 +258,7 @@ export function RunView({
 
         <div
           className="xp-threat"
+          data-tutorial-id="run-threat"
           key={`threat-${threatBump}`}
           data-bump={threatBump > 0 || undefined}
           title={t("run.threatTip")}
@@ -277,7 +278,7 @@ export function RunView({
           <small className="xp-threat__mult bk-num">{t("run.enemyHp", { v: formatMult(diff.hpMult) })}</small>
         </div>
 
-        <div className="xp-run__hp" title={hpBasisTitle}>
+        <div className="xp-run__hp" data-tutorial-id="run-hp" title={hpBasisTitle}>
           <span className="xp-run__hp-label">HP</span>
           <div
             className="xp-meter"
@@ -296,6 +297,7 @@ export function RunView({
           <button
             type="button"
             className="bk-btn bk-btn--ghost xp-menu__trigger"
+            data-tutorial-id="run-menu"
             aria-label={t("run.menuAria")}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
@@ -351,7 +353,7 @@ export function RunView({
       )}
 
       <div className="xp-run__body" inert={chatOpen}>
-      <section className="xp-run__stage" aria-label={t("run.mapAria")}>
+      <section className="xp-run__stage" data-tutorial-id="run-map" aria-label={t("run.mapAria")}>
         <MapStage
           layout={layout}
           position={view.position}
@@ -371,6 +373,7 @@ export function RunView({
         <button
           type="button"
           className="xp-dock xp-dock--squad"
+          data-tutorial-id="run-squad"
           aria-expanded={drawer === "squad"}
           onClick={() => setDrawer("squad")}
         >
@@ -389,11 +392,11 @@ export function RunView({
 
         {/* 右下：战利品 / 目标 */}
         <div className="xp-dock-group">
-          <button type="button" className="xp-dock" aria-haspopup="dialog" onClick={() => setHistoryOpen(true)}>
+          <button type="button" className="xp-dock" data-tutorial-id="run-chat" aria-haspopup="dialog" onClick={() => setHistoryOpen(true)}>
             <FiMessageCircle aria-hidden />
             <span>{t("run.chatBtn")}</span>
           </button>
-          <button type="button" className="xp-dock" aria-expanded={drawer === "loot"} onClick={() => setDrawer("loot")}>
+          <button type="button" className="xp-dock" data-tutorial-id="run-loot" aria-expanded={drawer === "loot"} onClick={() => setDrawer("loot")}>
             <FiGift aria-hidden />
             <span>{t("run.loot")}</span>
             <b className="bk-num" data-has={pending.length > 0 || undefined}>
@@ -403,6 +406,7 @@ export function RunView({
           <button
             type="button"
             className="xp-dock"
+            data-tutorial-id="run-goals"
             aria-expanded={drawer === "objectives"}
             onClick={() => setDrawer("objectives")}
           >

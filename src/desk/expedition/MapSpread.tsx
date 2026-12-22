@@ -4,8 +4,10 @@ import { ConfirmBar } from "@/desk/shell/ConfirmBar"
 import type { DeskRun } from "@/desk/expedition/useDeskRun"
 import type { Notify } from "@/flat/context"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
+import { submitLineup } from "@/expedition/api"
 import { Fight } from "@/expedition/Fight"
 import { LineupPicker } from "./LineupPicker"
+import { defaultBattleLineup } from "./memory"
 import { RunView, type RunMenu } from "@/expedition/RunView"
 import "@/desk/hud/hud.css"
 import "@/desk/hud/hud-compat.css"
@@ -30,7 +32,26 @@ export function MapSpread({ userId, userName, run, view, notify }: Props) {
   const t = useT()
   const [host, setHost] = useState<HTMLDivElement | null>(null)
   const [fighting, setFighting] = useState(false)
+  const [entering, setEntering] = useState(false)
   const [confirm, setConfirm] = useState<"settle" | "abandon" | null>(null)
+
+  const enterBattle = () => {
+    if (entering || !view.battle) return
+    if (view.battle.lineup.length > 0) {
+      setFighting(true)
+      return
+    }
+    setEntering(true)
+    void submitLineup(userId, defaultBattleLineup(userId, view))
+      .then((next) => {
+        run.update(next)
+        setFighting(true)
+      })
+      .catch((err) => {
+        notify(err instanceof Error ? err.message : String(err), "error")
+      })
+      .finally(() => setEntering(false))
+  }
 
   const lineupOpen =
     fighting && Boolean(view.battle && view.battle.lineup.length === 0)
@@ -104,7 +125,7 @@ export function MapSpread({ userId, userName, run, view, notify }: Props) {
             menu={menu}
             notify={notify}
             portalRoot={host}
-            onEnterBattle={() => setFighting(true)}
+            onEnterBattle={enterBattle}
           />
         )}
       </div>

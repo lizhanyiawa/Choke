@@ -38,7 +38,7 @@ export function Settlement({
         </h1>
         {mapName && <p className="xp-settlement__map">{mapName}</p>}
 
-        <div className="xp-settlement__score">
+        <div className="xp-settlement__score" data-tutorial-id="settle-score">
           {result.maxStars > 0 && <Stars got={mapStarTier(result.stars, result.maxStars)} total={3} />}
           <div className="xp-settlement__meta">
             <span>{t("settle.stars", { got: result.stars, max: result.maxStars })}</span>
@@ -61,7 +61,7 @@ export function Settlement({
           </section>
         )}
 
-        <section className="xp-settlement__section" aria-labelledby="xp-settlement-rewards">
+        <section className="xp-settlement__section" data-tutorial-id="settle-rewards" aria-labelledby="xp-settlement-rewards">
           <h2 id="xp-settlement-rewards">{t("settle.rewards")}</h2>
           {rewards.length > 0 ? (
             <RewardChips lines={rewards} className="xp-settlement__rewards" />
@@ -77,7 +77,7 @@ export function Settlement({
           </section>
         )}
 
-        <button type="button" className="bk-btn bk-btn--main xp-settlement__done" onClick={onDone}>
+        <button type="button" className="bk-btn bk-btn--main xp-settlement__done" data-tutorial-id="settle-done" onClick={onDone}>
           {t("settle.back")}
         </button>
       </section>

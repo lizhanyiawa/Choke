@@ -235,8 +235,8 @@ await test("开始出征：数量、重复、别人的卡、权限都在服务�
   const me = await newPlayer()
   const other = await newPlayer()
 
-  let res = await start(me.id, "test-trial", me.ids.slice(0, 5))
-  assert.equal(res.status, 400, "数量不对")
+  let res = await start(me.id, "test-trial", me.ids.slice(0, 3))
+  assert.equal(res.status, 400, "少于首发槽位数量")
   res = await start(me.id, "test-trial", [...me.ids.slice(0, 7), me.ids[0]!])
   assert.equal(res.status, 400, "重复")
   res = await start(me.id, "test-trial", [...me.ids.slice(0, 7), other.ids[0]!])
@@ -419,6 +419,17 @@ await test("历史通关配队：自己和别人分开，缺卡标空，没结�
   assert.equal(own.mine.length, 1)
   assert.ok(!own.others.some((t: { userId: string }) => t.userId === author.id))
   assert.equal((await teams(viewer.id, "no-such-map")).status, 404)
+})
+
+await test("历史通关配队：替补没带满的记录也能看到", async () => {
+  const me = await newPlayer()
+  const ids = me.ids.slice(0, 6)
+  await must(start(me.id, "test-trial", ids))
+  await walkTrial(me.id, ids, true)
+  assert.equal((await settle(me.id)).status, 200)
+  const res = await call(me.id, "GET", `${base(me.id)}/maps/test-trial/teams`)
+  assert.equal(res.body.data.mine.length, 1)
+  assert.equal(res.body.data.mine[0].cards.length, ids.length)
 })
 
 await test("两次结算和分解池外卡并发，远征奖励只发一次，两笔流水与余额一致", async () => {

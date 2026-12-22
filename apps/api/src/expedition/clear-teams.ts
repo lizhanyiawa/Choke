@@ -83,8 +83,8 @@ export async function listClearTeams(userId: string, mapId: string): Promise<Cle
     .where(and(clearedOn(mapId), eq(expeditions.userId, userId)))
     .orderBy(desc(expeditions.endedAt))
     .limit(MINE_LIMIT)
-  // 地图改过携带张数后，旧配队套不上了
-  const fits = (exp: ExpRow) => exp.pool.length === map.deckSize
+  // 替补可以不带满；地图改小携带张数后，超出的旧配队套不上了
+  const fits = (exp: ExpRow) => exp.pool.length >= exp.allocation.slots && exp.pool.length <= map.deckSize
   const mineRows = mine.filter(fits).map((exp) => ({ exp, username: viewer.username }))
   const otherRows = (await loadOthers(userId, mapId)).filter((row) => fits(row.exp))
 

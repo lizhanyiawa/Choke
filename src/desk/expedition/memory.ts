@@ -68,6 +68,16 @@ export function initialLineup(userId: string, view: ExpeditionView): CardSlots {
   return slots.map((id) => id !== null && inPool.has(id) ? id : null)
 }
 
+/** 进战默认上场阵容：优先沿用本局保存的阵容，否则直接取准备页排在前面的首发槽位 */
+export function defaultBattleLineup(userId: string, view: ExpeditionView): number[] {
+  const inPool = new Set(view.pool.map((entry) => entry.userCardId))
+  const saved = loadLineup(userId, view.id).filter((id) => inPool.has(id))
+  const slots = view.allocation.slots
+  if (saved.length === slots) return saved
+  const rest = view.pool.map((entry) => entry.userCardId).filter((id) => !saved.includes(id))
+  return [...saved, ...rest].slice(0, slots)
+}
+
 export interface PrepMemory {
   cardIds: number[]
   allocation: ExpeditionAllocation

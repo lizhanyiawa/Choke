@@ -58,7 +58,7 @@ import { randomSeed } from "@choke/shared/rng"
 import { resolveEffectiveTrait } from "@choke/shared/traits"
 import { nextReset } from "@choke/shared/reset"
 import { loadResonanceTotalBp } from "../resonance"
-import type { Job, Rarity } from "@choke/shared/types"
+import { ELEMENTS, type Element, type Job, type Rarity } from "@choke/shared/types"
 
 import { IS_PRODUCTION } from "../auth/env"
 import { CARD_TYPES } from "../card-types"
@@ -385,8 +385,14 @@ export async function startExpedition(userId: string, input: StartInput, now = D
     }
 
     const ids = input.cardIds
-    if (ids.length !== rawMap.deckSize) {
-      throw new TxAbort(400, "bad_pool", `这张地图要带满 ${rawMap.deckSize} 张卡，你选了 ${ids.length} 张`)
+    if (ids.length < allocation.slots || ids.length > rawMap.deckSize) {
+      throw new TxAbort(
+        400,
+        "bad_pool",
+        ids.length < allocation.slots
+          ? `至少需要带满 ${allocation.slots} 张首发卡，你选了 ${ids.length} 张`
+          : `这张地图最多只能带 ${rawMap.deckSize} 张卡，你选了 ${ids.length} 张`,
+      )
     }
     if (new Set(ids).size !== ids.length) throw new TxAbort(400, "bad_pool", "同一张卡不能选两次")
     if (allocation.slots > rawMap.deckSize) {
@@ -981,6 +987,13 @@ export async function getCurrentExpedition(userId: string, now = Date.now()): Pr
   return exp ? buildView(db, exp) : null
 }
 
+export type MapRewardKind = "coins" | "exp" | "shards" | "packs" | "cards" | "essence"
+
+export interface MapRewardPreview {
+  drops: MapRewardKind[]
+  firstClear: MapRewardKind[]
+}
+
 export interface MapListing {
   id: string
   kind: MapDef["kind"]
@@ -1001,6 +1014,94 @@ export interface MapListing {
   /** 这张图有几个通关目标、历史最多达成几个（没写目标是 0 / 0） */
   objectiveCount: number
   bestObjectives: number
+  /** 本关可能出现的敌人弱点 / 推荐有利属性 */
+  weaknesses: Element[]
+  /** 本关主要掉落类型与首通奖励类型 */
+  rewards: MapRewardPreview
+  /** 1 档难度下本图敌人最高的 ATK / INT（可能来自不同敌人），准备页按它算减伤 */
+  enemyPeak: { atk: number; int: number }
+}
+
+const REWARD_KIND_ORDER: readonly MapRewardKind[] = ["coins", "exp", "shards", "packs", "cards", "essence"]
+
+function collectRewardKinds(reward: Reward | undefined, target: Set<MapRewardKind>) {
+  if (!reward) return
+  if ((reward.coins ?? 0) > 0) target.add("coins")
+  if ((reward.expPool ?? 0) > 0 || (reward.cardExp ?? 0) > 0 || (reward.playerExp ?? 0) > 0) target.add("exp")
+  if ((reward.items?.length ?? 0) > 0) target.add("shards")
+  if ((reward.packs?.length ?? 0) > 0) target.add("packs")
+  if ((reward.cards?.length ?? 0) > 0) target.add("cards")
+  if ((reward.essence ?? 0) > 0) target.add("essence")
+}
+
+function summarizeMapMeta(map: MapDef): Pick<MapListing, "weaknesses" | "rewards" | "enemyPeak"> {
+  const encounterIds = new Set<string>()
+  const tableIds = new Set<string>()
+
+  if (map.rewards) tableIds.add(map.rewards)
+  for (const node of Object.values(map.nodes)) {
+    if ((node.type === "battle" || node.type === "boss") && node.encounter) encounterIds.add(node.encounter)
+    if ("rewards" in node && node.rewards) tableIds.add(node.rewards)
+  }
+  for (const pool of Object.values(map.pools ?? {})) {
+    for (const entry of pool) {
+      if ((entry.node.type === "battle" || entry.node.type === "boss") && entry.node.encounter) {
+        encounterIds.add(entry.node.encounter)
+      }
+      if ("rewards" in entry.node && entry.node.rewards) tableIds.add(entry.node.rewards)
+    }
+  }
+  if (map.generate) {
+    if (map.generate.battleRewards) tableIds.add(map.generate.battleRewards)
+    if (map.generate.bossRewards) tableIds.add(map.generate.bossRewards)
+    if (map.generate.danger?.rewards) tableIds.add(map.generate.danger.rewards)
+    for (const b of map.generate.battles) {
+      encounterIds.add(b.encounter)
+      if (b.rewards) tableIds.add(b.rewards)
+    }
+    for (const b of map.generate.bosses) {
+      encounterIds.add(b.encounter)
+      if (b.rewards) tableIds.add(b.rewards)
+    }
+    for (const c of map.generate.chests) {
+      tableIds.add(c.rewards)
+    }
+  }
+
+  const weakSet = new Set<Element>()
+  const difficulty = difficultyOf(map)
+  const enemyPeak = { atk: 0, int: 0 }
+  for (const encId of encounterIds) {
+    const encounter = BATTLE_CONTENT.encounters[encId]
+    if (!encounter) continue
+    const enemy = BATTLE_CONTENT.enemies[encounter.enemy]
+    if (enemy) {
+      enemyPeak.atk = Math.max(enemyPeak.atk, Math.round(enemy.stats.atk * (difficulty.atkMult[0] ?? 1)))
+      enemyPeak.int = Math.max(enemyPeak.int, Math.round(enemy.stats.int * (difficulty.intMult[0] ?? 1)))
+    }
+    const els = encounter.recommend?.elements ?? enemy?.weaknesses ?? []
+    for (const el of els) weakSet.add(el)
+  }
+
+  const dropsSet = new Set<MapRewardKind>()
+  const firstSet = new Set<MapRewardKind>()
+  for (const tableId of tableIds) {
+    const table = WORLD_CONTENT.rewards[tableId]
+    if (!table) continue
+    collectRewardKinds(table.fixed, dropsSet)
+    for (const entry of table.random?.entries ?? []) collectRewardKinds(entry.reward, dropsSet)
+    for (const bonus of Object.values(table.starBonus ?? {})) collectRewardKinds(bonus, dropsSet)
+    collectRewardKinds(table.firstClear, firstSet)
+  }
+
+  return {
+    weaknesses: ELEMENTS.filter((el) => weakSet.has(el)),
+    enemyPeak,
+    rewards: {
+      drops: REWARD_KIND_ORDER.filter((k) => dropsSet.has(k)),
+      firstClear: REWARD_KIND_ORDER.filter((k) => firstSet.has(k)),
+    },
+  }
 }
 
 export async function listMaps(userId: string, now = Date.now()): Promise<MapListing[]> {
@@ -1020,6 +1121,7 @@ export async function listMaps(userId: string, now = Date.now()): Promise<MapLis
       map.after && (byMap.get(map.after)?.clears ?? 0) <= 0
         ? `先通关《${WORLD_CONTENT.maps[map.after]?.name ?? map.after}》`
         : null
+    const meta = summarizeMapMeta(map)
     return {
       id,
       kind: map.kind,
@@ -1036,6 +1138,9 @@ export async function listMaps(userId: string, now = Date.now()): Promise<MapLis
       bestStars: byMap.get(id)?.bestStars ?? 0,
       objectiveCount: map.objectives?.length ?? 0,
       bestObjectives: byMap.get(id)?.bestObjectives ?? 0,
+      weaknesses: meta.weaknesses,
+      rewards: meta.rewards,
+      enemyPeak: meta.enemyPeak,
     }
   })
 }

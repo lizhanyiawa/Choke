@@ -34,23 +34,23 @@ const ROLE_MATCHERS: readonly RoleMatcher[] = [
   {
     id: "tank",
     label: "坦克承伤",
-    hint: "解锁 4 档 90% 手动防御与高额抗 Down",
-    missingHint: "缺失：无坦克在场时手动防御最高仅 2 档（−40%），面对高威胁易减员",
+    hint: "前排有坦克时解锁 4 档 90% 手动防御，并大幅提高抗 Down 率",
+    missingHint: "提醒：无坦克在场时手动防御最高仅 2 档（−40%），面对高威胁易减员",
     match: (face, skills) =>
       face.job === "tank" || skills.some((s) => !s.passive && (s.kind === "guard" || s.kind === "taunt")),
   },
   {
     id: "interrupt",
-    label: "盲抽打断",
-    hint: "可取消敌方大招或蓄力槽并触发脆弱",
-    missingHint: "缺失：无法盲抽打断敌方关键行动与蓄力槽",
+    label: "打断蓄力",
+    hint: "可在敌方蓄力或准备大招时尝试打断并施加脆弱（易伤）",
+    missingHint: "提醒：无法打断敌方关键行动与蓄力槽",
     match: (_face, skills) => skills.some((s) => !s.passive && s.kind === "interrupt"),
   },
   {
     id: "heavyHit",
-    label: "破壳单段",
-    hint: "高单段倍率（≥1.5×）可击穿敌方硬壳门槛",
-    missingHint: "缺失：遇到硬壳（Shell）敌人时低倍率伤害会被压至保底 500",
+    label: "重击破甲",
+    hint: "单段倍率 ≥ 1.5× 的技能可击穿敌人的「硬壳」减伤门槛",
+    missingHint: "提醒：遇到「硬壳」敌人时，低倍率伤害会被压至保底伤害",
     match: (_face, skills) =>
       skills.some(
         (s) =>
@@ -62,9 +62,9 @@ const ROLE_MATCHERS: readonly RoleMatcher[] = [
   },
   {
     id: "breaker",
-    label: "削盾/拆援/控",
-    hint: "多段削盾、无视弱点破盾、拆支援或硬控敌方",
-    missingHint: "缺失：面对高护盾、强力侧面支援或高频行动敌人时节奏吃紧",
+    label: "破盾 / 控场",
+    hint: "包含多段削弱点盾、无视弱点破盾、拆除敌方支援或控制技能",
+    missingHint: "提醒：面对高护盾、强力侧面支援或高频行动敌人时节奏吃紧",
     match: (_face, skills) =>
       skills.some(
         (s) =>
@@ -78,9 +78,9 @@ const ROLE_MATCHERS: readonly RoleMatcher[] = [
   },
   {
     id: "sustain",
-    label: "续航/增益",
-    hint: "提供全队治疗、净化、救醒或攻击/防御增益",
-    missingHint: "缺失：长线多场远征缺乏回血与净化手段",
+    label: "治疗 / 增益",
+    hint: "提供全队回血、净化异常状态、复活队友或攻防增益",
+    missingHint: "提醒：长线多场远征缺乏回血与净化手段",
     match: (_face, skills) =>
       skills.some((s) => s.kind === "heal" || s.kind === "buff" || Boolean(s.passive && s.regenPct)),
   },

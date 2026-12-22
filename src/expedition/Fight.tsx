@@ -5,11 +5,10 @@ import { ClassicStage, ModernStage, readBattleUiMode, saveBattleUiMode, type Bat
 import { expeditionIsTutorial, type BattleHostHooks } from "@/battle/host"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
 import { RewardChips, rewardLines } from "@/flat/ui/Rewards"
-import { elementName } from "@/i18n/labels"
 import { useT } from "@/i18n/messages"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
 import { useFight } from "@/expedition/useFight"
-import { retryBattle } from "@/expedition/api"
+import { retryBattle, submitLineup } from "@/expedition/api"
 import "./run.css"
 
 interface FightProps {
@@ -72,7 +71,26 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
     ) : (
       <>
         {syncError && <button type="button" onClick={() => void pump()} data-sfx="none">{t("fight.retryUpload")}</button>}
-        <button type="button" className="xp-fight-btn--primary" disabled={working || serverStatus !== "lost" || !synced} onClick={() => void guard(async () => onView(await retryBattle(userId)))} data-sfx="none">{t("fight.retrySeed")}</button>
+        <button
+          type="button"
+          className="xp-fight-btn--primary"
+          disabled={working || serverStatus !== "lost" || !synced}
+          onClick={() =>
+            void guard(async () => {
+              const fresh = await retryBattle(userId)
+              if (fresh.battle && fresh.battle.lineup.length === 0) {
+                const fallback = view.pool.slice(0, view.allocation.slots).map((c) => c.userCardId)
+                const lineup = battleView.lineup.length === view.allocation.slots ? battleView.lineup : fallback
+                onView(await submitLineup(userId, lineup))
+                return
+              }
+              onView(fresh)
+            })
+          }
+          data-sfx="none"
+        >
+          {t("fight.retrySeed")}
+        </button>
         <button type="button" disabled={working || serverStatus !== "lost" || !synced} onClick={onSettle} data-sfx="none">{t("run.settleEarly")}</button>
         <button type="button" className="xp-fight-btn--danger" disabled={working} onClick={onAbandon} data-sfx="none">{t("fight.abandon")}</button>
       </>
@@ -137,7 +155,7 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
   )
 }
 
-/** 胜利结算的说明：战果、击败的敌人、到现在攒下的战利品（结算时才真正发放） */
+/** 胜利结算的说明：3 张横向大数字卡片（金币 / 经验池 / 出战卡经验）+ 可选额外掉落 */
 function WinNote({
   view,
   recorded,
@@ -149,25 +167,40 @@ function WinNote({
 }) {
   const t = useT()
   const battle = view.battle!
-  const enemy = battle.encounter.enemy
-  const loot = rewardLines(battle.loot)
-  const total = rewardLines(view.pending)
-  const tierName =
-    enemy.tier === "boss" ? "BOSS" : enemy.tier === "elite" ? t("fight.tierElite") : enemy.tier === "normal" ? t("fight.tierNormal") : enemy.tier
+  const loot = battle.loot
+  const pending = view.pending
+  const extraLoot = rewardLines({
+    ...(loot.essence ? { essence: loot.essence } : {}),
+    ...(loot.items?.length ? { items: loot.items } : {}),
+    ...(loot.packs?.length ? { packs: loot.packs } : {}),
+    ...(loot.cards?.length ? { cards: loot.cards } : {}),
+  })
+  const cards = [
+    { key: "coins", label: t("fight.lootCoins"), got: loot.coins ?? 0, total: pending.coins ?? 0, tone: "is-gold" },
+    { key: "expPool", label: t("fight.lootExpPool"), got: loot.expPool ?? 0, total: pending.expPool ?? 0, tone: "is-cyan" },
+    { key: "cardExp", label: t("fight.lootCardExp"), got: loot.cardExp ?? 0, total: pending.cardExp ?? 0, tone: "is-pink" },
+  ] as const
+
   return (
     <div className="xp-fight-win">
-      <p>{recorded ? t("fight.winRecorded", { n: battle.stars ?? 0 }) : (syncError ?? t("fight.recording"))}</p>
-      <p className="bk-note">
-        {t("fight.defeated", { name: enemy.name, title: enemy.title, tier: tierName, element: elementName(enemy.element, t) })}
-      </p>
-      <div className="xp-fight-win__loot">
-        <span className="bk-note">{t("fight.lootThis")}</span>
-        {loot.length > 0 ? <RewardChips lines={loot} /> : <em>{t("fight.noDrop")}</em>}
+      {(!recorded || syncError) && (
+        <p className="bk-note">{syncError ?? t("fight.recording")}</p>
+      )}
+      <div className="xp-fight-win__cards">
+        {cards.map((item) => (
+          <div key={item.key} className={`xp-fight-win__card ${item.tone}`}>
+            <span>{item.label}</span>
+            <b className="bk-num">+{item.got.toLocaleString("en-US")}</b>
+            <small className="bk-num">{t("fight.lootTotal", { n: item.total.toLocaleString("en-US") })}</small>
+          </div>
+        ))}
       </div>
-      <div className="xp-fight-win__loot">
-        <span className="bk-note">{t("fight.totalPending")}</span>
-        {total.length > 0 ? <RewardChips lines={total} /> : <em>{t("fight.noneYet")}</em>}
-      </div>
+      {extraLoot.length > 0 && (
+        <div className="xp-fight-win__loot">
+          <span className="bk-note">{t("fight.lootExtra")}</span>
+          <RewardChips lines={extraLoot} />
+        </div>
+      )}
     </div>
   )
 }

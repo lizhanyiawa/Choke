@@ -10,7 +10,6 @@ import {
   GiSleepy,
   GiStunGrenade,
   GiTargetLaser,
-  GiTrophy,
 } from "react-icons/gi"
 
 import { ElementGlyph } from "@/card/CardFace"
@@ -111,7 +110,7 @@ function WeaknessRibbon({
     </Tip>
   )
   return (
-    <div className="choke-weakness-ribbon">
+    <div className="choke-weakness-ribbon" data-tutorial-id="battle-weakness">
       <span>弱点</span>
       <div className="choke-weakness-icons">
         {open.map((el) => chip(el, `弱点：${elementLabel(el)} (+${Math.round(WEAKNESS_BONUS * 100)}% 伤害)`))}
@@ -657,10 +656,13 @@ export function BattleStage({
   const introPlayedRef = useRef(false)
   useEffect(() => {
     if (!autoIntro || !battle || introPlayedRef.current) return
-    introPlayedRef.current = true
-    playSfx("start")
-    laterPlayback(() => sweepBanner("战斗开始", "start"), 30)
-  }, [autoIntro, battle, laterPlayback, sweepBanner])
+    const timer = window.setTimeout(() => {
+      introPlayedRef.current = true
+      playSfx("start")
+      sweepBanner("战斗开始", "start")
+    }, 30)
+    return () => window.clearTimeout(timer)
+  }, [autoIntro, battle, sweepBanner])
 
   /** 开战 / 重开：鼓点 + 横扫的 战斗开始；run 是页面给的 onStart 或 onRestart */
   const begin = (run: () => void) => {
@@ -829,7 +831,7 @@ export function BattleStage({
             </div>
           </footer>
           <section className="choke-deck">
-            <div className="choke-party-grid">
+            <div className="choke-party-grid" data-tutorial-id="battle-party">
               {deck.map((card, slot) => (
                 <div className="choke-card-slot" key={`${card.id}:${slot}`} style={{ "--slot": slot } as CSSProperties}>
                   <div className="choke-card-frame">
@@ -1080,7 +1082,7 @@ export function BattleStage({
               敌方下一步
               <LethalRiskBadge threat={enemyThreat} />
             </h3>
-            <div className="choke-intents">
+            <div className="choke-intents" data-tutorial-id="battle-intents">
               {battle.enemy.intents.map((intent, idx) => {
                 const tier = enemyDamageTier(intent)
                 const threat = tier === "高" || tier === "特大" ? "high" : tier === "中" ? "mid" : "low"
@@ -1181,7 +1183,7 @@ export function BattleStage({
             <HpBar side="party" pct={partyPct} flashes={hpFlashes} />
           </div>
 
-          <div className="choke-ap-pocket">
+          <div className="choke-ap-pocket" data-tutorial-id="battle-ap">
             <span className="choke-ap-label">AP</span>
             <div className="choke-ap-gems">
               {Array.from({ length: AP_SLOTS }, (_, i) => {
@@ -1231,7 +1233,7 @@ export function BattleStage({
         {/* 教学短句：手机竖屏放在手牌上方（电脑上隐藏） */}
         {tutorial && <TutorialTip text={tutorialHint?.text ?? null} place="deck" />}
         <section className="choke-deck">
-          <div className="choke-party-grid">
+          <div className="choke-party-grid" data-tutorial-id="battle-party">
             {battle.cards.map((card, index) => {
               const row = skillRows.cards[index]
               const expanded = skillView.openUid === card.uid
@@ -1330,6 +1332,7 @@ export function BattleStage({
                 {...pointerCommand}
                 type="button"
                 className="choke-btn-panel"
+                data-tutorial-id="battle-swap"
                 data-tutor-glow={swapOpen ? undefined : glow("swap")}
                 disabled={!playerTurn || battle.bench.length === 0}
                 onClick={() => {
@@ -1363,6 +1366,7 @@ export function BattleStage({
                 {...pointerCommand}
                 type="button"
                 className="choke-btn-defend"
+                data-tutorial-id="battle-defend"
                 data-tutor-glow={canRaiseDefense ? glow("defend") : undefined}
                 disabled={!canRaiseDefense}
                 onMouseEnter={() => canRaiseDefense && setPreviewAp(1)}
@@ -1398,6 +1402,7 @@ export function BattleStage({
               {...pointerCommand}
               type="button"
               className="choke-btn-end"
+              data-tutorial-id="battle-end-turn"
               data-tutor-glow={glow("end-turn")}
               data-auto-end={autoEnd.pending ? "true" : undefined}
               onClick={() => {
@@ -1505,10 +1510,25 @@ export function BattleStage({
         {(battle.phase === "won" || battle.phase === "lost") && resultShown && (
           <div className="choke-result-layer" data-outcome={battle.phase}>
             <div className="choke-result-card">
-              <div className="choke-result-badge">
-                {battle.phase === "won" ? <GiTrophy /> : <GiSkullCrossedBones />}
-              </div>
-              <b>{battle.phase === "won" ? "讨伐胜利 · STAGE CLEAR" : "讨伐失败 · DEFEATED"}</b>
+              {battle.phase === "won" ? (
+                <div className="choke-result-stars-hero" aria-label={`★ ${stars.stars.filter((s) => s.met).length} / 3`}>
+                  {stars.stars.map(({ condition, met }, i) => (
+                    <span
+                      key={condition.type}
+                      className="choke-result-star-hero"
+                      data-achieved={met ? "true" : undefined}
+                      style={{ "--star-at": `${RESULT_STAR_DELAY + i * RESULT_STAR_GAP}ms` } as CSSProperties}
+                    >
+                      <GiRoundStar />
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <div className="choke-result-badge">
+                  <GiSkullCrossedBones />
+                </div>
+              )}
+              <b>{battle.phase === "won" ? "讨伐胜利" : "讨伐失败"}</b>
               <p>
                 {battle.phase === "won"
                   ? `在第 ${battle.turn} 回合击败了【${battle.enemy.name}】（最高 ${battle.maxCombo} Combo）`
@@ -1522,7 +1542,6 @@ export function BattleStage({
                       className="choke-star-item"
                       data-achieved={met ? "true" : undefined}
                       key={condition.type}
-                      style={{ "--star-at": `${RESULT_STAR_DELAY + i * RESULT_STAR_GAP}ms` } as CSSProperties}
                     >
                       <GiRoundStar />
                       <b>

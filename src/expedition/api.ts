@@ -1,9 +1,17 @@
+import type { Element } from "@choke/shared/types"
 import type { BattleAction } from "@choke/shared/battle/actions"
 import type { ExpeditionAllocation } from "@choke/shared/expedition-points"
 import type { MapDef } from "@choke/shared/expedition/content"
 import type { ExpeditionSettlement, ExpeditionView } from "@choke/shared/expedition/view"
 
 import { request } from "@/desk/session/api"
+
+export type MapRewardKind = "coins" | "exp" | "shards" | "packs" | "cards" | "essence"
+
+export interface MapRewardPreview {
+  drops: MapRewardKind[]
+  firstClear: MapRewardKind[]
+}
 
 /** 地图列表里的一项（和服务端 MapListing 一一对应） */
 export interface MapListing {
@@ -23,6 +31,9 @@ export interface MapListing {
   bestStars: number
   objectiveCount: number
   bestObjectives: number
+  weaknesses: Element[]
+  rewards: MapRewardPreview
+  enemyPeak: { atk: number; int: number }
 }
 
 const json = (body: unknown): RequestInit => ({
