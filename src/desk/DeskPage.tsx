@@ -108,8 +108,6 @@ import {
 } from "@/desk/lib/desk-page-model"
 import { PackOpener, type OriginRect } from "@/desk/opening/PackOpener"
 import { resolvePulledCards } from "@/desk/opening/cards"
-import "@fontsource-variable/fredoka"
-import "@fontsource-variable/jetbrains-mono"
 import "@/desk/desk-surface.css"
 import "@/desk/light-surface.css"
 import { useT, translate } from "@/i18n/messages"

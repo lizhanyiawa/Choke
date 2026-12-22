@@ -38,8 +38,8 @@
   --fl-info: #38bdf8;
   --fl-essence: #38bdf8;
   --fl-coin: #facc15;
-  --fl-font-head: "Plus Jakarta Sans Variable", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --bk-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  --fl-font-head: var(--font-sans);
+  --bk-mono: var(--font-sans);
 
   /* 弹层遮罩、压在画面上的深色渐变用的 RGB 三元组（写法：rgb(var(--ui-shade) / 0.8)） */
   --ui-shade: 10 12 18;

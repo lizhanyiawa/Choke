@@ -21,7 +21,7 @@
 }
 
 .plant-scene .font-num {
-  font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
 

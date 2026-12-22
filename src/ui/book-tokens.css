@@ -25,5 +25,5 @@
   --bk-osu-text: color-mix(in srgb, var(--brand-pink) 55%, #fff);
   --bk-good: #7fd6a0;
   --bk-bad: #ff7b7b;
-  --bk-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  --bk-mono: var(--font-sans);
 }

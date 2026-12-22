@@ -44,7 +44,7 @@ html.light .plant-page {
 }
 
 .plant-num {
-  font-family: "JetBrains Mono Variable", "JetBrains Mono", monospace;
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
 

@@ -201,11 +201,11 @@ function CropIllustration({ cropId, stage, size }: { cropId: ArtId; stage: Stage
       {isMature ? (
         <>
           <circle cx="35" cy="36" r="8.2" fill="#d9488a" stroke="#ffffff" strokeWidth="2.8" />
-          <text x="35" y="39" textAnchor="middle" fill="#ffffff" fontSize="7.5" fontWeight="800" fontFamily="monospace">pp</text>
+          <text x="35" y="39" textAnchor="middle" fill="#ffffff" fontSize="7.5" fontWeight="800" fontFamily="Outfit, Noto Sans SC, sans-serif">pp</text>
           <circle cx="65" cy="38" r="8.5" fill="#3cbadb" stroke="#ffffff" strokeWidth="2.8" />
-          <text x="65" y="41" textAnchor="middle" fill="#082f49" fontSize="7.5" fontWeight="800" fontFamily="monospace">pp</text>
+          <text x="65" y="41" textAnchor="middle" fill="#082f49" fontSize="7.5" fontWeight="800" fontFamily="Outfit, Noto Sans SC, sans-serif">pp</text>
           <circle cx="50" cy="50" r="7.5" fill="#f59e0b" stroke="#ffffff" strokeWidth="2.6" />
-          <text x="50" y="52.8" textAnchor="middle" fill="#ffffff" fontSize="7" fontWeight="800" fontFamily="monospace">pp</text>
+          <text x="50" y="52.8" textAnchor="middle" fill="#ffffff" fontSize="7" fontWeight="800" fontFamily="Outfit, Noto Sans SC, sans-serif">pp</text>
           <path d="M50 4 L52.2 10 L58 12 L52.2 14 L50 20 L47.8 14 L42 12 L47.8 10 Z" fill="#fef08a" stroke="#b45309" strokeWidth="1.2" />
           <circle cx="17" cy="26" r="3.5" fill="#3cbadb" stroke="#ffffff" strokeWidth="1.4" />
           <circle cx="84" cy="24" r="3.5" fill="#d9488a" stroke="#ffffff" strokeWidth="1.4" />
