@@ -42,6 +42,8 @@ import { HudSelect } from "@/desk/hud/HudSelect"
 import { startExpedition, type MapListing } from "@/expedition/api"
 import { loadCardPages } from "@/desk/expedition/cards"
 import { Lobby } from "@/desk/expedition/Lobby"
+import { CardDetail } from "@/desk/panels/cards/DeskCardDetail"
+import { fetchUserCards, type ApiUserCard } from "@/desk/session/api"
 import {
   defaultAllocation,
   restorePrep,
@@ -127,7 +129,7 @@ export function ExpeditionPanel({ userId, level, run, notify }: Props) {
             text={t("desk.battle.introText")}
           />
         </div>
-      </DeskStage>
+    </DeskStage>
     )
   }
 
@@ -144,7 +146,7 @@ export function ExpeditionPanel({ userId, level, run, notify }: Props) {
             run.closeSettlement()
           }}
         />
-      </DeskStage>
+    </DeskStage>
     )
   }
 
@@ -305,6 +307,18 @@ function Prepare({
   const [sortDesc, setSortDesc] = useState(true)
   const [query, setQuery] = useState("")
   const [limit, setLimit] = useState(PICK_PAGE)
+  const [detailCard, setDetailCard] = useState<ApiUserCard | null>(null)
+  const openDetail = async (id: number) => {
+    const row = byId.get(id)
+    if (!row) return
+    try {
+      const res = await fetchUserCards(userId, { q: row.row.name, limit: 60 })
+      const hit = res.rows.find((c) => c.userCardId === id)
+      if (hit) setDetailCard(hit)
+    } catch {
+      /* 忽略瞬时拉取失败 */
+    }
+  }
   const [busy, setBusy] = useState(false)
   const teamLocked = busy
   const [error, setError] = useState<string | null>(null)
@@ -673,6 +687,7 @@ function Prepare({
                     dim={full}
                     label={t("desk.battle.memberAria", { name: r.row.name, power: r.power, hp: r.hp, order: order ? t("desk.battle.memberSlot", { order }) : "" })}
                     onClick={() => toggle(id)}
+                    onDetail={() => void openDetail(id)}
                   />
                 )
               })}
@@ -786,6 +801,7 @@ function Prepare({
                 cards={picked}
                 byId={cards}
                 onTap={toggle}
+                onDetail={(id) => void openDetail(id)}
                 className="xd-prep__slots"
                 style={{ "--cols": pickCols(map.deckSize) } as CSSProperties}
               />
@@ -925,6 +941,14 @@ function Prepare({
           </div>
         </aside>
       </div>
+      {detailCard && (
+        <CardDetail
+          hud
+          card={detailCard}
+          userId={userId}
+          onClose={() => setDetailCard(null)}
+        />
+      )}
     </DeskStage>
   )
 }

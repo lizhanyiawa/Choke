@@ -3,6 +3,8 @@ import { useMemo, useRef, useState, type CSSProperties } from "react"
 import { playSfx } from "@/audio/sfx"
 import { battlePower } from "@/card/data"
 import { CardDragLayer } from "@/desk/shell/DragGhost"
+import { CardDetail } from "@/desk/panels/cards/DeskCardDetail"
+import { fetchUserCards, type ApiUserCard } from "@/desk/session/api"
 import { submitLineup } from "@/expedition/api"
 import { describeStar } from "@choke/shared/battle/stars"
 import { recommendText } from "@choke/shared/lineup"
@@ -81,6 +83,18 @@ export function LineupPicker({
   const [picked, setPicked] = useState(() => initialLineup(userId, view))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [detailCard, setDetailCard] = useState<ApiUserCard | null>(null)
+  const openDetail = async (id: number) => {
+    const row = byId.get(id)
+    if (!row) return
+    try {
+      const res = await fetchUserCards(userId, { q: row.face.name, limit: 60 })
+      const hit = res.rows.find((c) => c.userCardId === id)
+      if (hit) setDetailCard(hit)
+    } catch {
+      /* 忽略瞬时拉取失败 */
+    }
+  }
 
   const rootRef = useRef<HTMLDivElement>(null)
   usePickLineup(rootRef, picked, setPicked, busy)
@@ -305,6 +319,7 @@ export function LineupPicker({
             cards={picked}
             byId={cards}
             onTap={toggle}
+            onDetail={(id) => void openDetail(id)}
             marks={(index) => {
               const id = picked[index]
               const r = id === null ? undefined : byId.get(id)
@@ -364,12 +379,21 @@ export function LineupPicker({
               dim={left === 0}
               label={t("desk.expedition.cardAria", { name: r.face.name, hp: r.hp, power: r.power, has: order.has(r.id) ? t("desk.expedition.cardSlot", { id: order.get(r.id) ?? 0 }) : "" })}
               onClick={() => toggle(r.id)}
+              onDetail={() => void openDetail(r.id)}
             />
           ))}
         </div>
       </section>
 
       <CardDragLayer root={rootRef} />
+      {detailCard && (
+        <CardDetail
+          hud
+          card={detailCard}
+          userId={userId}
+          onClose={() => setDetailCard(null)}
+        />
+      )}
     </div>
   )
 }

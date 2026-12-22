@@ -12,7 +12,7 @@ import { getLocale } from "@/i18n/locale"
 export interface PoolRow {
   row: Pick<
     ApiUserCard,
-    | "userCardId" | "name" | "job" | "rarity" | "level" | "pp"
+    | "userCardId" | "uuid" | "name" | "job" | "rarity" | "level" | "pp"
     | "country" | "foil" | "cardType" | "listed" | "locked"
   >
   face: CardFaceData
@@ -39,9 +39,9 @@ export function toPoolRow(row: ApiUserCard) {
 
 /** 远征只留排序和筛选用的实例字段。卡组右键详情仍需完整的原行。 */
 export function toExpeditionRow(row: ApiUserCard): PoolRow {
-  const { userCardId, name, job, rarity, level, pp, country, foil, cardType, listed, locked } = row
+  const { userCardId, uuid, name, job, rarity, level, pp, country, foil, cardType, listed, locked } = row
   const result: PoolRow = toPoolRow(row)
-  result.row = { userCardId, name, job, rarity, level, pp, country, foil, cardType, listed, locked }
+  result.row = { userCardId, uuid, name, job, rarity, level, pp, country, foil, cardType, listed, locked }
   return result
 }
 

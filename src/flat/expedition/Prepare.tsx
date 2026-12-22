@@ -13,6 +13,7 @@ import { sortPool, type PoolRow as Row, type PoolSortKey as SortKey } from "@/de
 import { fetchDeck } from "@/desk/session/api"
 import { CardSearch } from "@/flat/cards/CardPages"
 import { CardFilterWell, FilterTagRow, useCardFilterTags } from "@/flat/cards/OwnedCardLibrary"
+import { navigate } from "@/flat/router"
 import { useFlat } from "@/flat/context"
 import { FlatDialog } from "@/flat/ui/FlatDialog"
 import { FlatSelect } from "@/flat/ui/FlatSelect"
@@ -256,6 +257,7 @@ export interface PickTileProps {
   current?: boolean
   onDragPointerDown?: (e: React.PointerEvent<HTMLButtonElement>, source: DragSource) => void
   onToggle: (id: number) => void
+  onDetail?: () => void
 }
 
 /** 选卡格：卡面缩略图，选中描粉边并标序号/配队中；出征准备用紧凑大卡，战前选阵附带底部属性说明 */
@@ -277,6 +279,7 @@ export const PickTile = memo(function PickTile({
   current = false,
   onDragPointerDown,
   onToggle,
+  onDetail,
 }: PickTileProps) {
   const t = useT()
   const elName = (el: Element) => t(ELEMENT_KEY[el])
@@ -304,7 +307,7 @@ export const PickTile = memo(function PickTile({
     t("prep.aria.bp", { power }),
     disabledReason ?? (inLineup ? t("prep.inLineup") : ""),
   ].filter(Boolean)
-  return (
+  const tile = (
     <button
       type="button"
       className="xp-pick__tile"
@@ -366,6 +369,23 @@ export const PickTile = memo(function PickTile({
         </>
       )}
     </button>
+  )
+  if (!onDetail) return tile
+  return (
+    <div className="xp-pick__wrap">
+      {tile}
+      <button
+        type="button"
+        className="xp-pick__detail"
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation()
+          onDetail()
+        }}
+      >
+        {t("common.detail")}
+      </button>
+    </div>
   )
 })
 
@@ -1456,6 +1476,7 @@ export function Prepare({
                           compact
                           onDragPointerDown={beginPendingDrag}
                           onToggle={togglePoolCard}
+                          onDetail={r.row.uuid ? () => navigate(`/cards/${r.row.uuid}`) : undefined}
                         />
                       )
                     })}
@@ -1738,6 +1759,7 @@ export function Prepare({
                     current={id === pickingCardId}
                     compact
                     onToggle={pickPoolCard}
+                    onDetail={r.row.uuid ? () => navigate(`/cards/${r.row.uuid}`) : undefined}
                   />
                 )
               })}

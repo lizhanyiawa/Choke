@@ -162,6 +162,7 @@ export function PickCard({
   dim,
   label,
   onClick,
+  onDetail,
 }: {
   card: PickCardInfo
   zone: "pool" | "slot"
@@ -173,8 +174,10 @@ export function PickCard({
   dim?: boolean
   label: string
   onClick: () => void
+  onDetail?: () => void
 }) {
-  return (
+  const t = useT()
+  const btn = (
     <button
       type="button"
       className="xp-pickcard"
@@ -198,6 +201,23 @@ export function PickCard({
       {card.meta && <span className="xp-pickcard__meta bk-num">{card.meta}</span>}
     </button>
   )
+  if (!onDetail) return btn
+  return (
+    <div className="xp-pickcard-wrap">
+      {btn}
+      <button
+        type="button"
+        className="xp-pickcard__detail"
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation()
+          onDetail()
+        }}
+      >
+        {t("common.detail")}
+      </button>
+    </div>
+  )
 }
 
 /** 卡面单独 memo：选卡、换点数分配时 PickCard 会重渲，卡面数据没变就不重画几十张卡 */
@@ -217,6 +237,7 @@ export function PickSlots({
   byId,
   marks,
   onTap,
+  onDetail,
   className,
   style,
   acceptCards,
@@ -227,6 +248,7 @@ export function PickSlots({
   /** 槽位下面的小字（「上场」、HP 贡献），按格子号 */
   marks?: (index: number) => ReactNode
   onTap: (id: number) => void
+  onDetail?: (id: number) => void
   className?: string
   style?: CSSProperties
   /** 卡格也接别的窗口拖来的卡（写 data-card-drop-any），要配合 usePickLineup 的 onOffer；默认不接 */
@@ -254,6 +276,7 @@ export function PickSlots({
                 order={index + 1}
                 label={t("desk.expedition.slotFilledAria", { index: index + 1, name: card.face.name })}
                 onClick={() => onTap(card.id)}
+                onDetail={onDetail ? () => onDetail(card.id) : undefined}
               />
             ) : (
               <span className="xp-pickslot__empty bk-num" aria-label={t("desk.expedition.slotEmptyAria", { index: index + 1 })}>
