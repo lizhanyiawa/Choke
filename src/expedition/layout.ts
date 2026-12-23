@@ -1,19 +1,26 @@
 import type { MapDef, MapNode } from "@choke/shared/expedition/content"
 
-/** 等距菱形格尺寸：推进一步沿右上方向，岔路沿右下方向分布。格子画大，顶面能写下名字。 */
-export const TILE_W = 200
-export const TILE_H = 100
-export const TILE_DEPTH = 26
+import {
+  buildMapGrid,
+  gridToWorld,
+  ISO_TILE_DEPTH,
+  ISO_TILE_H,
+  ISO_TILE_W,
+} from "./mapCoords"
 
-const COL_X = 250
-const COL_Y = -125
-const LANE_X = 150
-const LANE_Y = 75
+/** 等距菱形格尺寸：推进一步沿右上方向，岔路沿右下方向分布。 */
+export const TILE_W = ISO_TILE_W
+export const TILE_H = ISO_TILE_H
+export const TILE_DEPTH = ISO_TILE_DEPTH
 
 export interface Placed {
   id: string
   node: MapNode
-  /** 第几步（从 0 开始，可能是小数） */
+  /** 规整后的二维整数棋盘坐标 gx（主推进方向） */
+  gx: number
+  /** 规整后的二维整数棋盘坐标 gy（分叉纵向偏移） */
+  gy: number
+  /** 第几步（从 0 开始，兼容旧字段） */
   col: number
   /** 岔路上的哪一条：0 是中线，负数偏上，正数偏下 */
   lane: number
@@ -29,53 +36,29 @@ export interface MapLayout {
 }
 
 export function layoutMap(map: MapDef): MapLayout {
-  const reachable: string[] = []
-  const seen = new Set<string>()
-  const queue = [map.start]
-  const depth: Record<string, number> = { [map.start]: 0 }
-  while (queue.length) {
-    const id = queue.shift()!
-    if (seen.has(id)) continue
-    seen.add(id)
-    if (!map.nodes[id]) continue
-    reachable.push(id)
-    for (const next of map.nodes[id].next) {
-      if (!(next in depth)) depth[next] = depth[id]! + 1
-      queue.push(next)
-    }
-  }
-
-  const allPlaced = reachable.length > 0 && reachable.every((id) => map.nodes[id]?.pos)
-  const coords: Record<string, [number, number]> = {}
-  if (allPlaced) {
-    for (const id of reachable) coords[id] = map.nodes[id]!.pos!
-  } else {
-    const byDepth = new Map<number, string[]>()
-    for (const id of reachable) {
-      const list = byDepth.get(depth[id]!) ?? []
-      list.push(id)
-      byDepth.set(depth[id]!, list)
-    }
-    for (const [d, ids] of byDepth) ids.forEach((id, i) => (coords[id] = [d, i - (ids.length - 1) / 2]))
-  }
-
+  const grid = buildMapGrid(map)
   const nodes: Record<string, Placed> = {}
   const preds: Record<string, string[]> = {}
   let maxCol = 0
-  for (const id of reachable) {
-    const [col, lane] = coords[id]!
+
+  for (const g of Object.values(grid.nodes)) {
+    const col = g.node.pos?.[0] ?? g.x / 2
+    const lane = g.node.pos?.[1] ?? g.y / 2
     maxCol = Math.max(maxCol, col)
-    nodes[id] = {
-      id,
-      node: map.nodes[id]!,
+    const { wx, wy } = gridToWorld(g.x, g.y)
+    nodes[g.id] = {
+      id: g.id,
+      node: g.node,
+      gx: g.x,
+      gy: g.y,
       col,
       lane,
-      x: col * COL_X + lane * LANE_X,
-      y: col * COL_Y + lane * LANE_Y,
+      x: wx,
+      y: wy,
     }
   }
-  for (const id of reachable) {
-    for (const next of map.nodes[id]!.next) if (nodes[next]) (preds[next] ??= []).push(id)
+  for (const edge of grid.edges) {
+    if (nodes[edge.to]) (preds[edge.to] ??= []).push(edge.from)
   }
   return { nodes, maxCol, preds }
 }

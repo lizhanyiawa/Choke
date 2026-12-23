@@ -3110,3 +3110,461 @@
     animation: xp-prep-out-up 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
+
+/* ==================== 点击「继续远征」入场编排：横幅内部错开退场 + FLIP 全屏展开遮罩 ==================== */
+.xp-lobby[data-resuming="true"] .xp-lobby__head {
+  opacity: 0;
+  transform: translateY(-10px);
+  transition: opacity 320ms ease, transform 320ms ease;
+  pointer-events: none;
+}
+
+.xp-hud-banner[data-resuming="true"] {
+  pointer-events: none;
+}
+
+.xp-hud-banner[data-resuming="true"] .xp-hud-banner__left,
+.xp-hud-banner[data-resuming="true"] .xp-hud-banner__squad,
+.xp-hud-banner[data-resuming="true"] .xp-hud-banner__mid-right,
+.xp-hud-banner[data-resuming="true"] .xp-hud-banner__right,
+.xp-hud-banner[data-resuming="true"] .xp-hud-banner__lines,
+.xp-hud-banner[data-resuming="true"] .xp-hud-banner__watermark {
+  animation: xp-bn-fade-out var(--xp-bn-dur, 540ms) cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.xp-hud-banner[data-resuming="true"] .xp-hud-banner__left {
+  animation-delay: 0ms;
+}
+.xp-hud-banner[data-resuming="true"] .xp-hud-banner__squad {
+  animation-delay: var(--xp-bn-stagger, 115ms);
+}
+.xp-hud-banner[data-resuming="true"] .xp-hud-banner__mid-right {
+  animation-delay: calc(var(--xp-bn-stagger, 115ms) * 2);
+}
+.xp-hud-banner[data-resuming="true"] .xp-hud-banner__right {
+  animation-delay: calc(var(--xp-bn-stagger, 115ms) * 3);
+}
+.xp-hud-banner[data-resuming="true"] .xp-hud-banner__lines,
+.xp-hud-banner[data-resuming="true"] .xp-hud-banner__watermark {
+  animation-delay: calc(var(--xp-bn-stagger, 115ms) * 3.5);
+}
+
+@keyframes xp-bn-fade-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(14px); }
+}
+
+/* FLIP 全屏展开遮罩：750~1750ms 扩张至满屏，1500~1900ms 消边，1650ms 起淡出显露地图 */
+.xp-resume-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  width: 100vw;
+  height: 100dvh;
+  background: var(--bk-well, #0c0e14);
+  transform-origin: top left;
+  pointer-events: none;
+  animation:
+    xp-curtain-expand var(--xp-rc-dur, 1000ms) cubic-bezier(0.22, 1, 0.36, 1) both,
+    xp-curtain-fade 360ms ease var(--xp-rc-fade-delay, 900ms) both;
+}
+
+.xp-resume-curtain__frame {
+  position: absolute;
+  inset: 0;
+  border: 1px solid color-mix(in srgb, var(--bk-osu, #eb2f77) 36%, var(--bk-line, #2a2f3d));
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.55);
+  animation: xp-curtain-border var(--xp-rc-border-dur, 400ms) ease var(--xp-rc-border-delay, 750ms) both;
+}
+
+@keyframes xp-curtain-expand {
+  from {
+    transform: translate(var(--xp-rc-tx, 0px), var(--xp-rc-ty, 0px)) scale(var(--xp-rc-sx, 1), var(--xp-rc-sy, 1));
+  }
+  to {
+    transform: translate(0px, 0px) scale(1, 1);
+  }
+}
+
+@keyframes xp-curtain-border {
+  from { opacity: 1; border-radius: 16px; }
+  to { opacity: 0; border-radius: 0px; }
+}
+
+@keyframes xp-curtain-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* ==================== 科技音游风斜拉门「战斗开始」转场覆盖层 ==================== */
+.xp-slash-curtain {
+  --xp-sl-c: #38bdf8;
+  --xp-sl-glow: rgb(56 189 248 / 0.72);
+  position: fixed;
+  inset: 0;
+  z-index: 1250;
+  overflow: hidden;
+  pointer-events: all;
+}
+
+.xp-slash-curtain[data-tone="elite"] {
+  --xp-sl-c: #ff66aa;
+  --xp-sl-glow: rgb(255 102 170 / 0.75);
+}
+
+.xp-slash-curtain[data-tone="boss"] {
+  --xp-sl-c: #f43f5e;
+  --xp-sl-glow: rgb(244 63 94 / 0.78);
+}
+
+.xp-slash-blade {
+  position: absolute;
+  top: -12vh;
+  bottom: -12vh;
+  left: -24vw;
+  width: 148vw;
+  transform: skewX(-14deg) translateX(-115%);
+  will-change: transform;
+}
+
+.xp-slash-blade--back {
+  background: #050811;
+  animation: xp-slash-in-back 300ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both;
+}
+
+.xp-slash-blade--mid {
+  background: #0a1222;
+  animation: xp-slash-in-mid 350ms cubic-bezier(0.22, 1, 0.36, 1) 55ms both;
+}
+
+.xp-slash-blade--front {
+  background:
+    radial-gradient(ellipse 62% 54% at 50% 50%, color-mix(in srgb, var(--xp-sl-c) 14%, #0f1a30), #0b1324 72%, #060a14 100%);
+  box-shadow: 0 0 64px rgb(0 0 0 / 0.9);
+  overflow: hidden;
+  animation: xp-slash-in-front 410ms cubic-bezier(0.22, 1, 0.36, 1) 115ms both;
+}
+
+/* 拉开阶段：整道斜拉门带着刃口光效向右利落拉开 */
+.xp-slash-curtain[data-phase="opening"] {
+  pointer-events: none;
+}
+
+.xp-slash-curtain[data-phase="opening"] .xp-slash-blade--front {
+  animation: xp-slash-out-front 420ms cubic-bezier(0.55, 0, 0.25, 1) 0ms both;
+}
+
+.xp-slash-curtain[data-phase="opening"] .xp-slash-blade--mid {
+  animation: xp-slash-out-mid 450ms cubic-bezier(0.55, 0, 0.25, 1) 45ms both;
+}
+
+.xp-slash-curtain[data-phase="opening"] .xp-slash-blade--back {
+  animation: xp-slash-out-back 480ms cubic-bezier(0.55, 0, 0.25, 1) 85ms both;
+}
+
+.xp-slash-curtain[data-phase="opening"] .xp-slash-center {
+  animation: xp-slash-center-out 240ms ease forwards;
+}
+
+@keyframes xp-slash-in-back {
+  from { transform: skewX(-14deg) translateX(-115%); }
+  to { transform: skewX(-14deg) translateX(0); }
+}
+
+@keyframes xp-slash-in-mid {
+  from { transform: skewX(-14deg) translateX(-115%); }
+  to { transform: skewX(-14deg) translateX(0); }
+}
+
+@keyframes xp-slash-in-front {
+  from { transform: skewX(-14deg) translateX(-115%); }
+  to { transform: skewX(-14deg) translateX(0); }
+}
+
+@keyframes xp-slash-out-front {
+  from { transform: skewX(-14deg) translateX(0); }
+  to { transform: skewX(-14deg) translateX(118%); }
+}
+
+@keyframes xp-slash-out-mid {
+  from { transform: skewX(-14deg) translateX(0); }
+  to { transform: skewX(-14deg) translateX(118%); }
+}
+
+@keyframes xp-slash-out-back {
+  from { transform: skewX(-14deg) translateX(0); }
+  to { transform: skewX(-14deg) translateX(118%); }
+}
+
+@keyframes xp-slash-center-out {
+  to { opacity: 0; transform: translateX(72px) scale(0.96); }
+}
+
+/* 粗壮有力的斜切高光刃口线：主刃口 6px 实心亮色光带 + 2px 陪衬亮线 */
+.xp-slash-blade__edge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 6px;
+  background: linear-gradient(180deg, #fff 0%, var(--xp-sl-c) 35%, #fff 50%, var(--xp-sl-c) 65%, #fff 100%);
+  box-shadow:
+    0 0 18px 3px var(--xp-sl-c),
+    0 0 40px 8px var(--xp-sl-glow);
+}
+
+.xp-slash-blade__edge--sub {
+  width: 2px;
+  background: color-mix(in srgb, var(--xp-sl-c) 75%, #fff);
+  opacity: 0.72;
+  box-shadow: 0 0 14px 2px var(--xp-sl-glow);
+}
+
+/* 合拢瞬间横向光闪（~160ms 衰减） */
+.xp-slash-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--xp-sl-c) 24%, rgb(255 255 255 / 0.14)) 50%,
+    transparent 100%
+  );
+  opacity: 0;
+  animation: xp-slash-impact-flash 180ms ease-out 335ms both;
+}
+
+@keyframes xp-slash-impact-flash {
+  0% { opacity: 0.85; transform: scaleX(0.65); }
+  100% { opacity: 0; transform: scaleX(1.25); }
+}
+
+/* 极简背景氛围缩圈：仅保留 1 个极大、极淡的纯实线背景底纹 */
+.xp-slash-blade__ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: clamp(460px, 34vw, 680px);
+  aspect-ratio: 1;
+  border: 2px solid color-mix(in srgb, var(--xp-sl-c) 75%, #fff);
+  border-radius: 50%;
+  box-shadow: 0 0 28px var(--xp-sl-glow);
+  pointer-events: none;
+  transform: skewX(14deg) translate(-50%, -50%) scale(1.22);
+  animation: xp-approach-circle 620ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+}
+
+@keyframes xp-approach-circle {
+  from { opacity: 0; transform: skewX(14deg) translate(-50%, -50%) scale(1.48); }
+  35% { opacity: 0.18; }
+  to { opacity: 0.13; transform: skewX(14deg) translate(-50%, -50%) scale(1); }
+}
+
+/* 居中「战斗开始」砸落定格 + 引导眉标 + 极淡横向托底光带 */
+.xp-slash-center {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 14px;
+  padding: 24px;
+}
+
+.xp-slash-center::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: clamp(230px, 24vw, 320px);
+  transform: translateY(-50%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(4 7 15 / 0.56) 24%,
+    rgb(4 7 15 / 0.64) 50%,
+    rgb(4 7 15 / 0.56) 76%,
+    transparent 100%
+  );
+  border-top: 1px solid rgb(255 255 255 / 0.05);
+  border-bottom: 1px solid rgb(255 255 255 / 0.05);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.xp-slash-eyebrow {
+  color: color-mix(in srgb, var(--xp-sl-c) 88%, #fff);
+  font-size: clamp(14px, 1vw, 16px);
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-indent: 0.18em;
+  opacity: 0.9;
+  text-shadow: 0 0 14px var(--xp-sl-glow);
+  animation: xp-fade-in 240ms ease 290ms both;
+}
+
+.xp-slash-title-wrap {
+  position: relative;
+  animation: xp-slash-slam 280ms cubic-bezier(0.2, 1.35, 0.35, 1) 330ms both;
+}
+
+.xp-slash-title {
+  position: relative;
+  display: block;
+  color: #fff;
+  font-size: clamp(72px, 5.2vw, 108px);
+  line-height: 1.04;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-indent: 0.1em;
+  text-shadow:
+    0 10px 30px rgb(0 0 0 / 0.92),
+    0 0 24px var(--xp-sl-glow),
+    0 0 56px var(--xp-sl-glow);
+}
+
+.xp-slash-title::before,
+.xp-slash-title::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.xp-slash-title::before {
+  color: #38bdf8;
+  animation: xp-slash-ghost-l 90ms steps(2) 410ms 1;
+}
+
+.xp-slash-title::after {
+  color: #ff66aa;
+  animation: xp-slash-ghost-r 90ms steps(2) 410ms 1;
+}
+
+@keyframes xp-slash-slam {
+  from { opacity: 0; transform: scale(1.38); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes xp-slash-ghost-l {
+  0% { opacity: 0.82; transform: translateX(-14px); }
+  100% { opacity: 0; transform: translateX(0); }
+}
+
+@keyframes xp-slash-ghost-r {
+  0% { opacity: 0.82; transform: translateX(14px); }
+  100% { opacity: 0; transform: translateX(0); }
+}
+
+.xp-slash-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 2px;
+  color: #f1f5f9;
+  font-size: clamp(20px, 1.45vw, 28px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-shadow: 0 3px 16px rgb(0 0 0 / 0.85);
+  animation: xp-fade-in 260ms ease 440ms both;
+}
+
+.xp-slash-sub {
+  padding: 4px 14px;
+  border: 1.5px solid color-mix(in srgb, var(--xp-sl-c) 76%, #fff);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--xp-sl-c) 18%, rgb(10 16 28 / 0.84));
+  color: color-mix(in srgb, var(--xp-sl-c) 85%, #fff);
+  font-size: clamp(14px, 0.95vw, 18px);
+  font-weight: 800;
+  line-height: 1.3;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--xp-sl-c) 36%, transparent);
+}
+
+.xp-slash-loader {
+  position: relative;
+  width: clamp(340px, 26vw, 520px);
+  height: 5px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.16);
+  box-shadow: 0 0 14px rgb(0 0 0 / 0.65);
+  overflow: hidden;
+  animation: xp-fade-in 260ms ease 470ms both;
+}
+
+.xp-slash-loader__fill {
+  position: relative;
+  display: block;
+  height: 100%;
+  width: 72%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, var(--xp-sl-c) 68%, #fff 100%);
+  box-shadow: 0 0 16px 2px var(--xp-sl-glow);
+  transition: width 220ms ease;
+  animation: xp-slash-load-breathe 1.1s ease-in-out infinite alternate;
+}
+
+.xp-slash-loader__fill::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 12px 3px #fff, 0 0 20px 5px var(--xp-sl-c);
+  transform: translate(40%, -50%);
+}
+
+.xp-slash-curtain[data-ready="true"] .xp-slash-loader__fill {
+  width: 100%;
+  animation: none;
+}
+
+@keyframes xp-slash-load-breathe {
+  from { opacity: 0.68; transform: translateX(-8%); }
+  to { opacity: 1; transform: translateX(18%); }
+}
+
+/* 战斗界面揭示：从 scale(1.06 -> 1) 轻落位 */
+.xp-fight-reveal {
+  animation: xp-fight-settle 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes xp-fight-settle {
+  from { transform: scale(1.06); }
+  to { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xp-slash-curtain,
+  .xp-slash-blade,
+  .xp-slash-blade__ring,
+  .xp-slash-flash,
+  .xp-slash-eyebrow,
+  .xp-slash-title-wrap,
+  .xp-slash-meta,
+  .xp-slash-loader,
+  .xp-slash-loader__fill,
+  .xp-fight-reveal {
+    animation: none !important;
+  }
+
+  .xp-slash-blade {
+    transform: skewX(-14deg) translateX(0);
+  }
+
+  .xp-slash-curtain[data-phase="opening"] .xp-slash-blade {
+    opacity: 0;
+  }
+}

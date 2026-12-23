@@ -39,6 +39,10 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
     state.turn === 1 &&
     state.defenseTier === 0 &&
     !state.cards.some((c) => c.acted || c.thisTurnSkills.length > 0)
+  const battleSeed = String(battleView.seed ?? "")
+  const [startedSeed, setStartedSeed] = useState<string | null>(() => (isFreshFight ? null : battleSeed))
+  const showPrepare = isFreshFight && startedSeed !== battleSeed
+  const prepareDeck = state.cards.map((c) => c.face)
   const host: BattleHostHooks = {
     exitLabel: t("fight.exitLabel"),
     onExit: () => void leave(),
@@ -124,16 +128,16 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
     <div className={`xp-fight-screen${className ? ` ${className}` : ""}`}>
       <Suspense fallback={<div className="xp-fight-loading" role="status">{t("fight.loading")}</div>}>
         <Stage
-          battle={state}
+          battle={showPrepare ? null : state}
           playerName={userName}
-          deck={[]}
+          deck={prepareDeck}
           encounter={battleView.encounter}
           encounters={[]}
           tutorial={expeditionIsTutorial(view.mapId)}
           actionError={actionError}
           onSelectStage={noop}
-          onStart={noop}
-          autoIntro={isFreshFight}
+          onStart={() => setStartedSeed(battleSeed)}
+          autoIntro={false}
           onPlay={play}
           onDefend={(tier) => act({ type: "defend", tier })}
           onSwap={(slot, benchUid) => act({ type: "swap", slot, benchUid })}

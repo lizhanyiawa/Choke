@@ -27,7 +27,10 @@ import { LineupPicker } from "@/desk/expedition/LineupPicker"
 import { defaultBattleLineup } from "@/desk/expedition/memory"
 import { Lobby } from "./Lobby"
 import { Prepare } from "./Prepare"
+import { BattleSlashCurtain, type BattleSlashTone } from "@/expedition/BattleSlashCurtain"
+import { kindOf, layoutMap, stepCountOf } from "@/expedition/layout"
 import { RunView, type RunMenu } from "@/expedition/RunView"
+import { ms, TIMING, type BannerRect } from "@/expedition/resumeTransition"
 import { Settlement } from "./Settlement"
 import { errorText } from "./util"
 import "./expedition.css"
@@ -60,6 +63,68 @@ export function ExpeditionPage() {
   const [bgHost] = useState<Element | null>(() =>
     typeof document !== "undefined" ? document.querySelector(".flat-app--arcade") : null,
   )
+  const [resumingLobby, setResumingLobby] = useState(false)
+  const [curtainRect, setCurtainRect] = useState<BannerRect | null>(null)
+  const [enterChoreo, setEnterChoreo] = useState(false)
+  const choreoTimers = useRef<number[]>([])
+  const pendingResumeView = useRef<ExpeditionView | null>(null)
+  const [slashInfo, setSlashInfo] = useState<{
+    tone: BattleSlashTone
+    step: number
+    title: string
+    subtitle?: string
+    phase: "closing" | "opening"
+  } | null>(null)
+  const [slashMinHold, setSlashMinHold] = useState(false)
+  const [slashBattleReady, setSlashBattleReady] = useState(false)
+  const [fightReveal, setFightReveal] = useState(false)
+  const slashTimers = useRef<number[]>([])
+
+  const clearSlashTimers = useCallback(() => {
+    for (const id of slashTimers.current) window.clearTimeout(id)
+    slashTimers.current = []
+  }, [])
+
+  useEffect(() => () => clearSlashTimers(), [clearSlashTimers])
+
+  const clearChoreoTimers = useCallback(() => {
+    for (const id of choreoTimers.current) window.clearTimeout(id)
+    choreoTimers.current = []
+  }, [])
+
+  const skipChoreo = useCallback(() => {
+    clearChoreoTimers()
+    setResumingLobby(false)
+    setCurtainRect(null)
+    setEnterChoreo(false)
+    const pending = pendingResumeView.current
+    if (pending) {
+      pendingResumeView.current = null
+      setCurrent(null)
+      setActionError(null)
+      setInBattle(false)
+      setScreen({ name: "run", view: pending })
+    }
+  }, [clearChoreoTimers])
+
+  useEffect(() => () => clearChoreoTimers(), [clearChoreoTimers])
+
+  useEffect(() => {
+    if (!resumingLobby && !curtainRect && !enterChoreo) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" || event.key === " ") {
+        event.preventDefault()
+        skipChoreo()
+      }
+    }
+    const onPointer = () => skipChoreo()
+    window.addEventListener("keydown", onKey)
+    window.addEventListener("pointerdown", onPointer)
+    return () => {
+      window.removeEventListener("keydown", onKey)
+      window.removeEventListener("pointerdown", onPointer)
+    }
+  }, [resumingLobby, curtainRect, enterChoreo, skipChoreo])
   const lobbyRequest = useRef(0)
   const hadCurrent = useRef(Boolean(cached?.current))
 
@@ -194,17 +259,58 @@ export function ExpeditionPage() {
   }
 
   const resume = () => {
-    if (!current) return
+    if (!current || resumingLobby) return
     const saved = current
+    const bannerEl = document.querySelector<HTMLElement>(".xp-hud-banner")
+    const rect: BannerRect | null = bannerEl
+      ? (() => {
+          const r = bannerEl.getBoundingClientRect()
+          return { left: r.left, top: r.top, width: r.width, height: r.height }
+        })()
+      : null
+
     void runAction(async () => {
       lobbyRequest.current += 1
       cardPool.clear()
       const view = saved.status === "suspended" ? await resumeExpedition(user.id) : saved
+      const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+      if (reduced || !rect || rect.width <= 0 || rect.height <= 0) {
+        hadCurrent.current = true
+        setCurrent(null)
+        setActionError(null)
+        setInBattle(false)
+        setScreen({ name: "run", view })
+        return
+      }
+
+      clearChoreoTimers()
       hadCurrent.current = true
-      setCurrent(null)
-      setActionError(null)
-      setInBattle(false)
-      setScreen({ name: "run", view })
+      pendingResumeView.current = view
+      setResumingLobby(true)
+
+      // 750ms: 挂载全屏 FLIP 展开遮罩并切换 RunView（藏在遮罩下方同步启动编排时间轴）
+      const tExpand = window.setTimeout(() => {
+        pendingResumeView.current = null
+        setResumingLobby(false)
+        setCurtainRect(rect)
+        setEnterChoreo(true)
+        setCurrent(null)
+        setActionError(null)
+        setInBattle(false)
+        setScreen({ name: "run", view })
+      }, ms(TIMING.expandStart))
+
+      // 2050ms: 边框与遮罩已完全淡出，彻底卸载 fixed 遮罩层避免拦截事件
+      const tCurtainOff = window.setTimeout(() => {
+        setCurtainRect(null)
+      }, ms(TIMING.borderFadeStart + TIMING.borderFadeDur + 150))
+
+      // 4650ms: 整套入场编排结束，回到静止终态
+      const tDone = window.setTimeout(() => {
+        setEnterChoreo(false)
+      }, ms(TIMING.totalDur))
+
+      choreoTimers.current = [tExpand, tCurtainOff, tDone]
     })
   }
 
@@ -219,20 +325,29 @@ export function ExpeditionPage() {
     })
   }
 
-  const settle = () => {
-    const mapName = screen.name === "run" ? mapDisplayName(screen.view.mapId, screen.view.map.name) : current ? mapDisplayName(current.mapId, current.map.name) : t("exp.lobby.title")
-    setActionError(null)
-    setSettleTarget(mapName)
-  }
-
-  const confirmSettle = () => {
-    const mapName = settleTarget ?? t("exp.lobby.title")
+  const executeSettle = (mapName: string) => {
     const pool = screen.name === "run" ? screen.view.pool : current?.pool ?? []
     void runAction(async () => {
       const result = await settleExpedition(user.id)
       setSettleTarget(null)
       await finish(result, mapName, pool)
     })
+  }
+
+  const settle = () => {
+    const mapName = screen.name === "run" ? mapDisplayName(screen.view.mapId, screen.view.map.name) : current ? mapDisplayName(current.mapId, current.map.name) : t("exp.lobby.title")
+    const atEnd = screen.name === "run" ? screen.view.atEnd : Boolean(current?.atEnd)
+    setActionError(null)
+    // 通关结算不用再问；中途结算才弹提前结算确认
+    if (atEnd) {
+      executeSettle(mapName)
+      return
+    }
+    setSettleTarget(mapName)
+  }
+
+  const confirmSettle = () => {
+    executeSettle(settleTarget ?? t("exp.lobby.title"))
   }
 
   const requestAbandon = (mapName: string) => {
@@ -255,18 +370,106 @@ export function ExpeditionPage() {
   }
 
   const enterBattle = () => {
-    if (screen.name !== "run" || !screen.view.battle) return
-    if (screen.view.battle.lineup.length > 0) {
-      setInBattle(true)
+    if (screen.name !== "run") return
+    const battle = screen.view.battle
+    if (!battle) return
+    const currentView = screen.view
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+
+    const launchImmediate = () => {
+      if (battle.lineup.length > 0) {
+        setInBattle(true)
+        return
+      }
+      const lineup = defaultBattleLineup(user.id, currentView)
+      void runAction(async () => {
+        const next = await submitLineup(user.id, lineup)
+        setScreen({ name: "run", view: next })
+        setInBattle(true)
+      })
+    }
+
+    if (reduced) {
+      launchImmediate()
       return
     }
-    const lineup = defaultBattleLineup(user.id, screen.view)
-    void runAction(async () => {
-      const next = await submitLineup(user.id, lineup)
-      setScreen({ name: "run", view: next })
-      setInBattle(true)
+
+    clearSlashTimers()
+    const node = currentView.map.nodes[currentView.position]
+    const kind = node ? kindOf(node) : "battle"
+    const enemy = battle.encounter.enemy
+    const tone: BattleSlashTone =
+      kind === "boss" || enemy.tier === "boss"
+        ? "boss"
+        : kind === "danger" || enemy.tier === "elite"
+          ? "elite"
+          : "normal"
+    const layout = layoutMap(currentView.map)
+    const step = stepCountOf(layout, currentView.position)
+    const preview = currentView.nodePreviews[currentView.position]
+    const title = preview?.encounter?.name ?? enemy.name
+
+    setSlashMinHold(false)
+    setSlashBattleReady(false)
+    setSlashInfo({
+      tone,
+      step,
+      title,
+      subtitle: battle.encounter.stars.length > 0 ? `★ ${battle.encounter.stars.length} 挑战` : undefined,
+      phase: "closing",
     })
+
+    // 门控 1：合拢(360ms) + 最少停留(900ms) = 1260ms
+    const tHold = window.setTimeout(() => {
+      setSlashMinHold(true)
+    }, 1260)
+    slashTimers.current = [tHold]
+
+    // 门控 2：后台同步触发真实进战状态/阵容提交
+    if (battle.lineup.length > 0) {
+      setInBattle(true)
+      setSlashBattleReady(true)
+    } else {
+      const lineup = defaultBattleLineup(user.id, currentView)
+      void (async () => {
+        if (acting.current) return
+        acting.current = true
+        setBusy(true)
+        setActionError(null)
+        try {
+          const next = await submitLineup(user.id, lineup)
+          setScreen({ name: "run", view: next })
+          setInBattle(true)
+          setSlashBattleReady(true)
+        } catch (reason) {
+          clearSlashTimers()
+          setSlashInfo(null)
+          setSlashMinHold(false)
+          setSlashBattleReady(false)
+          setActionError(reason instanceof Error ? reason.message : t("util.error"))
+        } finally {
+          acting.current = false
+          setBusy(false)
+        }
+      })()
+    }
   }
+
+  // 双门控（最少展示时间 && 战斗就绪）同时满足后，拉开斜拉门揭示战斗界面
+  useEffect(() => {
+    if (!slashInfo || slashInfo.phase !== "closing" || !slashMinHold || !slashBattleReady) return
+    const tOpen = window.setTimeout(() => {
+      setFightReveal(true)
+      setSlashInfo((prev) => (prev ? { ...prev, phase: "opening" } : null))
+    }, 0)
+    const tDone = window.setTimeout(() => {
+      setSlashInfo(null)
+      setSlashMinHold(false)
+      setSlashBattleReady(false)
+      setFightReveal(false)
+    }, 480)
+    slashTimers.current.push(tOpen, tDone)
+  }, [slashInfo, slashMinHold, slashBattleReady])
 
   const onDone = () => {
     setScreen({ name: "lobby" })
@@ -349,10 +552,22 @@ export function ExpeditionPage() {
     )
   }
 
+  const slashCurtain = slashInfo ? (
+    <BattleSlashCurtain
+      phase={slashInfo.phase}
+      tone={slashInfo.tone}
+      step={slashInfo.step}
+      title={slashInfo.title}
+      subtitle={slashInfo.subtitle}
+      ready={slashBattleReady}
+    />
+  ) : null
+
   if (screen.name === "run" && inBattle && screen.view.battle?.lineup.length) {
     return <>
       <Fight
         key={`${screen.view.battle.nodeId}:${screen.view.battle.seed}`}
+        className={fightReveal ? "xp-fight-reveal" : undefined}
         userId={user.id}
         userName={user.username}
         view={screen.view}
@@ -361,6 +576,7 @@ export function ExpeditionPage() {
         onSettle={settle}
         onAbandon={() => requestAbandon(mapDisplayName(screen.view.mapId, screen.view.map.name))}
       />
+      {slashCurtain}
       {abandonDialog}
       {settleDialog}
       {actionError && abandonTarget === null && settleTarget === null && (
@@ -382,8 +598,43 @@ export function ExpeditionPage() {
       onSettle: settle,
       onAbandon: () => requestAbandon(mapDisplayName(screen.view.mapId, screen.view.map.name)),
     }
+    const curtain = curtainRect
+      ? createPortal(
+          <div
+            className="xp-resume-curtain"
+            style={
+              {
+                "--xp-rc-tx": `${Math.round(curtainRect.left)}px`,
+                "--xp-rc-ty": `${Math.round(curtainRect.top)}px`,
+                "--xp-rc-sx": curtainRect.width / Math.max(1, window.innerWidth),
+                "--xp-rc-sy": curtainRect.height / Math.max(1, window.innerHeight),
+                "--xp-rc-dur": `${ms(TIMING.expandDur)}ms`,
+                "--xp-rc-border-delay": `${ms(TIMING.borderFadeStart - TIMING.expandStart)}ms`,
+                "--xp-rc-border-dur": `${ms(TIMING.borderFadeDur)}ms`,
+                "--xp-rc-fade-delay": `${ms(TIMING.stageInStart - TIMING.expandStart)}ms`,
+              } as CSSProperties
+            }
+            aria-hidden="true"
+          >
+            <div className="xp-resume-curtain__frame" />
+          </div>,
+          document.body,
+        )
+      : null
+
     return <>
-      <RunView userId={user.id} view={screen.view} onView={onView} menu={menu} notify={notify} portalRoot={document.querySelector(".flat-app")} onEnterBattle={enterBattle} />
+      <RunView
+        userId={user.id}
+        view={screen.view}
+        onView={onView}
+        menu={menu}
+        notify={notify}
+        portalRoot={document.querySelector(".flat-app")}
+        enterChoreo={enterChoreo}
+        onEnterBattle={enterBattle}
+      />
+      {curtain}
+      {slashCurtain}
       {inBattle && screen.view.battle?.lineup.length === 0 && (
         <FlatDialog className="xp-lineup-dialog" title={t("line.title")} busy={lineupBusy} onClose={() => setInBattle(false)}>
           <LineupPicker
@@ -421,6 +672,7 @@ export function ExpeditionPage() {
       onRetry={() => void loadLobby()}
       current={current}
       busy={busy}
+      resuming={resumingLobby}
       onResume={resume}
       onSettle={settle}
       onAbandon={() => requestAbandon(current ? mapDisplayName(current.mapId, current.map.name) : t("exp.lobby.title"))}

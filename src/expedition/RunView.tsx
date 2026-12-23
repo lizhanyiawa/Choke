@@ -1,9 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { FiChevronDown, FiGift, FiMessageCircle, FiTarget } from "react-icons/fi"
 
 import { useRunMap, useRunActions } from "@/expedition/useRun"
-import { GameCardFace } from "@/card/GameCardFace"
 import type { Notify } from "@/flat/context"
 import { RewardChips, rewardLines } from "@/flat/ui/Rewards"
 import { useDismiss } from "@/flat/ui/useDismiss"
@@ -18,13 +16,13 @@ import type { ExpeditionView } from "@choke/shared/expedition/view"
 
 import { moveExpedition, submitEvent, submitStory } from "@/expedition/api"
 import { KIND_LABEL, kindOf } from "@/expedition/layout"
+import { runChoreoVars } from "@/expedition/resumeTransition"
+import { MapInfoHUD } from "./MapInfoHUD"
 import { MapStage } from "./MapStage"
-import { formatMult } from "@/expedition/metrics"
-import { BattleDetail, CurrentDetail, NextDetail, PastDetail } from "./NodeDetail"
-import { ChatSheet } from "@/expedition/GroupChat"
+import { RouteDecisionPanel } from "./RouteDecisionPanel"
 import { RunChat } from "@/expedition/RunChat"
 import { Drawer, LootList, ObjectiveList, SquadGrid, type DrawerId } from "./RunDrawers"
-import { Stars } from "./Stars"
+import { BottomLeftHudBar, SquadHudBar } from "./SquadHudBar"
 import "./meter.css"
 import "./run.css"
 
@@ -47,6 +45,7 @@ export function RunView({
   menu,
   notify,
   portalRoot,
+  enterChoreo,
   onEnterBattle,
 }: {
   userId: string
@@ -55,26 +54,41 @@ export function RunView({
   menu: RunMenu
   notify: Notify
   portalRoot?: Element | null
+  enterChoreo?: boolean
   onEnterBattle: () => void
 }) {
   const t = useT()
   const locale = getLocale()
-  /** 详情浮窗对应的格子；null = 浮窗关着。脚下有没打的战斗时自动打开 */
+  /** 当前选中的格子；null = 未手动选中（右侧默认高亮唯一可行路线） */
   const [selected, setSelected] = useState<string | null>(() => (!view.nodeDone && view.battle ? view.position : null))
+  const [hovered, setHovered] = useState<string | null>(null)
   const [drawer, setDrawer] = useState<DrawerId | null>(null)
+  const [helpOpen, setHelpOpen] = useState(false)
   const [previousPosition, setPreviousPosition] = useState(view.position)
   const { busy, error, setError, act, history, members, chatActive, submitChat, resync } =
     useRunActions(userId, view, onView, notify, t)
   /** 平时手动打开群聊记录（剧情 / 事件时群聊窗口自动弹出，不受它控制） */
   const [historyOpen, setHistoryOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const enterTimer = useRef<number | null>(null)
+  const onEnterBattleRef = useRef(onEnterBattle)
+  useEffect(() => {
+    onEnterBattleRef.current = onEnterBattle
+  })
   const menuRef = useRef<HTMLDivElement>(null)
   useDismiss(menuRef, menuOpen, () => setMenuOpen(false))
   const closeDrawer = useCallback(() => setDrawer(null), [])
 
+  useEffect(() => {
+    return () => {
+      if (enterTimer.current !== null) window.clearTimeout(enterTimer.current)
+    }
+  }, [])
+
   if (previousPosition !== view.position) {
     setPreviousPosition(view.position)
     setSelected(!view.nodeDone && view.battle ? view.position : null)
+    setHovered(null)
     setHistoryOpen(false)
     setError(null)
   }
@@ -88,24 +102,41 @@ export function RunView({
   }
 
   const {
-    layout, fog, choices, safeSelected, selectedVisibility,
-    step, diff, runHp, tone, objectives, metObjectives, squadCards, totalPower,
+    layout, fog, choices, safeSelected,
+    diff, runHp, objectives, metObjectives, squadCards, totalPower,
   } = useRunMap(view, selected)
 
   const moveTo = (targetId: string) => {
     if (!choices.includes(targetId) || busy) return
+    if (enterTimer.current !== null) {
+      window.clearTimeout(enterTimer.current)
+      enterTimer.current = null
+    }
     void act(
       () => moveExpedition(userId, targetId),
       (next, previousTier) => {
         const node = next.map.nodes[next.position]
-        if (!node) return
-        const message = t("run.arrived", { title: nodeTitle(node.title, getLocale()) ?? kindLabel(kindOf(node), t) })
-        notify(
-          next.difficulty.tier > previousTier
-            ? t("run.arrivedThreat", { message, tier: next.difficulty.tier })
-            : message,
-          next.difficulty.tier > previousTier ? "info" : "success",
-        )
+        if (node) {
+          const message = t("run.arrived", { title: nodeTitle(node.title, getLocale()) ?? kindLabel(kindOf(node), t) })
+          notify(
+            next.difficulty.tier > previousTier
+              ? t("run.arrivedThreat", { message, tier: next.difficulty.tier })
+              : message,
+            next.difficulty.tier > previousTier ? "info" : "success",
+          )
+        }
+        // 一步直达：先让棋盘镜头与光点滑到目标格（约 580ms），再通过 ref 调用最新的 onEnterBattle 切入战斗
+        if (!next.nodeDone && next.battle) {
+          const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+          if (reduce) {
+            onEnterBattleRef.current()
+            return
+          }
+          enterTimer.current = window.setTimeout(() => {
+            enterTimer.current = null
+            onEnterBattleRef.current()
+          }, 580)
+        }
       },
     )
   }
@@ -128,68 +159,6 @@ export function RunView({
     return localizeStory(view.story, node?.type === "story" ? node.story : undefined, getLocale())
   }, [view.story, view.map])
 
-  // ---- 行动栏上半：选中格详情 ----
-  const placedSel = safeSelected !== null ? layout.nodes[safeSelected] : undefined
-  const kindSel = placedSel ? kindOf(placedSel.node) : "empty"
-  const previewSel = safeSelected !== null ? view.nodePreviews[safeSelected] : undefined
-  let detail: ReactNode = null
-  if (placedSel && safeSelected !== null && selectedVisibility === "current") {
-    if (!view.nodeDone && view.battle) {
-      detail = (
-        <BattleDetail
-          kind={kindSel}
-          title={titleFor(safeSelected)}
-          battle={view.battle}
-          preview={previewSel}
-          diff={diff}
-          busy={busy}
-          onEnter={onEnterBattle}
-        />
-      )
-    } else {
-      const state = view.atEnd ? "end" : choices.length > 0 ? "pick" : "stuck"
-      detail = (
-        <CurrentDetail
-          kind={kindSel}
-          title={titleFor(safeSelected)}
-          hint={previewSel?.hint}
-          state={state}
-          routes={choices.length}
-          actions={
-            state === "end" || state === "stuck" ? (
-              <div className="xp-detail__actions">
-                {state === "stuck" && (
-                  <button type="button" className="bk-btn" disabled={menu.busy} onClick={menu.onSuspend}>
-                    {t("run.saveQuit")}
-                  </button>
-                )}
-                <button type="button" className="bk-btn bk-btn--main" disabled={menu.busy} onClick={menu.onSettle}>
-                  {state === "end" ? t("run.settleEnd") : t("run.settleEarly")}
-                </button>
-              </div>
-            ) : undefined
-          }
-        />
-      )
-    }
-  } else if (placedSel && safeSelected !== null && selectedVisibility === "next") {
-    detail = (
-      <NextDetail
-        kind={kindSel}
-        title={titleFor(safeSelected)}
-        preview={previewSel}
-        locked={Boolean(fog.byId[safeSelected]?.locked)}
-        canMove={choices.includes(safeSelected)}
-        busy={busy}
-        diff={diff}
-        onGo={() => moveTo(safeSelected)}
-        onBack={() => setSelected(view.position)}
-      />
-    )
-  } else if (placedSel && safeSelected !== null && selectedVisibility === "past") {
-    detail = <PastDetail kind={kindSel} title={titleFor(safeSelected)} hint={previewSel?.hint} />
-  }
-
   // 当前格处理完、只有一条路：自动选中那一格（只在刚处理完时做一次）
   const soloTarget = view.nodeDone && !view.atEnd && choices.length === 1 ? choices[0]! : null
   const [soloShownFor, setSoloShownFor] = useState<string | null>(null)
@@ -200,14 +169,20 @@ export function RunView({
 
   const chatOpen = chatActive || historyOpen
 
-  // 回车：选中可前往的格子、或只有一条路时直接出发；Esc：关掉详情浮窗（剧情 / 事件进行时由群聊接管按键）
+  // 回车：选中可前往的格子、或只有一条路时直接出发；Esc：取消选中 / 关帮助（剧情 / 事件进行时由群聊接管按键）
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (chatOpen || drawer || busy) return
       if (event.target instanceof HTMLElement && event.target.closest("button, [role=button], input, textarea")) return
-      if (event.key === "Escape" && safeSelected !== null) {
-        setSelected(null)
-        return
+      if (event.key === "Escape") {
+        if (helpOpen) {
+          setHelpOpen(false)
+          return
+        }
+        if (safeSelected !== null) {
+          setSelected(null)
+          return
+        }
       }
       if (event.key !== "Enter") return
       const target =
@@ -236,116 +211,12 @@ export function RunView({
   }, [historyOpen, chatActive])
 
   return (
-    <section className="xp-run" aria-label={t("run.inProgress", { name: mapName(view.mapId, view.map.name) })}>
-      {/* 手机弹出时地图背景整个 inert：Tab 进不去、点不到、读屏不读；手机 portal 在 .xp-run 之外不受影响 */}
-      <header className="xp-run__top" inert={chatOpen}>
-        <div className="xp-run__heading">
-          <b className="xp-run__name" title={mapName(view.mapId, view.map.name)}>
-            {mapName(view.mapId, view.map.name)}
-          </b>
-          <span className="xp-run__step">{t("run.step", { n: step })}</span>
-          {view.maxStars > 0 && (
-            <span className="xp-run__stars" title={t("run.starsTitle", { got: view.stars, max: view.maxStars })}>
-              <Stars got={view.stars} total={view.maxStars} />
-              {view.maxStars <= 6 && (
-                <small className="bk-num">
-                  {view.stars}/{view.maxStars}
-                </small>
-              )}
-            </span>
-          )}
-        </div>
-
-        <div
-          className="xp-threat"
-          data-tutorial-id="run-threat"
-          key={`threat-${threatBump}`}
-          data-bump={threatBump > 0 || undefined}
-          title={t("run.threatTip")}
-          aria-label={t("run.threatAria", { tier: diff.tier, threat: diff.threat, hp: formatMult(diff.hpMult), loot: formatMult(diff.lootMult) })}
-        >
-          <span className="xp-threat__tier">
-            {t("run.threatLabel")} <strong className="bk-num">{diff.tier}</strong> {t("run.tierUnit")}
-          </span>
-          <span className="xp-threat__steps" aria-hidden>
-            {Array.from({ length: diff.thresholds.length + 1 }, (_, i) => (
-              <i key={i} data-on={i < diff.tier} data-current={i + 1 === diff.tier} />
-            ))}
-          </span>
-          <small className="xp-threat__value bk-num">
-            {diff.threat}/{diff.nextTierAt === null ? "MAX" : diff.nextTierAt}
-          </small>
-          <small className="xp-threat__mult bk-num">{t("run.enemyHp", { v: formatMult(diff.hpMult) })}</small>
-        </div>
-
-        <div className="xp-run__hp" data-tutorial-id="run-hp" title={hpBasisTitle}>
-          <span className="xp-run__hp-label">HP</span>
-          <div
-            className="xp-meter"
-            style={{ "--p": runHp.pct } as CSSProperties}
-            data-tone={tone}
-            role="progressbar"
-            aria-label={t("run.teamHp")}
-            aria-valuemin={0}
-            aria-valuemax={runHp.max || 100}
-            aria-valuenow={runHp.current}
-          />
-          <b className="bk-num">{runHp.current.toLocaleString("en-US")}</b>
-        </div>
-
-        <div className="xp-menu" ref={menuRef}>
-          <button
-            type="button"
-            className="bk-btn bk-btn--ghost xp-menu__trigger"
-            data-tutorial-id="run-menu"
-            aria-label={t("run.menuAria")}
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            <span>{t("run.menu")}</span>
-            <FiChevronDown aria-hidden />
-          </button>
-          {menuOpen && (
-            <div className="xp-menu__list" role="menu">
-              <button
-                type="button"
-                role="menuitem"
-                disabled={menu.busy}
-                onClick={() => {
-                  setMenuOpen(false)
-                  menu.onSuspend()
-                }}
-              >
-                {t("run.saveQuit")}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                disabled={menu.busy}
-                onClick={() => {
-                  setMenuOpen(false)
-                  menu.onSettle()
-                }}
-              >
-                {view.atEnd ? t("run.settleEnd") : t("run.settleEarly")}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                className="xp-danger"
-                disabled={menu.busy}
-                onClick={() => {
-                  setMenuOpen(false)
-                  menu.onAbandon()
-                }}
-              >
-                {t("run.abandon")}
-              </button>
-            </div>
-          )}
-        </div>
-      </header>
-
+    <section
+      className="xp-run"
+      data-choreo={enterChoreo ? "true" : undefined}
+      style={enterChoreo ? runChoreoVars() : undefined}
+      aria-label={t("run.inProgress", { name: mapName(view.mapId, view.map.name) })}
+    >
       {(error ?? menu.error) && (
         <div className="bk-error xp-run__error" role="alert">
           {error ?? menu.error}
@@ -357,73 +228,75 @@ export function RunView({
         <MapStage
           layout={layout}
           position={view.position}
+          nodeDone={view.nodeDone}
+          mapBgImage={view.map.bgImage}
           fog={fog}
           pickable={choices}
           selected={safeSelected}
+          hovered={hovered}
           previews={view.nodePreviews}
           busy={busy}
           onSelect={setSelected}
+          onHover={setHovered}
           onClear={() => setSelected(null)}
           onGo={moveTo}
-          popover={chatOpen ? null : detail}
-          popoverKey={`${safeSelected}:${view.nodeDone ? 1 : 0}`}
         />
 
-        {/* 左下：队伍按钮（卡面缩略 + 战力） */}
-        <button
-          type="button"
-          className="xp-dock xp-dock--squad"
-          data-tutorial-id="run-squad"
-          aria-expanded={drawer === "squad"}
-          onClick={() => setDrawer("squad")}
-        >
-          <span className="xp-dock__faces" aria-hidden data-no-light>
-            {squadCards.slice(0, 4).map((card) => (
-              <span key={card.userCardId} className="xp-dock__face">
-                <GameCardFace card={card.face} />
-              </span>
-            ))}
-          </span>
-          <span className="xp-dock__label">
-            <b>{t("run.squad", { n: squadCards.length })}</b>
-            <small className="bk-num">{t("run.power", { n: totalPower.toLocaleString("en-US") })}</small>
-          </span>
-        </button>
+        {/* 左上角：开放式科技地图信息 HUD */}
+        <MapInfoHUD
+          view={view}
+          diff={diff}
+          threatBump={threatBump}
+        />
 
-        {/* 右下：战利品 / 目标 */}
-        <div className="xp-dock-group">
-          <button type="button" className="xp-dock" data-tutorial-id="run-chat" aria-haspopup="dialog" onClick={() => setHistoryOpen(true)}>
-            <FiMessageCircle aria-hidden />
-            <span>{t("run.chatBtn")}</span>
-          </button>
-          <button type="button" className="xp-dock" data-tutorial-id="run-loot" aria-expanded={drawer === "loot"} onClick={() => setDrawer("loot")}>
-            <FiGift aria-hidden />
-            <span>{t("run.loot")}</span>
-            <b className="bk-num" data-has={pending.length > 0 || undefined}>
-              {pending.length}
-            </b>
-          </button>
-          <button
-            type="button"
-            className="xp-dock"
-            data-tutorial-id="run-goals"
-            aria-expanded={drawer === "objectives"}
-            onClick={() => setDrawer("objectives")}
-          >
-            <FiTarget aria-hidden />
-            <span>{t("run.goals")}</span>
-            <b className="bk-num">
-              {objectives.length > 0 ? `${metObjectives}/${objectives.length}` : `★${view.stars}`}
-            </b>
-          </button>
-        </div>
-
-        {/* 窄屏：选中格详情是贴底的卡片（宽屏用地图上的浮窗） */}
-        {!chatOpen && detail && (
-          <ChatSheet t={t} id={`${safeSelected}:${view.nodeDone ? 1 : 0}`} onClose={() => setSelected(null)}>
-            {detail}
-          </ChatSheet>
+        {/* 右侧固定：路线决策选项栏 */}
+        {!chatOpen && (
+          <RouteDecisionPanel
+            view={view}
+            layout={layout}
+            fog={fog}
+            choices={choices}
+            selected={safeSelected}
+            hovered={hovered}
+            diff={diff}
+            busy={busy}
+            menu={menu}
+            titleFor={titleFor}
+            onSelect={setSelected}
+            onHover={setHovered}
+            onGo={moveTo}
+            onEnterBattle={onEnterBattle}
+          />
         )}
+
+        {/* 左下角：群聊 / 战利品 / 目标 / 菜单 */}
+        <BottomLeftHudBar
+          pendingCount={pending.length}
+          objectivesCount={objectives.length}
+          metObjectives={metObjectives}
+          stars={view.stars}
+          drawer={drawer}
+          menuOpen={menuOpen}
+          menuRef={menuRef}
+          menu={menu}
+          atEnd={view.atEnd}
+          onOpenChat={() => setHistoryOpen(true)}
+          onOpenDrawer={setDrawer}
+          onToggleMenu={() => setMenuOpen((open) => !open)}
+          onCloseMenu={() => setMenuOpen(false)}
+        />
+
+        {/* 右下角：大号 HP + 出战卡牌缩略列 + 部队编制 + 帮助 */}
+        <SquadHudBar
+          runHp={runHp}
+          hpBasisTitle={hpBasisTitle}
+          squadCards={squadCards}
+          totalPower={totalPower}
+          drawer={drawer}
+          helpOpen={helpOpen}
+          onOpenSquad={() => setDrawer("squad")}
+          onToggleHelp={() => setHelpOpen((open) => !open)}
+        />
       </section>
       </div>
 
@@ -508,6 +381,29 @@ export function RunView({
       {drawer === "objectives" && (
         <Drawer side="right" title={t("run.goals")} onClose={closeDrawer}>
           <ObjectiveList items={objectives} />
+        </Drawer>
+      )}
+      {helpOpen && (
+        <Drawer side="right" title="远征操作说明" onClose={() => setHelpOpen(false)}>
+          <div className="xp-help-body">
+            <section>
+              <h4>棋盘与信息总览</h4>
+              <ul>
+                <li>左上角展示当前章节与模式、探索星数进度、威胁档位及本章有利属性。</li>
+                <li>等距棋盘以发光棋子 <b>YOU</b> 标记当前所在位置，前方分支会以不同配色路径标出。</li>
+                <li>右侧「路线选择」面板会列出所有可行分支与锁定分支；悬停或点击卡片可与棋盘高亮双向联动。</li>
+                <li>左键拖拽可平移视野，鼠标滚轮可缩放棋盘；偏移后可点击左下「回到当前位置」复位。</li>
+              </ul>
+            </section>
+            <section>
+              <h4>快捷键</h4>
+              <ul>
+                <li><kbd>Enter</kbd>：确认前往当前选中的路线（仅有一条路线时直接出发）。</li>
+                <li><kbd>Esc</kbd>：取消当前选中或关闭弹窗。</li>
+                <li><kbd>Space</kbd> / <kbd>1–4</kbd>：在剧情群聊中推进对话或快速选择回复。</li>
+              </ul>
+            </section>
+          </div>
         </Drawer>
       )}
     </section>

@@ -263,6 +263,7 @@ async function buildView(exec: Exec, exp: ExpRow): Promise<ExpeditionView> {
     if (mapNode) nodePreviews[nodeId] = nodePreview(nodeId, mapNode)
   }
   const currentPreview = nodePreviews[exp.position]
+  const favorableElements = summarizeMapMeta(exp.map).weaknesses
 
   return {
     id: exp.id,
@@ -288,6 +289,7 @@ async function buildView(exec: Exec, exp: ExpRow): Promise<ExpeditionView> {
     story: exp.nodeDone ? null : (currentPreview?.story ?? null),
     event: exp.nodeDone ? null : (currentPreview?.event ?? null),
     difficulty: difficultyStatus(exp.map, exp.threat),
+    ...(favorableElements.length > 0 ? { favorableElements } : {}),
     settlement: exp.settlement ?? null,
   }
 }

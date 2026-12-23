@@ -14,6 +14,7 @@ import type { ExpeditionView } from "@choke/shared/expedition/view"
 import { getMapWatermark } from "./chapterThemes"
 import { kindOf, layoutMap, stepCountOf } from "@/expedition/layout"
 import { baselineLineupOf, computeRunHp, formatMult, hpTone } from "@/expedition/metrics"
+import { ms, TIMING } from "@/expedition/resumeTransition"
 
 function formatClockHMS(ms: number): string {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000))
@@ -26,6 +27,7 @@ function formatClockHMS(ms: number): string {
 interface ActiveExpeditionBannerProps {
   view: ExpeditionView
   busy: boolean
+  resuming?: boolean
   onResume: () => void
   onSettle: () => void
   onAbandon: () => void
@@ -36,6 +38,7 @@ interface ActiveExpeditionBannerProps {
 export function ActiveExpeditionBanner({
   view,
   busy,
+  resuming,
   onResume,
   onSettle,
   onAbandon,
@@ -62,6 +65,15 @@ export function ActiveExpeditionBanner({
     <section
       className="xp-hud-banner"
       data-high-threat={isHighThreat ? "" : undefined}
+      data-resuming={resuming ? "true" : undefined}
+      style={
+        resuming
+          ? ({
+              "--xp-bn-stagger": `${ms(TIMING.bannerStagger)}ms`,
+              "--xp-bn-dur": `${ms(TIMING.bannerContentFadeDur)}ms`,
+            } as CSSProperties)
+          : undefined
+      }
       aria-label={t("banner.aria")}
     >
       {/* 裁切装饰底板：Stitch 卡片底图、氛围光、节奏曲线、章节巨型水印、顶部高光细线 */}

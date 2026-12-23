@@ -109,6 +109,8 @@ export type LaneRisk = (typeof LANE_RISKS)[number]
 const nodeBase = {
   /** 画地图用的坐标，服务端不关心 */
   pos: z.tuple([z.number(), z.number()]).optional(),
+  /** 节点级背景图路径（如 "/expedition-bg/prologue-boss.webp"），覆盖地图默认背景 */
+  bgImage: z.string().min(1).optional(),
   title: z.string().optional(),
   /** 分叉选择卡片上的一句话提示（"前方信号平稳"这类）；不写就按节点类型显示默认文案 */
   hint: z.string().min(1).max(60).optional(),
@@ -264,6 +266,8 @@ export const mapSchema = z.strictObject({
   generate: mapGeneratorSchema.optional(),
   /** 通关奖励：整张图走到终点时发，掉落表 id */
   rewards: id.optional(),
+  /** 章节/地图默认背景图路径（如 "/expedition-bg/prologue.webp"） */
+  bgImage: z.string().min(1).optional(),
   difficulty: difficultySchema.optional(),
   /** 写了通关目标：通关星数 = 达成的目标数（决定星级加成档位）；不写还是按战斗星数折算 */
   objectives: z.array(objectiveSchema).max(3).optional(),

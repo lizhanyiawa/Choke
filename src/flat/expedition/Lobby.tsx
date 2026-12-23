@@ -35,6 +35,7 @@ interface LobbyProps {
   /** 没结束的那一次（active / suspended） */
   current: ExpeditionView | null
   busy: boolean
+  resuming?: boolean
   onResume: () => void
   onSettle: () => void
   /** 页面负责弹确认 */
@@ -50,6 +51,7 @@ export function Lobby({
   onRetry,
   current,
   busy,
+  resuming,
   onResume,
   onSettle,
   onAbandon,
@@ -150,8 +152,8 @@ export function Lobby({
   const activeVisual = selectedMap ? getChapterVisual(selectedMap, selectedIndex) : null
 
   useEffect(() => {
-    onAmbientChange?.(activeVisual, kindPhase)
-  }, [activeVisual, kindPhase, onAmbientChange])
+    onAmbientChange?.(activeVisual, resuming ? "exiting" : kindPhase)
+  }, [activeVisual, kindPhase, onAmbientChange, resuming])
 
   // 这一屏唯一的粉色主按钮：有横幅时在横幅上；没有横幅时给第一张能开始的图
   const primaryId = current ? null : (shown.find((m) => m.startable)?.id ?? null)
@@ -160,6 +162,7 @@ export function Lobby({
     <div
       className="fl-page xp-lobby"
       data-has-banner={current ? "" : undefined}
+      data-resuming={resuming ? "true" : undefined}
       data-tab-switched={tabSwitched ? "" : undefined}
       style={
         activeVisual
@@ -203,6 +206,7 @@ export function Lobby({
         <ActiveExpeditionBanner
           view={current}
           busy={busy}
+          resuming={resuming}
           onResume={onResume}
           onSettle={onSettle}
           onAbandon={onAbandon}
@@ -229,7 +233,7 @@ export function Lobby({
         <ChapterAccordion
           key={shownKind}
           maps={shown}
-          phase={kindPhase}
+          phase={resuming ? "exiting" : kindPhase}
           selectedId={selectedId}
           now={now}
           blocked={current !== null}

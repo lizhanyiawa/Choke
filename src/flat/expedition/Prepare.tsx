@@ -15,7 +15,6 @@ import { CardSearch } from "@/flat/cards/CardPages"
 import { CardFilterWell, FilterTagRow, useCardFilterTags } from "@/flat/cards/OwnedCardLibrary"
 import { navigate } from "@/flat/router"
 import { useFlat } from "@/flat/context"
-import { FlatDialog } from "@/flat/ui/FlatDialog"
 import { FlatSelect } from "@/flat/ui/FlatSelect"
 import { useLocale } from "@/i18n/locale"
 import { localizeLockReason, mapName, mapSummary } from "@/i18n/maps"
@@ -956,7 +955,12 @@ export function Prepare({
       .filter((r) => allowedBy(alloc, r) && !unavailable(r))
       .map(toAutoCard)
     const want = map.deckSize
-    const chosen = autoLineup(pool, want, {}, { fieldSize: alloc.slots }).map((pick) => pick.key)
+    const chosen = autoLineup(
+      pool,
+      want,
+      {},
+      { fieldSize: alloc.slots, apCap: alloc.apUpgrade ? UPGRADED_AP_MAX : BASE_AP_MAX },
+    ).map((pick) => pick.key)
     if (chosen.length === 0) {
       notify(t("prep.notify.noCards"), "info")
       return
@@ -1028,6 +1032,19 @@ export function Prepare({
     </button>
   )
   const nearEnd = endsWithinHour(map.endsAt)
+  const confirmTitleId = useId()
+
+  useEffect(() => {
+    if (!confirming) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !busy) {
+        event.stopPropagation()
+        setConfirming(false)
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [confirming, busy])
 
   const starting = useRef(false)
   const start = async () => {
@@ -1048,6 +1065,79 @@ export function Prepare({
       setBusy(false)
     }
   }
+
+  const confirmSheet = confirming ? (
+    <>
+      <div
+        className={`xp-prep__confirm-scrim${narrow ? " is-fixed" : ""}`}
+        aria-hidden="true"
+        onClick={() => {
+          if (!busy) setConfirming(false)
+        }}
+      />
+      <section
+        className={`xp-prep__confirm-sheet${narrow ? " is-fixed" : ""}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={confirmTitleId}
+      >
+        <header className="xp-prep__confirm-head">
+          <h2 id={confirmTitleId}>
+            <i aria-hidden="true">/</i>
+            <span>{t("prep.confirm.title")}</span>
+          </h2>
+          <button
+            type="button"
+            className="xp-prep__confirm-close"
+            onClick={() => setConfirming(false)}
+            disabled={busy}
+            aria-label={t("prep.confirm.cancel")}
+          >
+            <LuX aria-hidden="true" />
+          </button>
+        </header>
+        <p className="bk-note">{t("prep.lockText")}</p>
+        <dl className="xp-prep__confirm">
+          <div>
+            <dt>{t("prep.confirm.map")}</dt>
+            <dd>{mapName(map.id, map.name)}</dd>
+          </div>
+          <div>
+            <dt>{t("prep.confirm.cards")}</dt>
+            <dd>
+              {t("prep.confirm.cardsDetail", { n: picked.length, slots: alloc.slots, hp: previewMetrics.baseHp.toLocaleString("en-US") })}
+            </dd>
+          </div>
+          <div>
+            <dt>{t("prep.confirm.points")}</dt>
+            <dd>
+              {cost} / {points}
+            </dd>
+          </div>
+        </dl>
+        {visibleBench.length < benchCount && (
+          <p className="xp-prep__warn">{t("prep.warn.benchShort", { n: visibleBench.length, max: benchCount })}</p>
+        )}
+        {nearEnd && (map.kind === "daily" || map.kind === "weekly") && (
+          <p className="xp-prep__warn">{t("prep.warn.confirmNearEnd")}</p>
+        )}
+        <div className="xp-dialog-actions">
+          <button type="button" className="bk-btn" onClick={() => setConfirming(false)} disabled={busy}>
+            {t("prep.confirm.cancel")}
+          </button>
+          <button
+            type="button"
+            className="bk-btn bk-btn--main"
+            data-telemetry="expedition.start"
+            onClick={start}
+            disabled={busy}
+          >
+            {busy ? t("prep.confirm.busy") : t("prep.confirm.ok")}
+          </button>
+        </div>
+      </section>
+    </>
+  ) : null
 
   const totalPages = Math.max(1, Math.ceil(shown.length / pageSize))
   const safePage = Math.min(page, totalPages)
@@ -1342,7 +1432,7 @@ export function Prepare({
             aria-label={t("prep.pool.title")}
             data-drop-pool="true"
           >
-              <div className="xp-prep__pool-head">
+              <div className="xp-prep__pool-head" inert={confirming || undefined}>
                 {/* 常驻主条：标题 · 搜索 · 筛选开关 · 远征快捷芯片 · 排序 */}
                 <div className="xp-prep__filter-bar" data-tutorial-id="prep-pool">
                   <div className="xp-prep__zone-title">
@@ -1383,7 +1473,7 @@ export function Prepare({
                 )}
               </div>
 
-              <div className="xp-prep__pool-body">
+              <div className="xp-prep__pool-body" inert={confirming || undefined}>
                 {/* 展开：浮在卡格上方的毛玻璃筛选舱（不挤卡格高度），条件排两列；最后两组是远征专属条件 */}
                 {filterOpen && (
                   <div
@@ -1486,7 +1576,7 @@ export function Prepare({
               </div>
 
               {/* 底部分页条：按当前每行列数的 3~7 倍整数排布，避免最后一行留白 */}
-              <div className="xp-prep__pager">
+              <div className="xp-prep__pager" inert={confirming || undefined}>
                 <div className="xp-prep__page-size" role="group" aria-label={t("prep.page.sizeAria")}>
                   <span>{t("prep.page.per")}</span>
                   {PAGE_ROW_OPTIONS.map((rc) => {
@@ -1534,6 +1624,7 @@ export function Prepare({
                   </button>
                 </div>
               </div>
+              {confirmSheet}
             </section>
           )}
           </div>
@@ -1700,49 +1791,7 @@ export function Prepare({
         </aside>
       </div>
 
-      {confirming && (
-        <FlatDialog title={t("prep.confirm.title")} onClose={() => setConfirming(false)} busy={busy}>
-          <p className="bk-note">{t("prep.lockText")}</p>
-          <dl className="xp-prep__confirm">
-            <div>
-              <dt>{t("prep.confirm.map")}</dt>
-              <dd>{mapName(map.id, map.name)}</dd>
-            </div>
-            <div>
-              <dt>{t("prep.confirm.cards")}</dt>
-              <dd>
-                {t("prep.confirm.cardsDetail", { n: picked.length, slots: alloc.slots, hp: previewMetrics.baseHp.toLocaleString("en-US") })}
-              </dd>
-            </div>
-            <div>
-              <dt>{t("prep.confirm.points")}</dt>
-              <dd>
-                {cost} / {points}
-              </dd>
-            </div>
-          </dl>
-          {visibleBench.length < benchCount && (
-            <p className="xp-prep__warn">{t("prep.warn.benchShort", { n: visibleBench.length, max: benchCount })}</p>
-          )}
-          {nearEnd && (map.kind === "daily" || map.kind === "weekly") && (
-            <p className="xp-prep__warn">{t("prep.warn.confirmNearEnd")}</p>
-          )}
-          <div className="xp-dialog-actions">
-            <button type="button" className="bk-btn" onClick={() => setConfirming(false)} disabled={busy}>
-              {t("prep.confirm.cancel")}
-            </button>
-            <button
-              type="button"
-              className="bk-btn bk-btn--main"
-              data-telemetry="expedition.start"
-              onClick={start}
-              disabled={busy}
-            >
-              {busy ? t("prep.confirm.busy") : t("prep.confirm.ok")}
-            </button>
-          </div>
-        </FlatDialog>
-      )}
+      {narrow && confirmSheet && createPortal(confirmSheet, document.body)}
 
       {picking && (
         <PickerSheet

@@ -2,7 +2,7 @@ import type { BattleAction } from "../battle/actions"
 import type { EncounterSpec, EncounterSummary } from "../battle/content"
 import type { ExpeditionAllocation } from "../expedition-points"
 import type { ChipSnapshot } from "../mod-chips/rules"
-import type { CardFaceData } from "../types"
+import type { CardFaceData, Element } from "../types"
 import type { EventOption, MapDef, MapNode, Reward, StoryLine } from "./content"
 import type { DifficultyStatus } from "./difficulty"
 
@@ -179,5 +179,7 @@ export interface ExpeditionView {
   event: ExpeditionEventView | null
   /** 当前难度：威胁值、档位、这一档的血量和掉落倍率、下一档要多少威胁值；前端直接展示，不用自己算 */
   difficulty: DifficultyStatus
+  /** 地图推荐/有利属性（与准备页「弱点/有利属性」同源；无则省略） */
+  favorableElements?: Element[]
   settlement: ExpeditionSettlement | null
 }
