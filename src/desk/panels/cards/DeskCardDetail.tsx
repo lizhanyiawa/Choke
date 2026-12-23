@@ -91,7 +91,7 @@ export function CardDetail(props: CardDetailProps & { hud?: boolean }) {
     return () => window.removeEventListener("tutorial:detail-tab", onSwitchTab)
   }, [readOnly])
   const {
-    progress, marketUnlocked, listingNote, dialogRef, face, loadFailures, close, hero, cap, conCap,
+    progress, marketUnlocked, listingNote, dialogRef, face, loadFailures, close, handleBackdropClick, hero, cap, conCap,
     need, maxed, canLevel, btCoins, ownShardCount, sameCardFuel, resonatedSources,
     availableMirrors, expPct, expRoom, dismantleEssence, dismantleExp, bp, levelUp, allocateExp,
     doReroll, askList, confirmPending, current, busy, message, pending,
@@ -110,7 +110,7 @@ export function CardDetail(props: CardDetailProps & { hud?: boolean }) {
       aria-modal="true"
       aria-label={current.name}
       ref={dialogRef}
-      onClick={close}
+      onClick={handleBackdropClick}
     >
       <div className="card-detail__panel" data-light onClick={(event) => event.stopPropagation()}>
 

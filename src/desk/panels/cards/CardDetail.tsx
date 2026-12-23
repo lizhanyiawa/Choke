@@ -33,7 +33,7 @@ export function CardDetail(props: CardDetailProps) {
   const { userId, onChanged, readOnly = false } = props
   const [tab, setTab] = useState<"train" | "skills" | "manage">(readOnly ? "skills" : "train")
   const {
-    progress, marketUnlocked, listingNote, dialogRef, face, loadFailures, close, hero, cap, conCap,
+    progress, marketUnlocked, listingNote, dialogRef, face, loadFailures, close, handleBackdropClick, hero, cap, conCap,
     need, maxed, canLevel, btCoins, ownShardCount, sameCardFuel, resonatedSources,
     availableMirrors, canAscend, expPct, expRoom, dismantleEssence, dismantleExp, bp, levelUp, allocateExp,
     doReroll, enhance, reroll, askList, confirmPending, current, busy, message,
@@ -49,7 +49,7 @@ export function CardDetail(props: CardDetailProps) {
       aria-modal="true"
       aria-label={current.name}
       ref={dialogRef}
-      onClick={close}
+      onClick={handleBackdropClick}
     >
       <div className="card-detail__panel" data-light onClick={(event) => event.stopPropagation()}>
         <button type="button" className="card-detail__close" onClick={close} aria-label={t("desk.cards.close")}>

@@ -64,6 +64,12 @@ export interface RoleProfile {
   burst: number
   /** 主动攻击技覆盖的属性（去重） */
   attackElements: Element[]
+  /** 主动技能里的最低 AP 费用；全被动时为 null */
+  minActiveAp: number | null
+  /** 是否有 1–2 AP 的低费主动技 */
+  hasLowAp: boolean
+  /** 是否有 >= 3 AP 的中高费主动技 */
+  hasHighAp: boolean
   /** 续航减伤：治疗、防御、嘲讽、被动回血，或者本身是坦克 */
   sustain: boolean
   /** 增益辅助：增益、回 AP、减益、控制、打断 */
@@ -89,6 +95,9 @@ function computeProfile(skillIds: readonly string[], job: Job | undefined): Role
   let activeSkills = 0
   let attackSkills = 0
   let burst = 0
+  let minActiveAp: number | null = null
+  let hasLowAp = false
+  let hasHighAp = false
   let sustain = job === "tank"
   let support = false
   const attackElements = new Set<Element>()
@@ -100,6 +109,9 @@ function computeProfile(skillIds: readonly string[], job: Job | undefined): Role
       continue
     }
     activeSkills += 1
+    minActiveAp = minActiveAp === null ? def.ap : Math.min(minActiveAp, def.ap)
+    if (def.ap <= 2) hasLowAp = true
+    if (def.ap >= 3) hasHighAp = true
     if (def.kind === "damage" && (def.power ?? 0) > 0) {
       attackSkills += 1
       attackElements.add(def.element)
@@ -108,7 +120,17 @@ function computeProfile(skillIds: readonly string[], job: Job | undefined): Role
     if (SUSTAIN_KINDS.has(def.kind)) sustain = true
     if (SUPPORT_KINDS.has(def.kind)) support = true
   }
-  return { activeSkills, attackSkills, burst, attackElements: [...attackElements], sustain, support }
+  return {
+    activeSkills,
+    attackSkills,
+    burst,
+    attackElements: [...attackElements],
+    minActiveAp,
+    hasLowAp,
+    hasHighAp,
+    sustain,
+    support,
+  }
 }
 
 export type Duty = "attack" | "sustain" | "support"
@@ -126,6 +148,8 @@ export interface AutoPick {
 export interface AutoOptions {
   /** 上场几张，默认 4；其余算替补 */
   fieldSize?: number
+  /** 当前配置的 AP 上限，用于约束与平衡低/高费技能配比 */
+  apCap?: number
 }
 
 interface Entry {
@@ -154,18 +178,37 @@ function attackElementsOf(entries: readonly Entry[]): Set<Element> {
  * 上场阵容的评分：职责齐全远比单卡战力重要。
  * 主力输出 > 续航 > 辅助 > 属性覆盖 > 职业分散 > 战力；全被动的卡重罚，保证不会带一张只能站桩的卡出门。
  */
-function fieldScore(field: readonly Entry[]): number {
+function fieldScore(field: readonly Entry[], apCap?: number): number {
   let score = 0
   const profiles = field.map((entry) => entry.profile)
   if (profiles.some((p) => p.burst >= BURST_EFFICIENCY)) score += 1000
   else if (profiles.some((p) => p.attackSkills > 0)) score += 500
-  score -= profiles.filter((p) => p.activeSkills === 0).length * 800
+  // 强力避免全被动卡上场（只有实在没主动卡时才会补位）
+  score -= profiles.filter((p) => p.activeSkills === 0).length * 2500
+  if (apCap !== undefined) {
+    score -= profiles.filter((p) => p.minActiveAp !== null && p.minActiveAp > apCap).length * 1500
+  }
   if (profiles.some((p) => p.sustain)) score += 300
   if (profiles.some((p) => p.support)) score += 200
   score += Math.min(profiles.filter((p) => p.attackSkills > 0).length, 2) * 100
   const covered = attackElementsOf(field).size
   score += Math.min(covered, MIN_ELEMENT_COVER) * 150 + Math.max(0, Math.min(covered, 6) - MIN_ELEMENT_COVER) * 30
   score += new Set(field.map((entry) => entry.card.job)).size * 40
+
+  // AP 费用曲线均衡：避免全 3-4 费卡手，也避免全 1-2 费缺爆发
+  const activeProfiles = profiles.filter((p) => p.activeSkills > 0)
+  if (field.length >= 2 && activeProfiles.length >= 2) {
+    const lowCount = activeProfiles.filter((p) => p.hasLowAp).length
+    const highOnlyCount = activeProfiles.filter((p) => !p.hasLowAp && p.hasHighAp).length
+    score += Math.min(lowCount, 2) * 140
+    if (lowCount === 0) score -= 220
+    if ((apCap ?? 4) >= 3) {
+      if (activeProfiles.some((p) => p.hasHighAp)) score += 120
+      const highOnlyCap = Math.ceil(field.length / 2)
+      if (highOnlyCount > highOnlyCap) score -= (highOnlyCount - highOnlyCap) * 90
+    }
+  }
+
   score += field.reduce((sum, entry) => sum + entry.rel * 100, 0)
   return score
 }
@@ -177,7 +220,7 @@ function benchScore(entry: Entry, team: readonly Entry[]): number {
   const sameJob = team.filter((member) => member.card.job === entry.card.job).length
   let score = entry.rel * 60 + gain * 50
   score += sameJob === 0 ? 80 : sameJob === 1 ? 30 : 0
-  if (entry.profile.activeSkills === 0) score -= 200
+  if (entry.profile.activeSkills === 0) score -= 800
   return score
 }
 
@@ -202,6 +245,9 @@ function candidatePool(ranked: readonly Entry[]): Entry[] {
   const pool = new Map<number, Entry>()
   const add = (entries: readonly Entry[]) => entries.forEach((entry) => pool.set(entry.card.key, entry))
   add(ranked.slice(0, 24))
+  add(ranked.filter((e) => e.profile.activeSkills > 0).slice(0, 12))
+  add(ranked.filter((e) => e.profile.hasLowAp).slice(0, 6))
+  add(ranked.filter((e) => e.profile.hasHighAp).slice(0, 6))
   add(ranked.filter((e) => e.profile.burst >= BURST_EFFICIENCY).slice(0, 6))
   add(ranked.filter((e) => e.profile.attackSkills > 0).slice(0, 6))
   add(ranked.filter((e) => e.profile.sustain && e.profile.activeSkills > 0).slice(0, 6))
@@ -218,16 +264,16 @@ function replaceAt<T>(list: readonly T[], index: number, item: T): T[] {
 }
 
 /** 从一个起始上场阵容出发，每轮做一次最划算的单卡替换，直到再换不涨分（结果固定） */
-function climb(start: Entry[], pool: readonly Entry[]): Entry[] {
+function climb(start: Entry[], pool: readonly Entry[], apCap?: number): Entry[] {
   let field = [...start]
-  let score = fieldScore(field)
+  let score = fieldScore(field, apCap)
   for (let round = 0; round < 40; round++) {
     let best: { index: number; entry: Entry; score: number } | null = null
     for (let index = 0; index < field.length; index++) {
       for (const entry of pool) {
         if (field.some((member) => member.card.key === entry.card.key)) continue
         const next = replaceAt(field, index, entry)
-        const nextScore = fieldScore(next)
+        const nextScore = fieldScore(next, apCap)
         if (nextScore > score + 1e-9 && (!best || nextScore > best.score + 1e-9)) {
           best = { index, entry, score: nextScore }
         }
@@ -261,7 +307,7 @@ export function autoLineup(
   const fieldSize = Math.min(size, Math.max(0, options.fieldSize ?? DEFAULT_FIELD_SIZE), ranked.length)
   const pool = candidatePool(ranked)
 
-  const field = fieldSize > 0 ? climb(pool.slice(0, fieldSize), pool) : []
+  const field = fieldSize > 0 ? climb(pool.slice(0, fieldSize), pool, options.apCap) : []
   const taken = new Set(field.map((entry) => entry.card.key))
   const bench: Entry[] = []
   while (field.length + bench.length < size) {

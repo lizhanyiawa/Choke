@@ -272,6 +272,27 @@ await test("换人建议：卡池里没有合适的卡就返回 null", () => {
   assert.equal(suggestLineupFix(field, field, [], "noSustain"), null)
 })
 
+await test("AP 曲线均衡：高战力全是 3-4 费时，会自动混入低费主动卡，且避开超过 apCap 的卡", () => {
+  const lowAtk = all.find((s) => isActive(s) && s.kind === "damage" && s.ap <= 2)
+  const highAtk = all.find((s) => isActive(s) && s.kind === "damage" && s.ap >= 3)
+  const fourAp = all.find((s) => isActive(s) && s.ap >= 4)
+  assert.ok(lowAtk && highAtk && fourAp, "需要低费、高费及 >=4 费主动技能")
+  const pool = [
+    card(1, "warrior", 900, [fourAp.id]),
+    card(2, "mage", 880, [highAtk.id]),
+    card(3, "tank", 860, [highAtk.id]),
+    card(4, "support", 840, [highAtk.id]),
+    card(5, "warrior", 400, [lowAtk.id]),
+    card(6, "mage", 380, [lowAtk.id]),
+  ]
+  const field = fieldKeys(autoLineup(pool, 4, {}, { fieldSize: 4, apCap: 3 }))
+  assert.ok(!field.includes(1), "不应选入最低主动 AP 超过 apCap=3 的卡")
+  const lowCount = field
+    .map((k) => pool.find((c) => c.key === k)!)
+    .filter((c) => roleProfileOf(c.skillIds, c.job).hasLowAp).length
+  assert.ok(lowCount >= 1, "首发阵容应至少混入低费主动技能卡")
+})
+
 console.log(`\n${count} 项检查，未通过 ${failures.length}`)
 if (failures.length > 0) {
   console.log(failures.join("\n"))

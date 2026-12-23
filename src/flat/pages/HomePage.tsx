@@ -451,7 +451,11 @@ export function HomePage() {
           </Link>
 
           {/* 2. 次最上面：远征出击（长方形副按钮） */}
-          <Link className="arc-banner-btn arc-banner-btn--sub arc-glass-console" to={FLAT_ROUTES.expedition}>
+          <Link
+            className="arc-banner-btn arc-banner-btn--sub arc-glass-console"
+            to={FLAT_ROUTES.expedition}
+            data-tutorial-id="flat-expedition-entry"
+          >
             <div className="arc-banner-btn__copy">
               <span className="arc-banner-btn__sub">
                 {currentExp

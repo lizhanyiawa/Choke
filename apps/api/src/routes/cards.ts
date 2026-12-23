@@ -160,8 +160,9 @@ async function queryPublicCards(query: {
     (!query.rarity && !query.country && !query.q
       ? publicStats?.total
       : undefined)
+  // 已限定稀有度时不再按 CASE 排序，否则用不上 (card_type, rarity, pp, id) 索引
   const orderBy =
-    query.sort === "rarity"
+    query.sort === "rarity" && !query.rarity
       ? [desc(RARITY_RANK), sql`${cards.pp} desc nulls last`]
       : query.sort === "name"
         ? [asc(cards.name)]
@@ -397,7 +398,7 @@ export async function cardRoutes(app: FastifyInstance) {
     const where = and(...filters)
 
     const orderBy =
-      query.sort === "rarity"
+      query.sort === "rarity" && !query.rarity
         ? [desc(RARITY_RANK), sql`${cards.pp} desc nulls last`]
         : query.sort === "name"
           ? [asc(cards.name)]

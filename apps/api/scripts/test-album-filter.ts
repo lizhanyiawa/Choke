@@ -246,7 +246,7 @@ const { ACCEPT_LEGACY_SESSION, SESSION_TTL_MS } = await import("../src/auth/env"
 const legacy = `${userId}.${sign(userId)}`
 assert.ok(isLegacySession(legacy))
 assert.equal(readSession(legacy), ACCEPT_LEGACY_SESSION ? userId : null)
-const expired = makeSession(userId, Date.now() - SESSION_TTL_MS - 1)
+const expired = makeSession(userId, 0, Date.now() - SESSION_TTL_MS - 1)
 for (const cookie of [expired, `${legacy}x`]) {
   const res = await app.inject({
     method: "GET", headers: { cookie: `${COOKIE_NAME}=${cookie}` }, url: `/users/${userId}/cards`,

@@ -2064,8 +2064,16 @@ a.arc-hud-chip:hover {
 
 .arc-bounty-slim .arc-bounty__tag {
   font-size: 19px;
-  font-style: italic;
+  font-style: normal;
+  color: var(--arc-osu-text, var(--arc-osu));
   letter-spacing: 0.04em;
+  text-shadow: 0 0 12px color-mix(in srgb, var(--arc-osu) 28%, transparent);
+}
+
+.arc-bounty-slim .arc-bounty__tag::before {
+  content: "/";
+  color: var(--arc-osu);
+  font-weight: 900;
 }
 
 .arc-bounty__status {

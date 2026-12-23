@@ -20,6 +20,8 @@ const RETRACT_SETTLE_MS = 220
 /** 每轮间隔约 4.5s */
 const REST_MS = 4500
 const FETCH_LIMIT = 24
+/** 只是装饰动画：起点不取太深，免得数据库为它翻过几万行 */
+const MAX_OFFSET = 500
 /** 品质高于传说（即神话、棱彩）的卡片，背后带对应品质颜色的径向光晕背衬 */
 const GLOW_FROM = RARITIES.indexOf("Mythic")
 
@@ -40,7 +42,7 @@ function facesOf(rarity: Rarity): Promise<CardFaceData[]> {
     cached = (async () => {
       const stats = await fetchCardStats().catch(() => null)
       const count = stats?.byRarity[rarity] ?? 0
-      const offset = Math.floor(Math.random() * Math.max(1, count - FETCH_LIMIT + 1))
+      const offset = Math.floor(Math.random() * Math.max(1, Math.min(MAX_OFFSET, count - FETCH_LIMIT) + 1))
       const page = await fetchCodexPage({ rarity, limit: FETCH_LIMIT, offset })
       return page.rows.map((row) => defToFace(row))
     })().catch(() => {

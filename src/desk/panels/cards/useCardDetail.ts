@@ -1,4 +1,4 @@
-import { useReducer, useEffect, useMemo, useRef, useState } from "react"
+import { useReducer, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react"
 
 import { playSfx } from "@/audio/sfx"
 import { battlePower } from "@/card/data"
@@ -22,7 +22,7 @@ import type { Rarity } from "@choke/shared/types"
 import { useT, translate } from "@/i18n/messages"
 import { useModal } from "@/ui/useModal"
 
-import { emitTutorialEvent } from "@/tutorial/events"
+import { emitTutorialEvent, TUTORIAL_CLOSE_PANEL_EVENT } from "@/tutorial/events"
 import { useTutorialProgress } from "@/tutorial/store"
 import { isModuleUnlocked, lockHintOf } from "@/tutorial/unlocks"
 
@@ -148,6 +148,31 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
   }
 
   // Esc 先收起确认条，再关弹窗
+  /** 教程期间防误触：仅点击弹窗左右两侧空白区域时才允许暂时关闭，避免点到上下方的对话框区域误关 */
+  const handleBackdropClick = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (document.querySelector(".tut-layer")) {
+      const panel = event.currentTarget.querySelector<HTMLElement>(".card-detail__panel")
+      if (panel) {
+        const rect = panel.getBoundingClientRect()
+        if (event.clientX >= rect.left && event.clientX <= rect.right) {
+          return
+        }
+      }
+    }
+    close()
+  }
+
+  const closeRef = useRef(close)
+  useEffect(() => {
+    closeRef.current = close
+  })
+
+  useEffect(() => {
+    const onTutorialClose = () => closeRef.current()
+    window.addEventListener(TUTORIAL_CLOSE_PANEL_EVENT, onTutorialClose)
+    return () => window.removeEventListener(TUTORIAL_CLOSE_PANEL_EVENT, onTutorialClose)
+  }, [])
+
   useModal(dialogRef, {
     onClose: () => (pending ? setPending(null) : close()),
   })
@@ -759,7 +784,7 @@ export function useCardDetail({ card, userId, readOnly = false, onClose, onChang
 
   return {
     listingNote: MOD_SYSTEM_ENABLED && current.chips?.length ? t("market.chipsStay") : t("desk.cards.listingNote"),
-    progress, marketUnlocked, dialogRef, face, loadFailures, close, hero, cap, conCap,
+    progress, marketUnlocked, dialogRef, face, loadFailures, close, handleBackdropClick, hero, cap, conCap,
     need, maxed, canLevel, btCoins, ownShardCount, sameCardFuel, resonatedSources,
     availableMirrors, canAscend, expPct, expRoom, dismantleEssence, dismantleExp, reroll, bp, levelUp, allocateExp,
     subJob, unlockedSubJobs, unlockSubJob, switchSubJob, shardAscendCost,
