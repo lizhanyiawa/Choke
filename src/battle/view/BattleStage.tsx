@@ -45,6 +45,8 @@ import { TestEnemyPicker } from "./TestEnemyPicker"
 import { IntentIcon, SupportKindIcon, TutorialTip, elementColor, elementLabel } from "../stageShared"
 import { BattleBackdrop } from "../BattleBackdrop"
 import { BattleVfxLayer, type VfxHandle } from "../BattleVfxLayer"
+import { BattleHitVfx, resolveHitKind, type BattleHitVfxHandle, type HitKind } from "./BattleHitVfx"
+import { HpDrainPillar, type HpDrainPillarHandle } from "./HpDrainPillar"
 import type { BattleState, EnemyIntent } from "@choke/shared/battle/types"
 import stageCss from "./choke-battle.css?inline"
 import fxCss from "../battle-fx.css?inline"
@@ -53,14 +55,6 @@ const AP_SLOTS = 10
 /** 结算层亮起后，第一颗星盖下去的时刻和每颗星的间隔（毫秒）；choke-battle.css 里的延时与之对应 */
 const RESULT_STAR_DELAY = 620
 const RESULT_STAR_GAP = 260
-
-/**
- * 「外低内高」阶梯折线血条 SVG 路径（viewBox="0 0 460 54"）
- * - BOSS 血条（左）：外侧左段处于下方 (y=26..50)，在 x=250..278 处向上 45° 折起，内侧右段处于上方 (y=6..30) 贴合中央 Round 盾章
- * - 我方血条（右）：内侧左段处于上方 (y=6..30)，在 x=182..210 处向下 45° 折落，外侧右段处于下方 (y=26..50)
- */
-const BOSS_GAUGE_POLYGON = "4,26 250,26 278,6 456,6 448,30 286,30 258,50 14,50"
-const PARTY_GAUGE_POLYGON = "4,6 182,6 210,26 456,26 446,50 202,50 174,30 12,30"
 
 interface Props {
   battle: BattleState | null
@@ -220,15 +214,7 @@ export function BattleStage({
   const [resultShown, setResultShown] = useState(battle?.phase === "won" || battle?.phase === "lost")
   const [pickerOpen, setPickerOpen] = useState(false)
 
-  // 实时演出横幅与扣血垂直光柱状态
-  const [cutinBanner, setCutinBanner] = useState<{
-    seq: number
-    actor: "card" | "support" | "preemptive" | "enemy"
-    title: string
-    subtitle: string
-    element: Element
-  } | null>(null)
-  const cutinSeq = useRef(0)
+  // 实时打击与扣血演出状态
   const [slashKey, setSlashKey] = useState(0)
   const [laserTargets, setLaserTargets] = useState<number[]>([])
   const [guardChipSlot, setGuardChipSlot] = useState<number | null>(null)
@@ -237,16 +223,15 @@ export function BattleStage({
   // 引擎真实血量。事件播完后落到这里，而不是清空：清空会让下一轮一开始就先显示最终值，再被首个事件拉高
   const hpTruth = useRef<{ party?: number; enemy?: number }>({})
   const liveHp = useRef<{ party: number; enemy: number }>({ party: 0, enemy: 0 })
-  const [lossPillars, setLossPillars] = useState<
-    { id: number; side: "boss" | "party"; left: number; width: number }[]
-  >([])
-  const pillarId = useRef(1)
 
   const stageRef = useRef<HTMLDivElement | null>(null)
   const hurtTintRef = useRef<HTMLDivElement | null>(null)
   const bossRef = useRef<HTMLElement | null>(null)
   const comboRef = useRef<HTMLDivElement | null>(null)
   const vfxRef = useRef<VfxHandle | null>(null)
+  const hitVfxRef = useRef<BattleHitVfxHandle | null>(null)
+  const drainPillarRef = useRef<HpDrainPillarHandle | null>(null)
+  const testHitIdxRef = useRef(0)
   const cardRefs = useRef<(HTMLDivElement | null)[]>([])
   const battleIdentity = useRef("")
   const lastSeq = useRef(battle?.actionSeq ?? 0)
@@ -288,22 +273,6 @@ export function BattleStage({
       playTimers.clear()
     }
   }, [])
-
-  // 扣血光柱：从实际掉血的那一段血条位置垂直冲顶（位置以 .choke-bent-gauges 宽度的百分比计）
-  const spawnLossPillar = useCallback(
-    (side: "boss" | "party", beforePct: number, afterPct: number) => {
-      if (beforePct <= afterPct) return
-      const id = pillarId.current++
-      const start = side === "boss" ? 0.407 + 0.4598 * afterPct : 53.607 + 0.4598 * (100 - beforePct)
-      const end = side === "boss" ? 0.407 + 0.4598 * beforePct : 53.607 + 0.4598 * (100 - afterPct)
-      const raw = end - start
-      const width = Math.max(0.85, raw)
-      const left = raw < 0.85 ? (side === "boss" ? start : end) - width / 2 : start
-      setLossPillars((prev) => [...prev, { id, side, left, width }])
-      later(() => setLossPillars((prev) => prev.filter((p) => p.id !== id)), 520)
-    },
-    [later],
-  )
 
   const popup = useCallback(
     (
@@ -383,6 +352,8 @@ export function BattleStage({
     if (!battle) {
       clearPlayback()
       vfxRef.current?.clear()
+      hitVfxRef.current?.clear()
+      drainPillarRef.current?.clear()
       battleIdentity.current = ""
       lastSeq.current = 0
       hpTruth.current = {}
@@ -424,7 +395,11 @@ export function BattleStage({
     }
     hpTruth.current = truth
     const syncedBefore = { ...liveHp.current }
-    laterPlayback(() => setHpView(syncedBefore), 0)
+    laterPlayback(() => {
+      setHpView(syncedBefore)
+      setLaserTargets([])
+      setGuardChipSlot(null)
+    }, 0)
     const partyMax = Math.max(1, teamHpOf(battle).max)
     const enemyMax = Math.max(1, battle.enemy.hpMax)
 
@@ -435,14 +410,6 @@ export function BattleStage({
           // 敌人出招是预警的低音，我方出招是一道风声
           playSfx(event.actor === "enemy" ? "warn" : "cutin")
           if (event.actor !== "enemy") vfxRef.current?.anticipate(event.element)
-          const seq = ++cutinSeq.current
-          setCutinBanner({
-            seq,
-            actor: event.actor,
-            title: event.title,
-            subtitle: event.subtitle,
-            element: event.element,
-          })
           if (event.cardIndex != null) {
             const node = cardRefs.current[event.cardIndex]
             if (node && !reducedImpactMotion()) {
@@ -461,8 +428,6 @@ export function BattleStage({
               )
             }
           }
-          // 只收自己这一条：连着两次出招时，前一条的定时器不会把后一条提前收掉
-          laterPlayback(() => setCutinBanner((cur) => (cur?.seq === seq ? null : cur)), 750)
           return
         }
 
@@ -484,21 +449,25 @@ export function BattleStage({
             if (event.enemyHpAfter != null) {
               const before = liveHp.current.enemy
               impact(stageRef.current?.querySelector(".choke-bent-svg--boss"), (before - event.enemyHpAfter) / enemyMax, "gauge")
+              drainPillarRef.current?.spawn({
+                side: "boss",
+                pctBefore: (before / enemyMax) * 100,
+                pctAfter: (event.enemyHpAfter / enemyMax) * 100,
+                gaugeEl: stageRef.current?.querySelector(".choke-bent-svg--boss"),
+              })
               liveHp.current.enemy = event.enemyHpAfter
-              spawnLossPillar("boss", (before / enemyMax) * 100, (event.enemyHpAfter / enemyMax) * 100)
               setHpView((prev) => ({ ...prev, enemy: event.enemyHpAfter }))
             }
             setSlashKey((k) => k + 1)
-            const lethal = event.enemyHpAfter != null && event.enemyHpAfter <= 0
-            vfxRef.current?.hit({
+            const attackerCard = event.cardIndex != null ? battle.cards[event.cardIndex] : undefined
+            hitVfxRef.current?.trigger({
+              damage: event.amount,
+              kind: resolveHitKind(attackerCard?.job, event.element),
               element: event.element,
-              amount: event.amount,
-              ratio: event.amount / Math.max(1, battle.enemy.hpMax),
-              crit: Boolean(event.crit),
-              weak: Boolean(event.isWeak),
-              lethal,
+              isWeak: Boolean(event.isWeak),
+              isCrit: Boolean(event.crit),
+              combo: event.combo ?? battle.combo,
             })
-            vfxRef.current?.combo(event.combo ?? battle.combo)
             const attacker = cardRefs.current[event.cardIndex ?? -1]
             if (attacker && !reducedImpactMotion()) {
               gsap.fromTo(
@@ -528,7 +497,12 @@ export function BattleStage({
               const before = liveHp.current.party
               liveHp.current.party = event.hpAfter
               impact(stageRef.current?.querySelector(".choke-bent-svg--party"), ratio, "gauge")
-              spawnLossPillar("party", (before / partyMax) * 100, (event.hpAfter / partyMax) * 100)
+              drainPillarRef.current?.spawn({
+                side: "party",
+                pctBefore: (before / partyMax) * 100,
+                pctAfter: (event.hpAfter / partyMax) * 100,
+                gaugeEl: stageRef.current?.querySelector(".choke-bent-svg--party"),
+              })
               setHpView((prev) => ({ ...prev, party: event.hpAfter }))
             }
             const targetNode = cardRefs.current[event.cardIndex ?? -1] ?? stageRef.current
@@ -663,7 +637,7 @@ export function BattleStage({
       setHpView(truth)
       setTurnAnimating(false)
     }, battle.events.length * stepGap + 520)
-  }, [battle, clearPlayback, hurt, laterPlayback, popup, spawnLossPillar, stepGap, sweepBanner])
+  }, [battle, clearPlayback, hurt, laterPlayback, popup, stepGap, sweepBanner])
 
   // 操作被拒（AP 不够、已经行动过……）：底栏会出提示，这里补一声
   useEffect(() => {
@@ -877,13 +851,13 @@ export function BattleStage({
             </div>
 
             <div className="choke-bent-gauges">
-              <BentGauge side="boss" polygon={BOSS_GAUGE_POLYGON} pct={100} fillX={4} fillWidth={452} />
+              <BentGauge side="boss" pct={100} fillX={4} fillWidth={444} />
 
               <button type="button" className="choke-center-orb" onClick={startBattle}>
                 <span className="choke-orb-start">战斗开始</span>
               </button>
 
-              <BentGauge side="party" polygon={PARTY_GAUGE_POLYGON} pct={100} fillX={4} fillWidth={452} />
+              <BentGauge side="party" pct={100} fillX={4} fillWidth={444} />
 
               <div className="choke-ap-pocket">
                 <span className="choke-ap-label">Ap</span>
@@ -980,9 +954,9 @@ export function BattleStage({
 
   const skillHint = swapOpen || (skillRows.hint?.inline && skillView.openUid === null) ? null : skillRows.hint
   const shownApCost = skillHint?.ap ?? previewAp
-  const bossFillWidth = (452 * bossPct) / 100
-  const partyFillWidth = (452 * partyPct) / 100
-  const partyFillX = 4 + (452 - partyFillWidth)
+  const bossFillWidth = (444 * bossPct) / 100
+  const partyFillWidth = (444 * partyPct) / 100
+  const partyFillX = 4 + (444 - partyFillWidth)
 
   return (
     <div className="choke-viewport">
@@ -1019,21 +993,8 @@ export function BattleStage({
             aria-hidden
           />
           <BattleVfxLayer ref={vfxRef} />
-
-          {/* 敌方攻击红激光靶线 */}
-          {laserTargets.length > 0 && (
-            <svg className="choke-laser-svg" viewBox="0 0 100 56.25" preserveAspectRatio="none" aria-hidden>
-              {laserTargets.map((slotIdx) => {
-                const targetX = 11.4 + (slotIdx + 0.5) * (77.2 / Math.max(1, battle.cards.length))
-                return (
-                  <g key={slotIdx}>
-                    <line x1="50" y1="18" x2={targetX} y2="42" className="choke-laser-glow" />
-                    <line x1="50" y1="18" x2={targetX} y2="42" className="choke-laser-core" />
-                  </g>
-                )
-              })}
-            </svg>
-          )}
+          <BattleHitVfx ref={hitVfxRef} shakeTargetRef={stageRef} />
+          <HpDrainPillar ref={drainPillarRef} />
 
           {battle.enemy.hardControl && (
             <div className="choke-boss-cc-banner">
@@ -1047,6 +1008,46 @@ export function BattleStage({
 
           {/* 右上角快捷工具 */}
           <div className="choke-top-tools">
+            <button
+              type="button"
+              className="choke-tool-btn bhv-test-btn"
+              onClick={() => {
+                const kinds: HitKind[] = ["melee", "ranged", "magic"]
+                const elements = ["物", "火", "冰", "雷", "光", "暗"] as const
+                const idx = testHitIdxRef.current++
+                const kind = kinds[idx % kinds.length]!
+                const el = elements[Math.floor(Math.random() * elements.length)]!
+                const isWeak = idx % 2 === 1
+                const isCrit = idx % 3 === 0
+                const curHp = hpView.enemy ?? battle.enemy.hp
+                const baseHp = curHp <= 0 ? battle.enemy.hpMax : curHp
+                const chunkPct = idx % 2 === 0 ? 0.08 : 0.26
+                const dmg = Math.max(1200, Math.round(battle.enemy.hpMax * chunkPct))
+                const nextHp = Math.max(0, baseHp - dmg)
+                const pctBefore = (baseHp / Math.max(1, battle.enemy.hpMax)) * 100
+                const pctAfter = (nextHp / Math.max(1, battle.enemy.hpMax)) * 100
+
+                setHpView((prev) => ({ ...prev, enemy: nextHp }))
+                drainPillarRef.current?.spawn({
+                  side: "boss",
+                  pctBefore,
+                  pctAfter,
+                  gaugeEl: stageRef.current?.querySelector(".choke-bent-svg--boss"),
+                })
+                hitVfxRef.current?.trigger({
+                  damage: Math.round(12000 + Math.random() * 86000),
+                  kind,
+                  element: el,
+                  isWeak,
+                  isCrit,
+                  combo: (idx % 12) + 1,
+                  xPct: 50 + (Math.random() - 0.5) * 10,
+                  yPct: 44 + (Math.random() - 0.5) * 8,
+                })
+              }}
+            >
+              测试特效
+            </button>
             {onSwitchUi && (
               <Tip text="切换到新版五段式战斗界面">
                 <button type="button" className="choke-tool-btn" onClick={onSwitchUi}>
@@ -1063,10 +1064,6 @@ export function BattleStage({
                 </button>
               </Tip>
             )}
-            <ExitLink host={host} exit={exit} className="choke-tool-btn" sfx="close">
-              <FiChevronLeft aria-hidden />
-              <span>{exit.label}</span>
-            </ExitLink>
           </div>
 
           <div className="choke-classic-readouts">
@@ -1078,35 +1075,6 @@ export function BattleStage({
             {battle.playerSupports.map(unit => <SupportReadout key={unit.id} side="party" unit={unit} icon={<SupportKindIcon unit={unit} />} />)}
           </div>
 
-          {/* 技能 / 支援 / 抢攻 Cut-in 横幅 */}
-          {cutinBanner && (
-            <div
-              key={cutinBanner.seq}
-              className={`choke-skill-banner ${cutinBanner.actor === "support" || cutinBanner.actor === "preemptive" ? "choke-skill-banner--support" : ""}`}
-              data-actor={cutinBanner.actor}
-              style={
-                {
-                  "--el": elementColor(cutinBanner.element),
-                  animationDuration: "750ms",
-                } as CSSProperties
-              }
-            >
-              <span className="choke-banner-tag">
-                {cutinBanner.actor === "support"
-                  ? "支援"
-                  : cutinBanner.actor === "preemptive"
-                    ? "先制"
-                    : cutinBanner.actor === "enemy"
-                      ? "敌方"
-                      : "技能"}
-              </span>
-              <b>{cutinBanner.title}</b>
-              <span>{cutinBanner.subtitle}</span>
-            </div>
-          )}
-
-          {/* 教学短句：电脑上贴在舞台顶部中央 */}
-          {tutorial && <TutorialTip text={tutorialHint?.text ?? null} place="top" />}
         </section>
 
         {/* ================= 2. 中轴区：阶梯折线双血条 + 弱点/意图台阶 + COMBO 台阶 + 底部内嵌 AP ================= */}
@@ -1247,16 +1215,8 @@ export function BattleStage({
 
           {/* 阶梯折线双血条 + 中央盾形 Round/VS + 折线凹槽下的 AP 齿轮宝石栏 */}
           <div className="choke-bent-gauges">
-            {lossPillars.map((p) => (
-              <div
-                key={p.id}
-                className={`choke-hp-loss-pillar choke-hp-loss-pillar--${p.side}`}
-                style={{ left: `${p.left}%`, width: `${p.width}%` }}
-                aria-hidden
-              />
-            ))}
             {/* 左：BOSS 阶梯折线血条 */}
-            <BentGauge side="boss" polygon={BOSS_GAUGE_POLYGON} pct={bossPct} fillX={4} fillWidth={bossFillWidth} />
+            <BentGauge side="boss" pct={bossPct} fillX={4} fillWidth={bossFillWidth} />
             {(battle.enemy.shieldMax ?? 0) > 0 && (
               <div
                 className="choke-shield-bar--classic"
@@ -1281,7 +1241,7 @@ export function BattleStage({
               <span className="choke-orb-vs">VS</span>
             </button>
 
-            <BentGauge side="party" polygon={PARTY_GAUGE_POLYGON} pct={partyPct} fillX={partyFillX} fillWidth={partyFillWidth} />
+            <BentGauge side="party" pct={partyPct} fillX={partyFillX} fillWidth={partyFillWidth} />
 
             <div className="choke-ap-pocket" data-tutorial-id="battle-ap">
               <span className="choke-ap-label">Ap</span>

@@ -1,0 +1,422 @@
+/* ==================== 2D 高打击感命中特效层（classic 战斗专用） ==================== */
+.bhv-root {
+  position: absolute;
+  inset: 0;
+  z-index: 18;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.bhv-sparks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.bhv-hit {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* 1. 命中瞬间闪白（52ms 加法高亮） */
+.bhv-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at var(--hx) var(--hy),
+    rgb(255 255 255 / 0.58) 0%,
+    color-mix(in srgb, var(--bhv-c1) 28%, transparent) 38%,
+    transparent 74%
+  );
+  mix-blend-mode: screen;
+  animation: bhv-flash var(--bhv-flash-dur, 52ms) ease-out both;
+}
+
+@keyframes bhv-flash {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* 2A. 近战：斜向锐利白芯刀光斩 */
+.bhv-slash {
+  position: absolute;
+  top: var(--hy);
+  left: var(--hx);
+  width: 300px;
+  height: 300px;
+  transform: translate(-50%, -50%);
+  mix-blend-mode: screen;
+  overflow: visible;
+  animation: bhv-slash var(--bhv-slash-dur, 120ms) cubic-bezier(0.14, 1, 0.25, 1) both;
+}
+
+.bhv-slash__glow {
+  fill: var(--bhv-c1);
+  filter: drop-shadow(0 0 18px var(--bhv-c1)) drop-shadow(0 0 32px var(--bhv-c2));
+}
+
+.bhv-slash__core {
+  fill: #fff;
+  filter: drop-shadow(0 0 8px #fff);
+}
+
+@keyframes bhv-slash {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.45) rotate(-18deg); }
+  45% { opacity: 1; transform: translate(-50%, -50%) scale(1.18) rotate(2deg); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.36) rotate(8deg); }
+}
+
+/* 2B. 远程：从我方方向疾射而来的高速发光弹道/贯穿箭光 */
+.bhv-bolt {
+  position: absolute;
+  top: var(--hy);
+  left: var(--hx);
+  width: 260px;
+  height: 10px;
+  transform-origin: right center;
+  mix-blend-mode: screen;
+  animation: bhv-bolt var(--bhv-bolt-dur, 140ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.bhv-bolt__tail {
+  position: absolute;
+  inset: 2px 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--bhv-c2) 40%, var(--bhv-c1) 85%, #fff);
+  box-shadow: 0 0 16px var(--bhv-c1);
+}
+
+.bhv-bolt__head {
+  position: absolute;
+  top: -2px;
+  right: -6px;
+  width: 24px;
+  height: 14px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 14px 3px #fff, 0 0 26px var(--bhv-c1);
+}
+
+@keyframes bhv-bolt {
+  0% { opacity: 0.9; transform: translate(calc(-100% - 260px), 160px) rotate(-28deg) scaleX(0.6); }
+  75% { opacity: 1; transform: translate(-100%, -50%) rotate(-28deg) scaleX(1.15); }
+  100% { opacity: 0; transform: translate(-88%, -50%) rotate(-28deg) scaleX(0.4); }
+}
+
+.bhv-pierce {
+  position: absolute;
+  top: var(--hy);
+  left: var(--hx);
+  width: 190px;
+  height: 190px;
+  transform: translate(-50%, -50%) scale(0.2);
+  mix-blend-mode: screen;
+  overflow: visible;
+  animation: bhv-starburst 130ms cubic-bezier(0.12, 1, 0.25, 1) 70ms both;
+}
+
+/* 2C. 魔法：旋转几何魔法阵 / 音游刻度圆环 */
+.bhv-magic-circle {
+  position: absolute;
+  top: var(--hy);
+  left: var(--hx);
+  width: 270px;
+  height: 270px;
+  mix-blend-mode: screen;
+  overflow: visible;
+  animation: bhv-magic-circle var(--bhv-magic-dur, 240ms) cubic-bezier(0.18, 1, 0.3, 1) both;
+}
+
+.bhv-magic__outer,
+.bhv-magic__inner,
+.bhv-magic__hex {
+  fill: none;
+  stroke: var(--bhv-c1);
+  filter: drop-shadow(0 0 10px var(--bhv-c1));
+}
+
+.bhv-magic__outer { stroke-width: 3; }
+.bhv-magic__inner { stroke-width: 2; stroke: var(--bhv-c2); }
+.bhv-magic__hex { stroke-width: 1.8; opacity: 0.85; }
+
+@keyframes bhv-magic-circle {
+  0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.25) rotate(-45deg); }
+  60% { opacity: 1; transform: translate(-50%, -50%) scale(1.06) rotate(22deg); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.22) rotate(48deg); }
+}
+
+/* 贯通冲天光柱（双层竖直光束：窄纯白芯 + 宽羽化主题色辉光） */
+.bhv-pillar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--hx);
+  transform: translateX(-50%);
+  mix-blend-mode: screen;
+}
+
+.bhv-pillar--magic {
+  animation-delay: 80ms;
+}
+
+.bhv-pillar__glow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: var(--bhv-pillar-glow, 118px);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--bhv-c2) 48%, transparent) 24%,
+    var(--bhv-c1) 50%,
+    color-mix(in srgb, var(--bhv-c2) 48%, transparent) 76%,
+    transparent 100%
+  );
+  filter: blur(8px);
+  transform: translateX(-50%) scaleX(0.2);
+  animation: bhv-pillar-glow var(--bhv-pillar-dur, 300ms) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.bhv-pillar__core {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: var(--bhv-pillar-core, 14px);
+  background: linear-gradient(90deg, transparent, #fff 28%, #fff 72%, transparent);
+  box-shadow: 0 0 24px 4px #fff;
+  transform: translateX(-50%) scaleX(1);
+  animation: bhv-pillar-core var(--bhv-pillar-dur, 300ms) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes bhv-pillar-glow {
+  0% { opacity: 0.95; transform: translateX(-50%) scaleX(0.35); }
+  22% { opacity: 1; transform: translateX(-50%) scaleX(1.25); }
+  100% { opacity: 0; transform: translateX(-50%) scaleX(0.08); }
+}
+
+@keyframes bhv-pillar-core {
+  0% { opacity: 1; transform: translateX(-50%) scaleX(1.5); }
+  25% { opacity: 1; transform: translateX(-50%) scaleX(1); }
+  100% { opacity: 0; transform: translateX(-50%) scaleX(0); }
+}
+
+/* 中心放射星芒 */
+.bhv-starburst {
+  position: absolute;
+  top: var(--hy);
+  left: var(--hx);
+  width: 280px;
+  height: 280px;
+  transform: translate(-50%, -50%) scale(0.2);
+  mix-blend-mode: screen;
+  overflow: visible;
+  animation: bhv-starburst var(--bhv-star-dur, 140ms) cubic-bezier(0.12, 1, 0.25, 1) both;
+}
+
+.bhv-starburst__spikes {
+  fill: var(--bhv-c1);
+  filter: drop-shadow(0 0 22px var(--bhv-c1)) drop-shadow(0 0 42px var(--bhv-c2));
+  opacity: 1;
+}
+
+.bhv-starburst__core {
+  fill: #fff;
+  filter: drop-shadow(0 0 14px #fff) drop-shadow(0 0 24px var(--bhv-c1));
+}
+
+@keyframes bhv-starburst {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.2) rotate(-8deg); }
+  45% { opacity: 1; transform: translate(-50%, -50%) scale(1.28) rotate(6deg); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.55) rotate(14deg); }
+}
+
+/* 扩张冲击波圆环 */
+.bhv-ring {
+  position: absolute;
+  top: var(--hy);
+  left: var(--hx);
+  width: 220px;
+  height: 220px;
+  border: 4px solid color-mix(in srgb, var(--bhv-c1) 90%, #fff 30%);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 30px color-mix(in srgb, var(--bhv-c1) 60%, transparent),
+    0 0 32px color-mix(in srgb, var(--bhv-c2) 78%, transparent);
+  mix-blend-mode: screen;
+  transform: translate(-50%, -50%) scale(0.15);
+  animation: bhv-ring var(--bhv-ring-dur, 400ms) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.bhv-ring--compact {
+  width: 136px;
+  height: 136px;
+  animation-delay: 70ms;
+}
+
+@keyframes bhv-ring {
+  0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.15); border-width: 5px; }
+  50% { opacity: 0.72; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.2); border-width: 1px; }
+}
+
+/* 超大号 SVG paint-order: stroke fill 伤害数字（队列顺序播放，绝不重叠） */
+.bhv-dmg-wrap {
+  position: absolute;
+  top: var(--hy);
+  left: var(--hx);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  transform: translate(-50%, -50%);
+  animation: bhv-dmg-hold var(--bhv-dmg-dur, 1380ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.bhv-badges {
+  display: flex;
+  gap: 6px;
+}
+
+.bhv-badge {
+  padding: 2px 10px;
+  border-radius: 6px;
+  font: italic 900 14px/1.2 var(--font-sans);
+  letter-spacing: 0.08em;
+  color: #fff;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.85);
+  animation: bhv-badge-pulse 260ms ease-out both;
+}
+
+.bhv-badge.is-weak {
+  background: linear-gradient(135deg, #22d3ee, #0284c7);
+}
+
+.bhv-badge.is-crit {
+  background: linear-gradient(135deg, #fbbf24, #ef4444);
+}
+
+@keyframes bhv-badge-pulse {
+  from { transform: scale(1.45); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.bhv-dmg-svg {
+  width: clamp(480px, 34vw, 680px);
+  height: auto;
+  overflow: visible;
+  filter:
+    drop-shadow(0 6px 0 #0d0614)
+    drop-shadow(0 10px 22px rgb(0 0 0 / 0.92))
+    drop-shadow(0 0 16px var(--bhv-dmg-glow, rgb(255 77 141 / 0.34)));
+}
+
+.bhv-dmg-wrap[data-big="true"] .bhv-dmg-svg {
+  width: clamp(560px, 40vw, 790px);
+}
+
+.bhv-dmg-text {
+  font-size: clamp(86px, 5.8vw, 124px);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -0.02em;
+  stroke: #0d0614;
+  stroke-width: 15px;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
+
+.bhv-dmg-wrap[data-big="true"] .bhv-dmg-text {
+  font-size: clamp(100px, 6.8vw, 144px);
+  stroke-width: 18px;
+}
+
+/* 0~120ms 砸落定格；120~950ms (9%~69%) 稳稳停在原位供读数；950~1380ms 上浮淡出 */
+@keyframes bhv-dmg-hold {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(2.1); }
+  4% { opacity: 1; transform: translate(-50%, -50%) scale(0.92); }
+  7% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
+  9% { opacity: 1; transform: translate(-50%, -50%) scale(1.0); }
+  69% { opacity: 1; transform: translate(-50%, -50%) scale(1.0); }
+  100% { opacity: 0; transform: translate(-50%, calc(-50% - 28px)) scale(0.96); }
+}
+
+/* 右侧夸张倾斜 X COMBO! 弹跳 */
+.bhv-combo {
+  position: absolute;
+  top: calc(var(--hy) - 18px);
+  left: calc(var(--hx) + 170px);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  transform: skewX(-12deg);
+  animation: bhv-combo-pop 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.bhv-combo > b {
+  font-size: clamp(34px, 3.4cqw, 48px);
+  font-weight: 900;
+  line-height: 1;
+  color: #fde047;
+  -webkit-text-stroke: 3px #090b12;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.85));
+}
+
+.bhv-combo > span {
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #fff;
+  text-shadow: 0 2px 8px rgb(0 0 0 / 0.9);
+}
+
+@keyframes bhv-combo-pop {
+  0% { opacity: 0; transform: skewX(-12deg) scale(1.55) translateX(-14px); }
+  20% { opacity: 1; transform: skewX(-12deg) scale(0.96) translateX(0); }
+  75% { opacity: 1; transform: skewX(-12deg) scale(1) translateX(0); }
+  100% { opacity: 0; transform: skewX(-12deg) translateY(-14px); }
+}
+
+/* 经典战斗界面顶部工具栏内的「测试特效」按钮（与新版界面/返回地图并排，不重叠） */
+.bhv-test-btn {
+  opacity: 0.78;
+}
+
+.bhv-test-btn:hover {
+  opacity: 1;
+}
+
+/* prefers-reduced-motion：降级为柔和闪光 + 清晰可读停留的伤害数字 */
+@media (prefers-reduced-motion: reduce) {
+  .bhv-slash,
+  .bhv-bolt,
+  .bhv-pierce,
+  .bhv-magic-circle,
+  .bhv-pillar,
+  .bhv-starburst,
+  .bhv-ring,
+  .bhv-sparks {
+    display: none;
+  }
+
+  .bhv-flash {
+    animation-duration: 180ms;
+    opacity: 0.35;
+  }
+
+  .bhv-dmg-wrap {
+    animation: bhv-dmg-reduced 1100ms ease-out both;
+  }
+
+  @keyframes bhv-dmg-reduced {
+    0% { opacity: 0; transform: translate(-50%, -44%); }
+    14% { opacity: 1; transform: translate(-50%, -50%); }
+    72% { opacity: 1; transform: translate(-50%, -50%); }
+    100% { opacity: 0; transform: translate(-50%, -64%); }
+  }
+}

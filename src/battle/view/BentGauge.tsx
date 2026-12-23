@@ -1,42 +1,51 @@
 import { useId } from "react"
 
+export const DEFAULT_BOSS_POLYGON = "12,26 254,26 278,6 456,6 448,30 287,30 263,50 4,50"
+export const DEFAULT_PARTY_POLYGON = "4,6 182,6 206,26 448,26 456,50 197,50 173,30 12,30"
+export const DEFAULT_BOSS_BEND = [254, 278] as const
+export const DEFAULT_PARTY_BEND = [182, 206] as const
+
 interface Props {
   side: "boss" | "party"
-  polygon: string
+  polygon?: string
   pct: number
   fillX: number
   fillWidth: number
+  /** 折角起止 x 坐标（默认：boss=[254, 278]，party=[182, 206]） */
+  bend?: readonly [number, number]
 }
 
 const TRACK_X = 4
-const TRACK_W = 452
+const TRACK_W = 444
 
-// 端盖每高 24 格横移 8 格。把填充区间映到斜切后的槽体两端，满血不留缝。
+// 端盖每高 24 格横移 8 格（boss `/` 斜角，party `\` 斜角），满血时平行封口不留缝。
 const FILL_MATRIX = {
-  boss: `matrix(${(452 - 20 / 3) / 452} 0 ${-1 / 3} 1 ${4 + 26 / 3 - 4 * (452 - 20 / 3) / 452} 0)`,
-  party: `matrix(${(452 - 20 / 3) / 452} 0 ${1 / 3} 1 ${4 - 6 / 3 - 4 * (452 - 20 / 3) / 452} 0)`,
+  boss: `matrix(${(444 - 20 / 3) / 444} 0 ${-1 / 3} 1 ${4 + 26 / 3 - 4 * (444 - 20 / 3) / 444} 0)`,
+  party: `matrix(${(444 - 20 / 3) / 444} 0 ${1 / 3} 1 ${4 - 6 / 3 - 4 * (444 - 20 / 3) / 444} 0)`,
 }
 
 const PALETTE = {
   boss: { from: "#a4102f", mid: "#ff2e58", to: "#ff9db4", track: "#181014", glow: "#ff2e58" },
-  party: { from: "#9af6ff", mid: "#2aa6ff", to: "#1562e0", track: "#141016", glow: "#5cc8ff" },
+  party: { from: "#0e4bb8", mid: "#2aa6ff", to: "#a5f3fc", track: "#0b0e16", glow: "#5cc8ff" },
 }
 
 /** 25/50/75% 刻度：x 为血量比例位置，y 为该位置所在台阶的上下沿 */
-function ticks(side: "boss" | "party") {
+function ticks(side: "boss" | "party", bend?: readonly [number, number]) {
+  const [b0, b1] = bend ?? (side === "boss" ? DEFAULT_BOSS_BEND : DEFAULT_PARTY_BEND)
   const at = (p: number) => (side === "boss" ? TRACK_X + TRACK_W * p : TRACK_X + TRACK_W * (1 - p))
   const low = [26, 50] as const
   const high = [6, 30] as const
   const band = (p: number) => {
     const x = at(p)
-    if (side === "boss") return x < 250 ? low : x > 278 ? high : low
-    return x < 182 ? high : x > 210 ? low : high
+    if (side === "boss") return x < b0 ? low : x > b1 ? high : low
+    return x < b0 ? high : x > b1 ? low : high
   }
   return [0.25, 0.5, 0.75].map((p) => ({ p, x: at(p), y: band(p) }))
 }
 
-export function BentGauge({ side, polygon, pct, fillX, fillWidth }: Props) {
+export function BentGauge({ side, polygon: customPolygon, pct, fillX, fillWidth, bend }: Props) {
   const uid = useId().replace(/:/g, "")
+  const polygon = customPolygon ?? (side === "boss" ? DEFAULT_BOSS_POLYGON : DEFAULT_PARTY_POLYGON)
   const c = PALETTE[side]
   const clip = `clip-${uid}`
   const fillClip = `fill-${uid}`
@@ -71,10 +80,11 @@ export function BentGauge({ side, polygon, pct, fillX, fillWidth }: Props) {
           <stop offset="100%" stopColor="#ff2e4c" />
         </linearGradient>
         <linearGradient id={tube} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#fff" stopOpacity="0.5" />
-          <stop offset="22%" stopColor="#fff" stopOpacity="0.08" />
-          <stop offset="55%" stopColor="#000" stopOpacity="0" />
-          <stop offset="100%" stopColor="#000" stopOpacity="0.5" />
+          <stop offset="0%" stopColor="#fff" stopOpacity="0.68" />
+          <stop offset="16%" stopColor="#fff" stopOpacity="0.22" />
+          <stop offset="32%" stopColor="#fff" stopOpacity="0.04" />
+          <stop offset="65%" stopColor="#000" stopOpacity="0" />
+          <stop offset="100%" stopColor="#000" stopOpacity="0.58" />
         </linearGradient>
         <linearGradient id={shine} x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="#fff" stopOpacity="0" />
@@ -95,23 +105,38 @@ export function BentGauge({ side, polygon, pct, fillX, fillWidth }: Props) {
           </g>
         </g>
         {/* 槽内侧阴影，压出凹陷感 */}
-        <polygon points={polygon} fill="none" stroke="#000" strokeOpacity="0.55" strokeWidth="7" />
+        <polygon points={polygon} fill="none" stroke="#000" strokeOpacity="0.55" strokeWidth="6" vectorEffect="non-scaling-stroke" />
       </g>
 
-      {ticks(side).map((t) => {
+      {/* 统一使用外框微型三角凹槽 ▼ / ▲（上下严格同一垂直 x 坐标），不切断能量填充 */}
+      {ticks(side, bend).map((t) => {
         const reached = pct / 100 >= t.p
+        const x = t.x
+        const notchFill = reached ? (side === "boss" ? "#ffe2ee" : "#e0f7ff") : "#7c6572"
         return (
-          <g key={t.p} className="choke-bent-tick" data-reached={reached ? "true" : undefined}>
-            <line x1={t.x} x2={t.x} y1={t.y[0] + 1} y2={t.y[1] - 1} stroke="#000" strokeOpacity="0.6" strokeWidth="3" />
-            <line x1={t.x} x2={t.x} y1={t.y[0] + 1} y2={t.y[1] - 1} stroke={reached ? "#ffe2ee" : "#6e5562"} strokeWidth="1.4" />
+          <g key={t.p} className="choke-bent-tick choke-bent-tick--notch" data-reached={reached ? "true" : undefined}>
+            <polygon
+              points={`${x - 3.2},${t.y[0] - 0.5} ${x + 3.2},${t.y[0] - 0.5} ${x},${t.y[0] + 4.2}`}
+              fill={notchFill}
+              stroke="#140c10"
+              strokeWidth="1.2"
+              vectorEffect="non-scaling-stroke"
+            />
+            <polygon
+              points={`${x - 3.2},${t.y[1] + 0.5} ${x + 3.2},${t.y[1] + 0.5} ${x},${t.y[1] - 4.2}`}
+              fill={notchFill}
+              stroke="#140c10"
+              strokeWidth="1.2"
+              vectorEffect="non-scaling-stroke"
+            />
           </g>
         )
       })}
 
-      {/* 平涂梅子色边框 + 细高光线 */}
-      <polygon points={polygon} fill="none" stroke="#1c1216" strokeWidth="5" strokeLinejoin="bevel" />
-      <polygon points={polygon} fill="none" stroke="#6e4b5b" strokeWidth="2.2" strokeLinejoin="bevel" />
-      <polygon points={polygon} fill="none" stroke="#f09bc2" strokeOpacity="0.38" strokeWidth="0.8" strokeLinejoin="bevel" />
+      {/* 统一细匀等宽的外轮廓边框 + 细高光线 */}
+      <polygon points={polygon} fill="none" stroke="#140d12" strokeWidth="5.5" strokeLinejoin="bevel" vectorEffect="non-scaling-stroke" />
+      <polygon points={polygon} fill="none" stroke="#6e4b5b" strokeWidth="2.4" strokeLinejoin="bevel" vectorEffect="non-scaling-stroke" />
+      <polygon points={polygon} fill="none" stroke="#f09bc2" strokeOpacity="0.4" strokeWidth="1" strokeLinejoin="bevel" vectorEffect="non-scaling-stroke" />
     </svg>
   )
 }

@@ -28,14 +28,13 @@
   --bt-red-lo: color-mix(in srgb, var(--bt-red) 45%, #000);
   container: choke / inline-size;
   position: relative;
-  width: min(100vw, calc(100dvh * 16 / 9));
-  aspect-ratio: 16 / 9;
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   background: var(--bk-well);
   color: var(--bk-ink);
-  box-shadow: 0 0 40px rgb(0 0 0 / 0.85);
 }
 
 /* ---------- 1. 上半区：BOSS 战区 ---------- */
@@ -81,32 +80,6 @@
   25% { transform: translate(-0.45cqw, 0.2cqw); }
   50% { transform: translate(0.45cqw, -0.2cqw); }
   75% { transform: translate(-0.2cqw, -0.15cqw); }
-}
-
-/* 敌方激光靶线 */
-.choke-laser-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 10;
-  pointer-events: none;
-  animation: choke-laser-fade 0.52s ease-out forwards;
-}
-.choke-laser-glow {
-  stroke: color-mix(in srgb, var(--bt-red) 55%, transparent);
-  stroke-width: 0.85;
-  stroke-linecap: round;
-}
-.choke-laser-core {
-  stroke: #fff3f6;
-  stroke-width: 0.25;
-  stroke-linecap: round;
-}
-@keyframes choke-laser-fade {
-  0% { opacity: 0; }
-  18% { opacity: 1; }
-  100% { opacity: 0; }
 }
 
 .choke-top-tools {
@@ -605,55 +578,13 @@
 .choke-hud-band {
   position: relative;
   z-index: 6;
-  margin-top: -7.2cqw;
-  padding: 0 0.8cqw 2.95cqw;
+  margin-top: -9.8cqw;
+  padding: 0 0.8cqw 2.45cqw;
+  background: transparent;
   pointer-events: none;
 }
 
-/* 扣血瞬间从掉血段垂直冲到屏幕最顶端的红白光柱 */
-.choke-hp-loss-pillar {
-  position: absolute;
-  bottom: 0.55cqw;
-  height: 44cqw;
-  z-index: 26;
-  pointer-events: none;
-  transform-origin: bottom center;
-  animation: choke-pillar-shoot 0.44s cubic-bezier(0.14, 1, 0.28, 1) forwards;
-}
-
-/* 先白后红再消散 */
-@keyframes choke-pillar-shoot {
-  0% {
-    opacity: 1;
-    transform: scaleY(0.12) scaleX(1.08);
-    background: linear-gradient(90deg, rgb(255 255 255 / 0.55), #fff 25%, #fff 75%, rgb(255 255 255 / 0.55));
-    box-shadow: 0 0 1.3cqw #fff, 0 0 2.6cqw color-mix(in srgb, var(--bt-pink-hi) 90%, transparent);
-  }
-  26% {
-    opacity: 1;
-    transform: scaleY(1) scaleX(1);
-    background: linear-gradient(90deg, rgb(255 255 255 / 0.45), #fff 20%, #fff 80%, rgb(255 255 255 / 0.45));
-    box-shadow: 0 0 1.2cqw #fff, 0 0 2.4cqw color-mix(in srgb, var(--bt-red-hi) 85%, transparent);
-  }
-  44% {
-    opacity: 0.96;
-    transform: scaleY(1) scaleX(1);
-    background: linear-gradient(90deg, color-mix(in srgb, var(--bt-red) 45%, transparent), var(--bt-red) 24%, var(--bt-red-hi) 50%, var(--bt-red) 76%, color-mix(in srgb, var(--bt-red) 45%, transparent));
-    box-shadow: 0 0 1.1cqw color-mix(in srgb, var(--bt-red) 95%, transparent), 0 0 2.2cqw color-mix(in srgb, var(--bt-red) 70%, transparent);
-  }
-  75% {
-    opacity: 0.75;
-    transform: scaleY(1) scaleX(0.85);
-    background: linear-gradient(90deg, color-mix(in srgb, var(--bt-red) 35%, transparent), var(--bt-red) 30%, var(--bt-red-hi) 50%, var(--bt-red) 70%, color-mix(in srgb, var(--bt-red) 35%, transparent));
-    box-shadow: 0 0 0.8cqw color-mix(in srgb, var(--bt-red) 70%, transparent);
-  }
-  100% {
-    opacity: 0;
-    transform: scaleY(1) scaleX(0.2);
-    background: var(--bt-red);
-    box-shadow: none;
-  }
-}
+/* 原敌方扣血红白光柱已由 BattleHitVfx 统一接管 */
 
 /* 折线血条上方四段布局：
    [左外 25.5cqw: 剪影+名字+HP] [左内高台 20.5cqw: 意图+弱点] [中空 6cqw] [右内高台 20.5cqw: COMBO!] [右外 25.5cqw: 剪影+名字+HP] */
@@ -1275,13 +1206,13 @@
 .choke-ap-pocket {
   position: absolute;
   left: 50%;
-  bottom: -2.6cqw;
+  bottom: -2.28cqw;
   transform: translateX(-50%);
   z-index: 4;
   display: flex;
   align-items: center;
-  gap: 0.38cqw;
-  padding: 0.16cqw 0.7cqw;
+  gap: clamp(7px, 0.5vw, 10px);
+  padding: clamp(3px, 0.22vw, 5px) clamp(10px, 0.85vw, 14px);
   border-radius: 999px;
   background: var(--bk-well);
   border: 0;
@@ -1291,27 +1222,28 @@
     0 0.2cqw 0.5cqw rgb(0 0 0 / 0.75);
 }
 .choke-ap-label {
-  translate: 0 -0.06em;
-  font-size: 0.86cqw;
+  translate: 0 -0.04em;
+  font-size: clamp(14px, 0.95vw, 16px);
   font-weight: 800;
   font-family: var(--font-sans);
   color: var(--bk-osu-text);
 }
 .choke-ap-gems {
   display: flex;
-  gap: 0.28cqw;
+  gap: clamp(6px, 0.42vw, 8px);
 }
 .choke-ap-gem {
-  width: 1.42cqw;
-  height: 1.42cqw;
+  width: clamp(26px, 1.65vw, 32px);
+  height: clamp(26px, 1.65vw, 32px);
   border-radius: 50%;
   display: grid;
   place-items: center;
   box-sizing: border-box;
   line-height: 1;
-  padding-block-start: 0.12em;
-  font-size: 0.74cqw;
+  padding-block-start: 0.08em;
+  font-size: clamp(13px, 0.85vw, 16px);
   font-weight: 900;
+  font-variant-numeric: tabular-nums;
   color: var(--bk-faint);
   background: #140c10;
   border: 0.08cqw solid rgb(255 228 240 / 0.14);
@@ -1358,11 +1290,11 @@
 
 /* ---------- 3. 下半区：7 卡指令台（左右翼 + 卡面中央状态） ---------- */
 .choke-deck {
-  flex: 0 0 19.8cqw;
+  flex: 0 0 auto;
   display: flex;
   align-items: stretch;
   gap: 0.65cqw;
-  padding: 0.6cqw 0.85cqw 0.45cqw;
+  padding: 0.42cqw 0.85cqw 0.34cqw;
   border-top: 1px solid var(--bk-line);
   background: var(--bk-paper);
 }
