@@ -18,6 +18,9 @@ export function EmailForm({
     setPassword,
     username,
     setUsername,
+    code,
+    setCode,
+    codeButton,
     busy,
     error,
     errorSeq,
@@ -74,18 +77,37 @@ export function EmailForm({
           />
         </label>
         <label className="lg-field">
-          <span className="bk-label">{t("email.password")}</span>
+          <span className="bk-label">{mode === "reset" ? t("email.newPassword") : t("email.password")}</span>
           <input
             className="bk-input"
             type="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            autoComplete={mode === "register" ? "new-password" : "current-password"}
+            autoComplete={mode === "login" ? "current-password" : "new-password"}
             minLength={8}
             placeholder={t("email.passwordPh")}
             required
           />
         </label>
+        {mode !== "login" && (
+          <label className="lg-field">
+            <span className="bk-label">{t("email.code")}</span>
+            <span className="lg-code">
+              <input
+                className="bk-input"
+                value={code}
+                onChange={(event) => setCode(event.target.value)}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                required
+              />
+              <button type="button" className="bk-btn bk-btn--ghost" disabled={codeButton.disabled} onClick={() => void codeButton.send()}>
+                {codeButton.label}
+              </button>
+            </span>
+          </label>
+        )}
 
         {error && (
           <p key={errorSeq} className="lg-error" role="alert">
@@ -100,14 +122,17 @@ export function EmailForm({
           aria-busy={busy || undefined}
           data-sfx="none"
         >
-          {busy
-            ? mode === "register"
-              ? t("email.registering")
-              : t("email.loggingIn")
-            : mode === "register"
-              ? t("email.registerGo")
-              : t("email.login")}
+          {mode === "register"
+            ? t(busy ? "email.registering" : "email.registerGo")
+            : mode === "reset"
+              ? t(busy ? "email.resetting" : "email.resetGo")
+              : t(busy ? "email.loggingIn" : "email.login")}
         </button>
+        {mode !== "register" && (
+          <button type="button" className="lg-link" disabled={busy} onClick={() => switchMode(mode === "reset" ? "login" : "reset")}>
+            {mode === "reset" ? t("email.backToLogin") : t("email.forgot")}
+          </button>
+        )}
       </form>
     </div>
   )

@@ -203,6 +203,23 @@
   animation: ui-rise-in var(--ui-base) var(--ui-ease-out) both;
 }
 
+.login-code {
+  display: flex;
+  gap: 8px;
+}
+.login-code > .bk-input {
+  flex: 1;
+  min-width: 0;
+}
+.login-link {
+  align-self: center;
+  color: var(--bk-dim);
+  font-size: 12px;
+}
+.login-link:hover {
+  color: var(--bk-ink);
+}
+
 .login-error {
   margin: 0;
   padding: 8px 12px;

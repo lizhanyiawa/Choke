@@ -404,6 +404,23 @@
   gap: 6px;
 }
 
+.lg-code {
+  display: flex;
+  gap: 8px;
+}
+.lg-code > .bk-input {
+  flex: 1;
+  min-width: 0;
+}
+.lg-link {
+  align-self: center;
+  color: var(--bk-dim);
+  font-size: 12px;
+}
+.lg-link:hover {
+  color: var(--bk-ink);
+}
+
 .flat-login .lg-field .bk-label {
   color: var(--bk-dim);
   font-size: 12px;

@@ -11,6 +11,11 @@ import {
   normalizeEmail,
   verifyPassword,
 } from "../auth/email"
+import { checkCode, clearCode, createCode, resendWait } from "../auth/email-code"
+import { sendCodeMail } from "../auth/mailer"
+import { guardAbort } from "../tx"
+import { markSessionVersion } from "../account-binding"
+import { chatHub } from "../chat/hub"
 import {
   COOKIE_NAME,
   authorizeUrl,
@@ -109,7 +114,7 @@ export async function authRoutes(app: FastifyInstance) {
     return typeof body?.email === "string" ? normalizeEmail(body.email) : null
   }
   const loginLimit = rateLimit({ max: 10, windowMs: 60_000, accountOf: emailAccount })
-  const registerLimit = rateLimit({ max: 5, windowMs: 10 * 60_000, accountOf: emailAccount })
+  const registerLimit = rateLimit({ max: 10, windowMs: 10 * 60_000, accountOf: emailAccount })
   const guestLimit = rateLimit({ max: 10, windowMs: 60_000 })
 
   app.get("/auth/osu", async (_request, reply) => {
@@ -121,6 +126,92 @@ export async function authRoutes(app: FastifyInstance) {
     email: z.string(),
     password: z.string().min(8).max(200),
     username: z.string().trim().min(1).max(24).optional(),
+    code: z.string().max(12).optional(),
+  })
+
+  const codeSchema = z.object({ email: z.string(), purpose: z.enum(["register", "bind", "reset"]) })
+  const codeLimit = rateLimit({ max: 10, windowMs: 10 * 60_000 })
+  const resetLimit = rateLimit({ max: 10, windowMs: 10 * 60_000, accountOf: emailAccount })
+
+  /** 发验证码。找回密码时邮箱没注册过也返回成功，但不发信。 */
+  app.post("/auth/email/code", { preHandler: codeLimit }, async (request, reply) => {
+    const body = codeSchema.safeParse(request.body)
+    const email = body.success ? normalizeEmail(body.data.email) : ""
+    if (!body.success || !isEmail(email)) {
+      return reply.code(400).send({
+        ok: false,
+        error: { code: "invalid_email", message: "邮箱格式不正确" },
+      })
+    }
+    const { purpose } = body.data
+    const wait = resendWait(email, purpose)
+    if (wait > 0) {
+      return reply.code(429).send({
+        ok: false,
+        error: { code: "rate_limited", message: `请 ${wait} 秒后再重新获取` },
+      })
+    }
+    const [existing] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(sql`lower(${users.email}) = ${email}`)
+      .limit(1)
+    if (existing && purpose !== "reset") {
+      return reply.code(409).send({
+        ok: false,
+        error: { code: "email_taken", message: "这个邮箱已经注册过了" },
+      })
+    }
+    const code = createCode(email, purpose)
+    if (purpose !== "reset" || existing) {
+      const sent = await guardAbort(reply, async () => {
+        try {
+          await sendCodeMail(email, purpose, code)
+        } catch (error) {
+          clearCode(email, purpose)
+          throw error
+        }
+        return true
+      })
+      if (!sent) return
+    }
+    return { ok: true, data: null }
+  })
+
+  app.post("/auth/email/reset", { preHandler: resetLimit }, async (request, reply) => {
+    const body = emailAuthSchema.omit({ username: true }).safeParse(request.body)
+    if (!body.success) {
+      return reply.code(400).send({
+        ok: false,
+        error: { code: "invalid_input", message: "邮箱或密码格式不正确（密码至少 8 位）" },
+      })
+    }
+    const email = normalizeEmail(body.data.email)
+    const verified = await guardAbort(reply, async () => {
+      checkCode(email, "reset", body.data.code)
+      return true
+    })
+    if (!verified) return
+    const passwordHash = await hashPassword(body.data.password)
+    const [user] = await db
+      .update(users)
+      .set({ passwordHash, sessionVersion: sql` + 1` })
+      .where(sql`lower(${users.email}) = ${email}`)
+      .returning()
+    if (!user) {
+      return reply.code(400).send({
+        ok: false,
+        error: { code: "code_expired", message: "验证码已失效，请重新获取" },
+      })
+    }
+    clearCode(email, "reset")
+    markSessionVersion(user.id, user.sessionVersion)
+    chatHub.disconnect(user.id)
+    setSessionCookie(reply, user.id, user.sessionVersion)
+    return {
+      ok: true,
+      data: { id: user.id, username: user.username, email: user.email, onboarded: user.onboarded },
+    }
   })
 
   /** 邮箱注册：建号后与 osu 用户一样走 onboard（领新手包）。 */
@@ -160,6 +251,11 @@ export async function authRoutes(app: FastifyInstance) {
         error: { code: "username_taken", message: "这个用户名已经有人用了，换一个吧" },
       })
     }
+    const verified = await guardAbort(reply, async () => {
+      checkCode(email, "register", body.data.code)
+      return true
+    })
+    if (!verified) return
     const passwordHash = await hashPassword(body.data.password)
     let user: typeof users.$inferSelect | undefined
     try {
@@ -189,6 +285,7 @@ export async function authRoutes(app: FastifyInstance) {
     }
 
     if (!user) throw new Error("邮箱账号写入失败")
+    clearCode(email, "register")
     request.log.info({ userId }, "email account created")
     setSessionCookie(reply, userId)
 
@@ -214,6 +311,7 @@ export async function authRoutes(app: FastifyInstance) {
         email: users.email,
         passwordHash: users.passwordHash,
         onboarded: users.onboarded,
+        sessionVersion: users.sessionVersion,
       })
       .from(users)
       .where(sql`lower(${users.email}) = ${email}`)
@@ -226,7 +324,7 @@ export async function authRoutes(app: FastifyInstance) {
       })
     }
 
-    setSessionCookie(reply, user.id)
+    setSessionCookie(reply, user.id, user.sessionVersion)
     return {
       ok: true,
       data: {
@@ -338,7 +436,7 @@ export async function authRoutes(app: FastifyInstance) {
         request.log.warn({ err: error }, "claim hero card failed")
       }
 
-      setSessionCookie(reply, userId)
+      setSessionCookie(reply, userId, user.sessionVersion)
 
       return reply.redirect(user.onboarded ? `${WEB_BASE}/` : `${WEB_BASE}/home`)
     } catch (error) {

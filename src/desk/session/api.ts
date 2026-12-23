@@ -563,12 +563,35 @@ export interface AccountMe {
 export function emailRegister(
   email: string,
   password: string,
+  code: string,
   username?: string,
 ): Promise<{ id: string; username: string; email: string; onboarded: boolean }> {
   return request("/auth/email/register", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password, username }),
+    body: JSON.stringify({ email, password, code, username }),
+  })
+}
+
+export type EmailCodePurpose = "register" | "bind" | "reset"
+
+export function sendEmailCode(email: string, purpose: EmailCodePurpose): Promise<null> {
+  return request("/auth/email/code", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, purpose }),
+  })
+}
+
+export function emailResetPassword(
+  email: string,
+  password: string,
+  code: string,
+): Promise<{ id: string; username: string; email: string; onboarded: boolean }> {
+  return request("/auth/email/reset", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password, code }),
   })
 }
 
@@ -647,11 +670,11 @@ export function cancelBind(attemptId: string): Promise<null> {
 }
 
 /** 给没有邮箱的账号补邮箱和密码 */
-export function bindEmail(email: string, password: string): Promise<{ email: string }> {
+export function bindEmail(email: string, password: string, code: string): Promise<{ email: string }> {
   return request("/auth/email/bind", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email, password, code }),
   })
 }
 

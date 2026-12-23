@@ -6,6 +6,7 @@ import { openNotice, useNoticeState } from "@/notice/store"
 import { useEffect, useState } from "react"
 
 import { playSfx } from "@/audio/sfx"
+import { useEmailCode } from "@/desk/login/useEmailCode"
 import { GameCardFace } from "@/card/GameCardFace"
 
 import {
@@ -145,7 +146,7 @@ export function AccountPanel({
         ? { text: bindErrorText(bindReturn.reason), error: true }
         : null
   )
-  const [emailForm, setEmailForm] = useState({ email: "", password: "" })
+  const [emailForm, setEmailForm] = useState({ email: "", password: "", code: "" })
   const [emailBusy, setEmailBusy] = useState(false)
   /** 绑定邮箱的表单默认收起，点了「绑定」才展开 */
   const [emailOpen, setEmailOpen] = useState(false)
@@ -207,13 +208,15 @@ export function AccountPanel({
     return () => controller.abort()
   }, [userId, bindReturn, reloadKey])
 
+  const codeButton = useEmailCode(emailForm.email, "bind", (text) => setBindMessage({ text, error: true }))
+
   const handleBindEmail = async () => {
     if (emailBusy) return
     setEmailBusy(true)
     setBindMessage(null)
     try {
-      const res = await bindEmail(emailForm.email.trim(), emailForm.password)
-      setEmailForm({ email: "", password: "" })
+      const res = await bindEmail(emailForm.email.trim(), emailForm.password, emailForm.code)
+      setEmailForm({ email: "", password: "", code: "" })
       setEmailOpen(false)
       setMe(await fetchMe())
       emitDeskData("user")
@@ -639,13 +642,37 @@ export function AccountPanel({
                         }))
                       }
                     />
+                    <input
+                      className="hud-input"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      placeholder={t("email.code")}
+                      aria-label={t("email.code")}
+                      value={emailForm.code}
+                      onChange={(event) =>
+                        setEmailForm((f) => ({
+                          ...f,
+                          code: event.target.value,
+                        }))
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="hud-btn hud-btn--sm"
+                      disabled={codeButton.disabled}
+                      onClick={() => void codeButton.send()}
+                    >
+                      {codeButton.label}
+                    </button>
                     <button
                       type="submit"
                       className="hud-btn hud-btn--sm hud-btn--primary"
                       disabled={
                         emailBusy ||
                         !emailForm.email.trim() ||
-                        emailForm.password.length < 8
+                        emailForm.password.length < 8 ||
+                        !emailForm.code.trim()
                       }
                     >
                       {emailBusy ? t("desk.player.linking") : t("desk.player.linkEmail")}

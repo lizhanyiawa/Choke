@@ -4,8 +4,8 @@ import { IS_PRODUCTION, SESSION_TTL_SECONDS } from "./env"
 import { COOKIE_NAME, makeSession, readSession } from "./osu"
 
 /** 写登录态 cookie：登录、注册、绑定换号都走这里 */
-export function setSessionCookie(reply: FastifyReply, userId: string) {
-  reply.setCookie(COOKIE_NAME, makeSession(userId), {
+export function setSessionCookie(reply: FastifyReply, userId: string, version = 0) {
+  reply.setCookie(COOKIE_NAME, makeSession(userId, version), {
     path: "/",
     httpOnly: true,
     sameSite: "lax",

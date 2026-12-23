@@ -6,8 +6,10 @@ import {
   cancelPendingBind,
   describePendingBind,
   resolveBind,
+  sessionVersionOf,
 } from "../account-binding"
 import { hashPassword, isEmail, normalizeEmail } from "../auth/email"
+import { checkCode, clearCode } from "../auth/email-code"
 import { WEB_BASE } from "../auth/env"
 import { readSessionUser, requireSession, setSessionCookie } from "../auth/guard"
 import { authorizeUrl, createState } from "../auth/osu"
@@ -59,7 +61,7 @@ export async function accountRoutes(app: FastifyInstance) {
     const result = await guardAbort(reply, () => resolveBind(userId, body.data.attemptId, body.data.choice))
     if (!result) return
     // 登录态换成留下来的那个账号
-    setSessionCookie(reply, result.userId)
+    setSessionCookie(reply, result.userId, await sessionVersionOf(result.userId))
     return { ok: true, data: result }
   })
 
@@ -86,6 +88,7 @@ export async function accountRoutes(app: FastifyInstance) {
   const emailBindSchema = z.object({
     email: z.string(),
     password: z.string().min(8).max(200),
+    code: z.string().max(12).optional(),
   })
 
   /** 反向绑定：没有邮箱的账号（游客或 osu! 号）补邮箱和密码，之后可以用邮箱登录同一个账号 */
@@ -107,7 +110,9 @@ export async function accountRoutes(app: FastifyInstance) {
       })
     }
     const done = await guardAbort(reply, async () => {
+      checkCode(email, "bind", body.data.code)
       await bindEmail(userId, email, await hashPassword(body.data.password))
+      clearCode(email, "bind")
       return true
     })
     if (!done) return

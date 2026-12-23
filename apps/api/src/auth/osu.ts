@@ -113,10 +113,19 @@ function safeEqual(a: string, b: string): boolean {
   return left.length === right.length && crypto.timingSafeEqual(left, right)
 }
 
-/** token 形如 `v1.{userId}.{过期毫秒时间戳}.{签名}`；旧版 `{userId}.{签名}` 没有过期时间。 */
-export function makeSession(userId: string, now = Date.now()): string {
-  const body = `v1.${userId}.${now + SESSION_TTL_MS}`
+/**
+ * token 形如 `v1.{userId}.{过期毫秒时间戳}.{签名}`；重置过密码的账号是 `v2.{userId}.{会话版本}.{过期}.{签名}`。
+ * 旧版 `{userId}.{签名}` 没有过期时间。版本号是否过期要查库，见 account-binding 的 rejectSealedSession。
+ */
+export function makeSession(userId: string, version = 0, now = Date.now()): string {
+  const expiresAt = now + SESSION_TTL_MS
+  const body = version ? `v2.${userId}.${version}.${expiresAt}` : `v1.${userId}.${expiresAt}`
   return `${body}.${sign(body)}`
+}
+
+/** 只解析版本号，不验签；先用 readSession 确认 token 有效 */
+export function sessionTokenVersion(raw: string): number {
+  return raw.startsWith("v2.") ? Number(raw.split(".").at(-3)) : 0
 }
 
 export function readSession(raw: string | undefined, now = Date.now()): string | null {
@@ -126,17 +135,18 @@ export function readSession(raw: string | undefined, now = Date.now()): string |
   const body = raw.slice(0, dot)
   if (!safeEqual(sign(body), raw.slice(dot + 1))) return null
 
-  if (!body.startsWith("v1.")) return ACCEPT_LEGACY_SESSION ? body : null
+  const versioned = body.startsWith("v2.")
+  if (!versioned && !body.startsWith("v1.")) return ACCEPT_LEGACY_SESSION ? body : null
   const sep = body.lastIndexOf(".")
-  const userId = body.slice(3, sep)
   const expiresAt = Number(body.slice(sep + 1))
+  const userId = body.slice(3, versioned ? body.lastIndexOf(".", sep - 1) : sep)
   if (!userId || !Number.isFinite(expiresAt) || expiresAt <= now) return null
   return userId
 }
 
 /** 旧格式 token（无过期时间）：登录态仍有效，但会在 /auth/me 被换成新格式。 */
 export function isLegacySession(raw: string | undefined): boolean {
-  return !!raw && !raw.startsWith("v1.")
+  return !!raw && !/^v[12]\./.test(raw)
 }
 
 export { COOKIE_NAME }

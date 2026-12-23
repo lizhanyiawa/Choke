@@ -625,7 +625,7 @@
   background: var(--hud-raise);
   box-shadow: inset 0 0 0 1px var(--hud-line);
 }
-.acct-email > .hud-btn {
+.acct-email > .hud-btn--primary {
   grid-column: 1 / -1;
   justify-self: start;
 }

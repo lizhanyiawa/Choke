@@ -126,6 +126,16 @@ export const auth = {
   "email.loggingIn": { zh: "登录中…", en: "Logging in…" },
   "email.registering": { zh: "注册中…", en: "Signing up…" },
   "email.registerGo": { zh: "注册并进入", en: "Sign up and enter" },
+  "email.code": { zh: "验证码", en: "Verification code" },
+  "email.codeSend": { zh: "获取验证码", en: "Send code" },
+  "email.codeSending": { zh: "发送中…", en: "Sending…" },
+  "email.codeWait": { zh: "{seconds} 秒后重发", en: "Resend in {seconds}s" },
+  "email.codeFailed": { zh: "验证码发送失败", en: "Could not send the code" },
+  "email.forgot": { zh: "忘记密码？", en: "Forgot password?" },
+  "email.backToLogin": { zh: "返回登录", en: "Back to log in" },
+  "email.newPassword": { zh: "新密码", en: "New password" },
+  "email.resetting": { zh: "重置中…", en: "Resetting…" },
+  "email.resetGo": { zh: "重置密码并登录", en: "Reset password and log in" },
 
   // ───── 4. 游客登录（guest.*）─────
   "guest.default": { zh: "游客账户", en: "Guest account" },

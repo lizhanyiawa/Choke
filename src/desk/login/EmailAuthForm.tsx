@@ -5,7 +5,7 @@ import { useT } from "@/i18n/messages"
 /** 邮箱登录 / 注册：一条登录|注册切换 + 表单。成功后回到桌面（注册后会接着走新手引导） */
 export function EmailAuthForm() {
   const t = useT()
-  const { mode, switchMode, email, setEmail, password, setPassword, username, setUsername, busy, error, errorSeq, submit } =
+  const { mode, switchMode, email, setEmail, password, setPassword, username, setUsername, code, setCode, codeButton, busy, error, errorSeq, submit } =
     useEmailAuth()
 
   return (
@@ -57,18 +57,37 @@ export function EmailAuthForm() {
           />
         </label>
         <label className="login-field">
-          <span className="bk-label">{t("desk.login.passwordLabel")}</span>
+          <span className="bk-label">{mode === "reset" ? t("email.newPassword") : t("desk.login.passwordLabel")}</span>
           <input
             className="bk-input"
             type="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            autoComplete={mode === "register" ? "new-password" : "current-password"}
+            autoComplete={mode === "login" ? "current-password" : "new-password"}
             minLength={8}
             placeholder={t("desk.login.passwordHint")}
             required
           />
         </label>
+        {mode !== "login" && (
+          <label className="login-field">
+            <span className="bk-label">{t("email.code")}</span>
+            <span className="login-code">
+              <input
+                className="bk-input"
+                value={code}
+                onChange={(event) => setCode(event.target.value)}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                required
+              />
+              <button type="button" className="bk-btn bk-btn--ghost" disabled={codeButton.disabled} onClick={() => void codeButton.send()}>
+                {codeButton.label}
+              </button>
+            </span>
+          </label>
+        )}
 
         {error && (
           <p key={errorSeq} className="login-error" role="alert">
@@ -84,8 +103,17 @@ export function EmailAuthForm() {
           aria-busy={busy || undefined}
           data-sfx="none"
         >
-          {busy ? (mode === "register" ? t("desk.login.registering") : t("desk.login.loggingIn")) : mode === "register" ? t("desk.login.registerAndEnter") : t("desk.login.tabLogin")}
+          {mode === "register"
+            ? t(busy ? "desk.login.registering" : "desk.login.registerAndEnter")
+            : mode === "reset"
+              ? t(busy ? "email.resetting" : "email.resetGo")
+              : t(busy ? "desk.login.loggingIn" : "desk.login.tabLogin")}
         </button>
+        {mode !== "register" && (
+          <button type="button" className="login-link" disabled={busy} onClick={() => switchMode(mode === "reset" ? "login" : "reset")}>
+            {mode === "reset" ? t("email.backToLogin") : t("email.forgot")}
+          </button>
+        )}
       </form>
     </section>
   )

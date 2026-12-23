@@ -71,6 +71,7 @@ export const cards = pgTable(
     index("cards_name_trgm_idx").using("gin", table.name.op("gin_trgm_ops")),
     index("cards_pp_idx").on(table.pp.desc().nullsLast()),
     index("cards_type_rarity_idx").on(table.cardType, table.rarity),
+    index("cards_type_rarity_pp_idx").on(table.cardType, table.rarity, table.pp.desc().nullsLast(), table.id),
   ],
 )
 
@@ -82,6 +83,8 @@ export const users = pgTable("users", {
   /** 邮箱登录：邮箱唯一，密码只存 scrypt 哈希 */
   email: text("email"),
   passwordHash: text("password_hash"),
+  /** 重置密码时 +1，让旧登录态失效（见 migrations/0053） */
+  sessionVersion: integer("session_version").notNull().default(0),
   /** 对外展示的 Choke! 数字 ID，与 osu! id 解耦 */
   publicId: integer("public_id")
     .notNull()

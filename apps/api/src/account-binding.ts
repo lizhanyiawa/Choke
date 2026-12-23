@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto"
 import { and, count, eq, isNull, like, sql } from "drizzle-orm"
 import type { FastifyReply, FastifyRequest } from "fastify"
 
-import { COOKIE_NAME, readSession } from "./auth/osu"
+import { COOKIE_NAME, readSession, sessionTokenVersion } from "./auth/osu"
 import { db } from "./db/client"
 import { isUniqueViolation } from "./db/errors"
 import { cards, marketBids, modChipListings, marketListings, userCards, userPacks, users } from "./db/schema"
@@ -376,34 +376,58 @@ export async function bindEmail(userId: string, email: string, passwordHash: str
   }
 }
 
-/* ============================ 封存的账号不能用 ============================ */
+/* ============================ 封存账号和过期版本的登录态 ============================ */
 
-const SEALED_CACHE_MS = 30_000
-const sealedCache = new Map<string, { sealed: boolean; at: number }>()
+const STATE_CACHE_MS = 30_000
+interface SessionState {
+  sealed: boolean
+  version: number
+  at: number
+}
+const stateCache = new Map<string, SessionState>()
 
 function markSealed(userId: string) {
-  sealedCache.set(userId, { sealed: true, at: Date.now() })
+  stateCache.set(userId, { sealed: true, version: stateCache.get(userId)?.version ?? 0, at: Date.now() })
 }
 
-async function isSealed(userId: string, now = Date.now()): Promise<boolean> {
-  const hit = sealedCache.get(userId)
-  if (hit && now - hit.at < SEALED_CACHE_MS) return hit.sealed
-  const [row] = await db.select({ sealedAt: users.sealedAt }).from(users).where(eq(users.id, userId)).limit(1)
-  if (sealedCache.size > 5000) sealedCache.clear()
-  const sealed = !!row?.sealedAt
-  sealedCache.set(userId, { sealed, at: now })
-  return sealed
+async function loadSessionState(userId: string): Promise<SessionState> {
+  const [row] = await db
+    .select({ sealedAt: users.sealedAt, version: users.sessionVersion })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1)
+  if (stateCache.size > 5000) stateCache.clear()
+  const state = { sealed: !!row?.sealedAt, version: row?.version ?? 0, at: Date.now() }
+  stateCache.set(userId, state)
+  return state
+}
+
+/** 写新登录态时要带的会话版本号 */
+export async function sessionVersionOf(userId: string): Promise<number> {
+  return (await loadSessionState(userId)).version
+}
+
+/** 版本号刚在库里 +1：本进程立刻生效，不等缓存过期 */
+export function markSessionVersion(userId: string, version: number) {
+  stateCache.set(userId, { sealed: false, version, at: Date.now() })
 }
 
 /**
- * 全局 onRequest 钩子：带着封存账号登录态的请求，当作没登录处理并清掉 cookie。
+ * 全局 onRequest 钩子：带着封存账号或旧版本登录态的请求，当作没登录处理并清掉 cookie。
  * 登录态是签名 cookie，本身没法作废，所以每个请求在这里看一眼（带 30 秒缓存）。
  */
 export async function rejectSealedSession(request: FastifyRequest, reply: FastifyReply) {
   const raw = request.cookies?.[COOKIE_NAME]
   if (!raw) return
   const userId = readSession(raw)
-  if (!userId || !(await isSealed(userId))) return
+  if (!userId) return
+  const version = sessionTokenVersion(raw)
+  let state = stateCache.get(userId)
+  // token 版本比缓存新：说明缓存旧了（别的进程改过），重新读
+  if (!state || Date.now() - state.at >= STATE_CACHE_MS || version > state.version) {
+    state = await loadSessionState(userId)
+  }
+  if (!state.sealed && version === state.version) return
   request.cookies[COOKIE_NAME] = undefined
   reply.clearCookie(COOKIE_NAME, { path: "/" })
   // 带 Set-Cookie 的响应不能进公共缓存

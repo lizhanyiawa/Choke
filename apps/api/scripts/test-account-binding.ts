@@ -18,6 +18,7 @@ const { db } = await import("../src/db/client")
 const { cards, ledgerEntries, marketListings, modChipListings, userModChips, userCards, userPacks, users } = await import("../src/db/schema")
 const { COOKIE_NAME, makeSession, readSession } = await import("../src/auth/osu")
 const { hashPassword } = await import("../src/auth/email")
+const { createCode } = await import("../src/auth/email-code")
 const { handleError, notFoundHandler } = await import("../src/error-handler")
 const { authRoutes } = await import("../src/routes/auth")
 const { accountRoutes } = await import("../src/routes/account")
@@ -329,15 +330,16 @@ await test("保留 osu! 账号：对方已有邮箱时，当前账号的邮箱�
   assert.equal((await rowOf(veteran.id)).email, "owner@test.dev")
   assert.equal((await rowOf(mail)).email, null)
   // 释放后这个邮箱可以重新注册
-  const again = await api("POST", "/auth/email/register", undefined, { email: "loser@test.dev", password: "password3" })
+  const again = await api("POST", "/auth/email/register", undefined, { email: "loser@test.dev", password: "password3", code: createCode("loser@test.dev", "register") })
   assert.equal(again.statusCode, 200, again.body)
 })
 
 await test("并发注册同一邮箱：一个成功，另一个 409 而不是 500", async () => {
   const email = "race@test.dev"
+  const code = createCode(email, "register")
   const [a, b] = await Promise.all([
-    api("POST", "/auth/email/register", undefined, { email, password: "password1" }),
-    api("POST", "/auth/email/register", undefined, { email, password: "password2" }),
+    api("POST", "/auth/email/register", undefined, { email, password: "password1", code }),
+    api("POST", "/auth/email/register", undefined, { email, password: "password2", code }),
   ])
   const statuses = [a.statusCode, b.statusCode].sort((x, y) => x - y)
   assert.deepEqual(statuses, [200, 409], `实际是 ${statuses.join(" / ")}：${a.body} | ${b.body}`)
@@ -482,7 +484,7 @@ await test("没绑过的 osu! 号直接登录：新建 osu-xxx 账号", async ()
 
 await test("osu! 号补绑邮箱：之后能用邮箱登录同一个号", async () => {
   const osu = await newUser({ osuId: ++osuSeq })
-  const res = await api("POST", "/auth/email/bind", osu, { email: "Late@Test.dev", password: "password1" })
+  const res = await api("POST", "/auth/email/bind", osu, { email: "Late@Test.dev", password: "password1", code: createCode("late@test.dev", "bind") })
   assert.equal(res.statusCode, 200, res.body)
   assert.equal(res.json().data.email, "late@test.dev")
   const login = await api("POST", "/auth/email/login", undefined, { email: "late@test.dev", password: "password1" })
@@ -496,7 +498,7 @@ await test("osu! 号补绑邮箱：之后能用邮箱登录同一个号", async 
 
 await test("补绑邮箱：已有邮箱、邮箱被占、格式不对都拒绝", async () => {
   const osu = await newUser({ osuId: ++osuSeq })
-  const taken = await api("POST", "/auth/email/bind", osu, { email: "late@test.dev", password: "password1" })
+  const taken = await api("POST", "/auth/email/bind", osu, { email: "late@test.dev", password: "password1", code: createCode("late@test.dev", "bind") })
   assert.equal(taken.statusCode, 409)
   assert.equal(taken.json().error.code, "email_taken")
 
@@ -505,17 +507,49 @@ await test("补绑邮箱：已有邮箱、邮箱被占、格式不对都拒绝",
   const short = await api("POST", "/auth/email/bind", osu, { email: "ok@test.dev", password: "123" })
   assert.equal(short.statusCode, 400)
 
-  assert.equal((await api("POST", "/auth/email/bind", osu, { email: "ok@test.dev", password: "password1" })).statusCode, 200)
-  const twice = await api("POST", "/auth/email/bind", osu, { email: "ok2@test.dev", password: "password1" })
+  assert.equal((await api("POST", "/auth/email/bind", osu, { email: "ok@test.dev", password: "password1", code: createCode("ok@test.dev", "bind") })).statusCode, 200)
+  const twice = await api("POST", "/auth/email/bind", osu, { email: "ok2@test.dev", password: "password1", code: createCode("ok2@test.dev", "bind") })
   assert.equal(twice.statusCode, 409)
   assert.equal(twice.json().error.code, "email_already_bound")
 
   assert.equal((await api("POST", "/auth/email/bind", undefined, { email: "x@test.dev", password: "password1" })).statusCode, 401)
 })
 
+await test("验证码：没有或填错不能注册，连错 5 次作废", async () => {
+  const email = "code@test.dev"
+  const register = (code?: string) => api("POST", "/auth/email/register", undefined, { email, password: "password1", code })
+  assert.equal((await register()).json().error.code, "code_expired")
+  const code = createCode(email, "register")
+  const wrong = code === "000000" ? "111111" : "000000"
+  for (let i = 0; i < 5; i += 1) assert.equal((await register(wrong)).json().error.code, "bad_code")
+  assert.equal((await register(code)).json().error.code, "code_expired")
+})
+
+await test("找回密码：验证码通过后换新密码，旧密码失效", async () => {
+  const email = "reset@test.dev"
+  await newUser({ email, passwordHash: await hashPassword("password1") })
+  assert.equal((await api("POST", "/auth/email/code", undefined, { email, purpose: "reset" })).statusCode, 200)
+  assert.equal((await api("POST", "/auth/email/code", undefined, { email, purpose: "reset" })).statusCode, 429)
+  const code = createCode(email, "reset")
+  const stolen = await api("POST", "/auth/email/login", undefined, { email, password: "password1" })
+  const cookieOf = (res: typeof stolen) => res.cookies.find((c) => c.name === COOKIE_NAME)!.value
+  const me = (token: string) => app.inject({ method: "GET", url: "/auth/me", cookies: { [COOKIE_NAME]: token } })
+  assert.equal((await me(cookieOf(stolen))).statusCode, 200)
+  const reset = await api("POST", "/auth/email/reset", undefined, { email, password: "password2", code })
+  assert.equal(reset.statusCode, 200)
+  assert.equal((await me(cookieOf(stolen))).statusCode, 401, "重置密码后旧登录态失效")
+  assert.equal((await me(cookieOf(reset))).statusCode, 200)
+  const relogin = await api("POST", "/auth/email/login", undefined, { email, password: "password2" })
+  assert.equal((await me(cookieOf(relogin))).statusCode, 200)
+  assert.equal((await api("POST", "/auth/email/login", undefined, { email, password: "password1" })).statusCode, 401)
+  assert.equal((await api("POST", "/auth/email/login", undefined, { email, password: "password2" })).statusCode, 200)
+  assert.equal((await api("POST", "/auth/email/reset", undefined, { email, password: "password3", code })).statusCode, 400)
+  assert.equal((await api("POST", "/auth/email/code", undefined, { email: "nobody@test.dev", purpose: "reset" })).statusCode, 200)
+})
+
 await test("游客也能补邮箱（等于把游客号升级成邮箱号）", async () => {
   const guest = await newUser({ id: "guest-bindtest7" })
-  assert.equal((await api("POST", "/auth/email/bind", guest, { email: "g@test.dev", password: "password1" })).statusCode, 200)
+  assert.equal((await api("POST", "/auth/email/bind", guest, { email: "g@test.dev", password: "password1", code: createCode("g@test.dev", "bind") })).statusCode, 200)
   assert.equal((await api("GET", "/auth/me", guest)).json().data.kind, "email")
 })
 
