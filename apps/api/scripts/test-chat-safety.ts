@@ -24,6 +24,7 @@ const dbModule = await import("../src/db/client")
 const { db } = dbModule
 const { users, cards, chatMessages, chatReports, mails, userBlocks, userFollows } = await import("../src/db/schema")
 const { COOKIE_NAME, makeSession } = await import("../src/auth/osu")
+const { createCode } = await import("../src/auth/email-code")
 const { handleError } = await import("../src/error-handler")
 const { grantCard } = await import("../src/gacha/open")
 const { BLOCK_LIMIT, REPORT_DAILY_LIMIT } = await import("@choke/shared/chat")
@@ -183,12 +184,14 @@ await test("邮箱注册：自己填的名字被占返回 409；没填名字时�
     email: "name-one@test.dev",
     password: "password1",
     username: "NameClash",
+    code: createCode("name-one@test.dev", "register"),
   })
   assert.equal(first.status, 200, JSON.stringify(first.body))
   const second = await call(null, "POST", "/auth/email/register", {
     email: "name-two@test.dev",
     password: "password1",
     username: "NAMECLASH",
+    code: createCode("name-two@test.dev", "register"),
   })
   assert.equal(second.status, 409)
   assert.equal(second.body.error.code, "username_taken")
@@ -196,7 +199,7 @@ await test("邮箱注册：自己填的名字被占返回 409；没填名字时�
   assert.equal(leaked, undefined, "撞名时不能建出账号")
 
   await newUser({ username: "autopick" })
-  const third = await call(null, "POST", "/auth/email/register", { email: "autopick@test.dev", password: "password1" })
+  const third = await call(null, "POST", "/auth/email/register", { email: "autopick@test.dev", password: "password1", code: createCode("autopick@test.dev", "register") })
   assert.equal(third.status, 200, JSON.stringify(third.body))
   assert.match(third.body.data.username, /^autopick#\d{4}$/)
 })

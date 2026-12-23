@@ -289,6 +289,11 @@
           "target": [
             "card-detail-skills"
           ]
+        },
+        {
+          "mood": "happy",
+          "textKey": "tutorial.cardTrain.18",
+          "repeatPrompt": true
         }
       ]
     },
@@ -336,6 +341,12 @@
       "advanceOn": "external",
       "noShade": true,
       "target": {
+        "desktop": [
+          "desk-flat-entry"
+        ],
+        "panel": [
+          "desk-flat-entry"
+        ],
         "flat": [
           "expedition-prologue-go",
           "expedition-prologue",

@@ -75,6 +75,16 @@ export class ChatHub {
     entry.lastActive = now
   }
 
+  /** 登录态作废时断开这个账号的全部连接 */
+  disconnect(userId: string) {
+    for (const entry of this.byUser.get(userId) ?? []) {
+      entry.socket.close(4401, "unauthorized")
+      setTimeout(() => entry.socket.terminate(), 2_000).unref()
+    }
+    this.byUser.delete(userId)
+    if (this.byUser.size === 0) this.stopSweeper()
+  }
+
   isConnected(userId: string): boolean {
     return (this.byUser.get(userId)?.size ?? 0) > 0
   }

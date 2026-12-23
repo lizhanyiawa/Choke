@@ -251,7 +251,10 @@ interface DialogueProps {
   busy: boolean
   /** 详情页展开时允许玩家手动收起底部教程条，避免遮挡操作 */
   collapsible?: boolean
+  /** 恢复到之前未看完的行号（例如暂时关闭详情又点回来时） */
+  initialLineIndex?: number
   onLineChange?: (index: number) => void
+  onRepeat?: () => void
   onComplete: () => void
   onSkip: () => void
 }
@@ -267,13 +270,17 @@ function TutorialDialogue({
   compact,
   busy,
   collapsible = false,
+  initialLineIndex = 0,
   onLineChange,
+  onRepeat,
   onComplete,
   onSkip,
 }: DialogueProps) {
   const t = useT()
   const speaker = t(TUTORIAL_CHARACTER.nameKey)
-  const [lineIndex, setLineIndex] = useState(0)
+  const [lineIndex, setLineIndex] = useState(() =>
+    Math.min(initialLineIndex, Math.max(0, script.lines.length - 1))
+  )
   useEffect(() => {
     onLineChange?.(lineIndex)
   }, [lineIndex, onLineChange])
@@ -281,9 +288,11 @@ function TutorialDialogue({
   /** null = 没手动收放过，跟着 busy 走 */
   const [collapsed, setCollapsed] = useState<boolean | null>(null)
   const typedRef = useRef<TypedTextHandle>(null)
+  const currentLine = script.lines[Math.min(lineIndex, Math.max(0, script.lines.length - 1))]
   const lineText = toDeskFirst
     ? t("tutorial.ui.goToDeskBody")
-    : script.lines[Math.min(lineIndex, Math.max(0, script.lines.length - 1))].text
+    : currentLine.text
+  const isRepeatPrompt = !toDeskFirst && Boolean(currentLine.repeatPrompt)
   const waitingForTarget = script.advanceOn !== "continue" && targetMissing
   const lastLine = lineIndex >= script.lines.length - 1
 
@@ -293,6 +302,7 @@ function TutorialDialogue({
       typedRef.current.reveal()
       return
     }
+    if (isRepeatPrompt) return
     if (lineIndex < script.lines.length - 1) {
       playSfx("tab")
       setLineIndex((index) => index + 1)
@@ -302,7 +312,7 @@ function TutorialDialogue({
       playSfx("tab")
       onComplete()
     }
-  }, [script, lineIndex, onComplete, toDeskFirst])
+  }, [script, lineIndex, isRepeatPrompt, onComplete, toDeskFirst])
 
   const confirmSkip = () => {
     playSfx("close")
@@ -394,6 +404,32 @@ function TutorialDialogue({
         )}
         {toDeskFirst ? (
           <span className="tut-dialog__hint">{t("tutorial.ui.goToDeskFirst")}</span>
+        ) : isRepeatPrompt ? (
+          <>
+            <button
+              type="button"
+              className="tut-dialog__ghost"
+              onClick={(event) => {
+                event.stopPropagation()
+                playSfx("tab")
+                setLineIndex(0)
+                onRepeat?.()
+              }}
+            >
+              {t("tutorial.ui.yes")}
+            </button>
+            <button
+              type="button"
+              className="tut-dialog__next"
+              onClick={(event) => {
+                event.stopPropagation()
+                playSfx("tab")
+                onComplete()
+              }}
+            >
+              {t("tutorial.ui.no")}
+            </button>
+          </>
         ) : script.advanceOn === "continue" ? (
           <button
             type="button"
@@ -664,6 +700,10 @@ export function TutorialOverlay({
   const [hole, setHole] = useState<HoleRect | null>(null)
   const [holeId, setHoleId] = useState<string | null>(null)
   const [lineIndex, setLineIndex] = useState(0)
+  const [savedTrainLine, setSavedTrainLine] = useState<{ step: TutorialStep; line: number }>({
+    step: "idle",
+    line: 0,
+  })
   const [targetMissing, setTargetMissing] = useState(false)
   const [levelFlash, setLevelFlash] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
@@ -683,6 +723,16 @@ export function TutorialOverlay({
     stepRef.current = activeStep
     advancing.current = false
   }, [activeStep])
+
+  const handleLineChange = useCallback(
+    (index: number) => {
+      setLineIndex(index)
+      if (activeStep === "card-train" && detailOpen) {
+        setSavedTrainLine({ step: activeStep, line: index })
+      }
+    },
+    [activeStep, detailOpen]
+  )
 
   const activeLine = script?.lines[Math.min(lineIndex, Math.max(0, (script?.lines.length ?? 1) - 1))]
   useEffect(() => {
@@ -1051,14 +1101,16 @@ export function TutorialOverlay({
     : null
   // 等外部流程（序章）时不压暗，只在顶部留一条小对话
   const compact = script.advanceOn === "external"
-  // 目标落在屏幕下方、会被底部对话框压住时，对话框改到顶部；养成教学期间固定在顶部，避免翻页时上下跳动误点
-  const dialogTop =
-    compact ||
-    activeStep === "album-detail" ||
-    activeStep === "card-train" ||
-    (!!spotlight &&
-      spotlight.h < vh * 0.5 &&
-      spotlight.y + spotlight.h > vh - 250)
+  // 按高亮主体位置自动决定对话框放顶部还是底部，避免遮住正在讲解的区域
+  const overlap = (a1: number, a2: number, b1: number, b2: number) =>
+    Math.max(0, Math.min(a2, b2) - Math.max(a1, b1))
+  const topOverlap = spotlight
+    ? overlap(spotlight.y, spotlight.y + spotlight.h, 64, Math.min(vh * 0.45, 290))
+    : 0
+  const bottomOverlap = spotlight
+    ? overlap(spotlight.y, spotlight.y + spotlight.h, Math.max(vh * 0.55, vh - 260), vh - 12)
+    : 0
+  const dialogTop = compact || (!!spotlight && bottomOverlap > topOverlap)
 
   const subGuideKey = inSettleSubGuide
     ? "settle"
@@ -1213,7 +1265,17 @@ export function TutorialOverlay({
               compact={compact}
               busy={busy}
               collapsible={cardDetailOpen || Boolean(script.noShade)}
-              onLineChange={setLineIndex}
+              initialLineIndex={
+                activeStep === "card-train" && detailOpen && savedTrainLine.step === "card-train"
+                  ? savedTrainLine.line
+                  : 0
+              }
+              onLineChange={handleLineChange}
+              onRepeat={
+                activeStep === "card-train"
+                  ? () => setSavedTrainLine({ step: "card-train", line: 0 })
+                  : undefined
+              }
               onComplete={handleDialogueComplete}
               onSkip={onSkip}
             />

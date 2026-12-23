@@ -80,6 +80,8 @@ export interface TutorialLine {
   detailTab?: "train" | "stars" | "skills" | "manage"
   /** 这句台词的箭头方向 / 长短 / 粗细 */
   arrow?: TutorialArrow
+  /** 本句提供「是 / 否」重讲选择（是：从头重播本步；否：结束本步） */
+  repeatPrompt?: boolean
 }
 
 /** 目标解析上下文：有没有面板打开，决定该指“桌面物件”还是“面板里的元素” */

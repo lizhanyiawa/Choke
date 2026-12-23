@@ -21,6 +21,7 @@ export interface TutorialLineKey {
   target?: TutorialLine["target"]
   detailTab?: TutorialLine["detailTab"]
   arrow?: TutorialLine["arrow"]
+  repeatPrompt?: TutorialLine["repeatPrompt"]
 }
 
 /** 台本原样：和 TutorialScript 同构，只是台词用 textKey 代替 text */

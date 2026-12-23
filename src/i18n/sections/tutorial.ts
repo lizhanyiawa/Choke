@@ -41,6 +41,8 @@ export const tutorial = {
   "tutorial.ui.skip": { zh: "跳过教程", en: "Skip tutorial" },
   "tutorial.ui.finish": { zh: "完成教程", en: "Finish tutorial" },
   "tutorial.ui.next": { zh: "继续", en: "Next" },
+  "tutorial.ui.yes": { zh: "是", en: "Yes" },
+  "tutorial.ui.no": { zh: "否", en: "No" },
   "tutorial.ui.pressNext": { zh: "点「继续」翻页", en: "Click “Next” to continue" },
   "tutorial.ui.targetMissing": { zh: "没找到目标", en: "Can't find the target" },
   "tutorial.ui.backToStep": { zh: "回到当前步骤", en: "Back to this step" },
@@ -420,6 +422,10 @@ export const tutorial = {
     zh: "不顺手的技能可以花同品质{cyan:碎片}和{gold:金币}重洗；为了防止太非，每洗 {gold:4 次}后的{pink:第 5 次}可以直接从技能池里{pink:自选技能}，按队伍需要挑就行。",
     en: "Rerolling a skill costs same-rarity {cyan:shards} and {gold:coins}. To protect against bad luck, after {gold:4 rerolls} the {pink:5th} lets you {pink:pick your exact skill} from the pool — tailor it to what your squad needs.",
   },
+  "tutorial.cardTrain.18": {
+    zh: "如果对养成系统还有疑问的话，要再来一遍吗？",
+    en: "If you still have any questions about the training system, would you like to go through it one more time?",
+  },
 
   // ───── 8. Step 7 · expedition-entry 远征入口与出征准备 ─────
   "tutorial.expeditionEntry.1": {
@@ -445,8 +451,8 @@ export const tutorial = {
 
   // ───── 9. Step 8 · prologue 序章配队与战斗（等外部流程，顶部小条）─────
   "tutorial.prologue.1": {
-    zh: "在扁平模式下点击「{pink:远征出击}」，之后选择「{pink:序章}」，再点「{pink:出征准备}」。如果你还有没抽完的{gold:新手卡包}，推荐先全部抽完再来远征。",
-    en: "In Flat view, click “{pink:Expedition}”, choose the “{pink:Prologue}”, and open “{pink:Prepare}”. If you still have unopened {gold:Starter Packs}, we recommend opening them all first.",
+    zh: "在{pink:扁平模式}下点击「{pink:远征出击}」，之后选择「{pink:序章}」，再点「{pink:出征准备}」。如果你还有没抽完的{gold:新手卡包}，推荐先全部抽完再来远征。扁平界面的悬浮球是可以点击打开的，也可以拖动，可以帮助你快捷的前往不同的界面。",
+    en: "In {pink:Flat view}, click “{pink:Expedition}”, choose the “{pink:Prologue}”, and open “{pink:Prepare}”. If you still have unopened {gold:Starter Packs}, we recommend opening them all first. The floating orb in Flat view can be clicked to open or dragged around to jump quickly between different screens.",
   },
   "tutorial.prologue.2": {
     zh: "序章的战斗顶部会常驻战术提示。打完「序章 · 鼠标萌新与神秘 MP 房」回到桌面，教程就会自动继续。",
