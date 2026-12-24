@@ -1,20 +1,15 @@
-import { useCallback, useId, useMemo, useState, type ReactNode } from "react"
+import { useCallback, useMemo, useState, type ReactNode } from "react"
 import {
   LuArrowDownWideNarrow,
   LuArrowUpNarrowWide,
-  LuChevronDown,
   LuX,
 } from "react-icons/lu"
 
-import { ElementGlyph, JobGlyph } from "@/card/CardFace"
-import { ELEMENT_COLOR } from "@/card/data"
-import { ELEMENTS, RARITIES } from "@/card/types"
 import {
   NO_FILTER,
   cardFilterParams,
   defaultSortOrder,
   isFiltered,
-  moreCount,
   sameFilter,
   toggle,
   type CardFilter,
@@ -34,16 +29,14 @@ import { useLocale } from "@/i18n/locale"
 import { useT, type MessageKey } from "@/i18n/messages"
 import { rarityName } from "@/i18n/rarity"
 import { skillName } from "@/i18n/skills"
-import { JOB_ORDER, SKILLS } from "@choke/shared/skills"
+import { SKILLS } from "@choke/shared/skills"
 import { TRAITS } from "@choke/shared/content"
 import { isTraitId } from "@choke/shared/traits"
 
 import { AlbumFacetMenus } from "./AlbumFacetMenus"
-import { CardFilterMore } from "./CardFilterMenus"
 import {
   CardSearch,
   countryName,
-  useCardPageSize,
   useCardSearch,
 } from "./CardPages"
 
@@ -352,110 +345,6 @@ export function useCardFilterTags(
       clear: () => patch({ country: toggle(filter.country, item) }),
     })
   return tags
-}
-
-/**
- * 筛选舱的内凹槽：「品质 / 职业 / 属性 / 更多」四组芯片。
- * children 接在「更多」那组的最后；extraGroups 是页面自己的整组条件（远征的最低等级、侧面支援），排在最后
- */
-export function CardFilterWell({
-  filter,
-  onChange,
-  children,
-  extraGroups,
-}: {
-  filter: CardFilter
-  onChange: (next: Partial<CardFilter>) => void
-  children?: ReactNode
-  extraGroups?: ReactNode
-}) {
-  const t = useT()
-  const locale = useLocale()
-  const [moreOpen, setMoreOpen] = useState(false)
-  const moreId = useId()
-  const inlineMenus = useCardPageSize(false, true)
-  const extra = moreCount(filter)
-  return (
-    <div className="arc-well lib-filter__well">
-      <ChipRow
-        label={t("cards.rarity.label")}
-        selected={filter.rarity}
-        onClear={() => onChange({ rarity: [] })}
-        onToggle={(rarity) =>
-          onChange({ rarity: toggle(filter.rarity, rarity) })
-        }
-        items={RARITIES.map((rarity) => ({
-          value: rarity,
-          label: rarityName(rarity, locale),
-        }))}
-      />
-      <ChipRow
-        label={t("cards.job.label")}
-        selected={filter.job}
-        onClear={() => onChange({ job: [] })}
-        onToggle={(job) => onChange({ job: toggle(filter.job, job) })}
-        items={JOB_ORDER.map((job) => ({
-          value: job,
-          label: (
-            <>
-              <JobGlyph job={job} />
-              {jobName(job, t)}
-            </>
-          ),
-        }))}
-      />
-      <ChipRow
-        label={t("cards.element.label")}
-        selected={filter.element}
-        onClear={() => onChange({ element: [] })}
-        onToggle={(element) =>
-          onChange({ element: toggle(filter.element, element) })
-        }
-        items={ELEMENTS.map((element) => ({
-          value: element,
-          label: (
-            <>
-              <span
-                className="lib-glyph"
-                style={{ color: ELEMENT_COLOR[element] }}
-              >
-                <ElementGlyph element={element} />
-              </span>
-              {elementName(element, t)}
-            </>
-          ),
-        }))}
-      />
-      <div className="lib-group">
-        <span className="lib-group__label" aria-hidden>
-          {t("cards.filter.more")}
-        </span>
-        <div className="lib-more">
-          <button
-            type="button"
-            className="lib-chip lib-more-toggle"
-            aria-expanded={moreOpen}
-            aria-controls={moreOpen ? moreId : undefined}
-            onClick={() => setMoreOpen(!moreOpen)}
-          >
-            {t("cards.filter.more")}
-            {extra > 0 && <small>{extra}</small>}
-            <LuChevronDown aria-hidden />
-          </button>
-          {(!inlineMenus || moreOpen) && (
-            <CardFilterMore
-              id={moreId}
-              inline={inlineMenus}
-              filter={filter}
-              change={onChange}
-            />
-          )}
-          {children}
-        </div>
-      </div>
-      {extraGroups}
-    </div>
-  )
 }
 
 /** 生效条件标签行：点标签去掉那一项，「清除条件」一次全复位 */

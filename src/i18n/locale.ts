@@ -6,7 +6,6 @@ import { useSyncExternalStore } from "react"
  */
 export type Locale = "zh" | "en"
 
-export const LOCALES: readonly Locale[] = ["zh", "en"]
 export const LOCALE_LABELS: Record<Locale, string> = { zh: "中文", en: "English" }
 
 const KEY = "choke:locale"

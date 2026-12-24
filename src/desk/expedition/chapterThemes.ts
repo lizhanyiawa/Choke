@@ -181,10 +181,6 @@ function extractShortTitle(name: string): string {
   return name.trim()
 }
 
-export function getMapWatermark(mapId: string, fallback = ""): string {
-  return WATERMARK_BY_ID[mapId] ?? fallback
-}
-
 export function getChapterVisual(map: MapListing, indexInKind: number): ChapterVisual {
   const preset = PRESETS[map.id] ?? KIND_FALLBACK[map.kind]
   const pad = String(indexInKind + 1).padStart(2, "0")

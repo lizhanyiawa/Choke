@@ -8,7 +8,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react"
-import { FiChevronLeft, FiMoreHorizontal, FiX } from "react-icons/fi"
+import { FiChevronLeft, FiMoreHorizontal } from "react-icons/fi"
 
 import { speakerName } from "@/i18n/labels"
 import type { MessageKey } from "@/i18n/messages"
@@ -305,35 +305,6 @@ function useChatScroll(liveCount: number) {
   }, [])
 
   return ref
-}
-
-/** 窄屏的选中格详情：从底部滑入，换内容（id 变）时内容淡入；右上角关闭 */
-export function ChatSheet({
-  t,
-  id,
-  onClose,
-  children,
-}: {
-  t: Translate
-  id: string
-  onClose: () => void
-  children: ReactNode
-}) {
-  return (
-    <div className="xp-chat__sheet">
-      <button
-        type="button"
-        className="xp-pop__close"
-        aria-label={t("chat.closeDetail")}
-        onClick={onClose}
-      >
-        <FiX aria-hidden />
-      </button>
-      <div className="xp-detail" key={id}>
-        {children}
-      </div>
-    </div>
-  )
 }
 
 /**

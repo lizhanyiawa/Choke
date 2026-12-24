@@ -57,11 +57,6 @@ function readList(key: string): string[] {
   }
 }
 
-/** 这条提示这个账号看过没有（非 hook 版，挑「下一条该讲哪条」时用） */
-export function isHintSeen(userId: string, id: HintId): boolean {
-  return isSeen(userId, id)
-}
-
 function isSeen(userId: string, id: HintId): boolean {
   if (readList(STORAGE_PREFIX + userId).includes(id)) return true
   const oldTour = readList(OLD_TOUR_PREFIX + userId)

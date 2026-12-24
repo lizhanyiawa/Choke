@@ -763,10 +763,6 @@ export interface OwnMarketListing {
   card: ApiUserCard
 }
 
-export function fetchMarketListings(signal?: AbortSignal): Promise<MarketListing[]> {
-  return request<MarketListing[]>("/api/market/listings", { signal })
-}
-
 export type MarketSort = "new" | "asc" | "desc"
 export type MarketCardType = "pool" | "mirror"
 

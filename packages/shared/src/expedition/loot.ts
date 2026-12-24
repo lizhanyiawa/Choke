@@ -8,10 +8,6 @@ import { scaleReward } from "./difficulty"
  * 所以服务端可以重算，玩家也没法靠重开刷掉落。
  */
 
-export function emptyReward(): Reward {
-  return {}
-}
-
 export function isRewardEmpty(reward: Reward | undefined | null): boolean {
   if (!reward) return true
   return !(

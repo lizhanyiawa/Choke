@@ -1,10 +1,10 @@
 import { makeCard } from "@choke/shared/card-def"
 import { battlePowerOf } from "@choke/shared/battle/types"
-import { CONSTELLATION_BONUS, RARITY_BASE } from "@choke/shared/config"
+import { CONSTELLATION_BONUS } from "@choke/shared/config"
 import { JOB_ORDER, cardSkillsFromRefs, hashOf, skillsFor } from "@choke/shared/skills"
 import { ELEMENT_LABEL as SHARED_ELEMENT_LABEL } from "@choke/shared/types"
 
-export { CONSTELLATION_BONUS, JOB_ORDER, RARITY_BASE, hashOf, skillsFor }
+export { CONSTELLATION_BONUS, JOB_ORDER, hashOf, skillsFor }
 import type { CardFaceData, Mod, Rarity, StarState } from "./types"
 
 /** 七种 MOD 芯片（osu! Mod 缩写）；卡面只显示装备上的芯片，多余的收进 +N */

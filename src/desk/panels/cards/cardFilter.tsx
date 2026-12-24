@@ -3,9 +3,7 @@ import { rarityName } from "@/i18n/rarity"
 import { skillName } from "@/i18n/skills"
 import { useCallback, useEffect, useMemo, useState } from "react"
 
-import { ElementGlyph, JobGlyph } from "@/card/CardFace"
 import {
-  ELEMENT_COLOR,
   ELEMENT_LABEL,
   JOB_LABEL,
   JOB_ORDER,
@@ -392,34 +390,6 @@ export function useCardCountries() {
   const reload = useCallback(() => setAttempt((n) => n + 1), [])
   return { ...state, reload }
 }
-
-/* ---------- 职业、属性 ---------- */
-
-export const JOB_OPTIONS: HudOption<Job | "">[] = [
-  { value: "", get label() {
-    return translate(getLocale(), "desk.cards.allJobs")
-  } },
-  ...JOB_ORDER.map((job) => ({
-    value: job,
-    label: JOB_LABEL[job],
-    icon: <JobGlyph job={job} />,
-  })),
-]
-
-export const ELEMENT_OPTIONS: HudOption<Element | "">[] = [
-  { value: "", get label() {
-    return translate(getLocale(), "desk.cards.allElements")
-  } },
-  ...ELEMENTS.map((element) => ({
-    value: element,
-    label: translate(getLocale(), "desk.cards.elementSkills", { v: ELEMENT_LABEL[element] }),
-    icon: (
-      <span style={{ display: "contents", color: ELEMENT_COLOR[element] }}>
-        <ElementGlyph element={element} />
-      </span>
-    ),
-  })),
-]
 
 /* ---------- 技能 ---------- */
 

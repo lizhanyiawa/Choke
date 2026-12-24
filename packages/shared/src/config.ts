@@ -17,9 +17,6 @@ export const PACK_SIZE = CONTENT.packs.packSize
 
 export { MARKET_UNLOCK_LEVEL } from "./player"
 
-/** 侧面上限：敌我各 7 格 */
-export const MAX_SUPPORT_SLOTS = 7
-
 /** 七档品质基础值；压缩比约 2.86×（C 700 → Prismatic 2,000），兼顾朋友卡养成与高稀抽取价值 */
 export const RARITY_BASE: Record<Rarity, number> = {
   C: 700,

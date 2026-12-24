@@ -43,7 +43,7 @@ pnpm content:check  # 改了 content/*.json 就跑
 
 ## 改动联动（最容易漏的）
 
-1. **两套战斗界面必须一起看。** `src/battle/view/`（classic，默认）和 `src/battle/view-modern/`（modern）各有一份 `BattleStage.tsx` 和 `choke-battle.css`，由 `src/battle/stages.ts` 切换。两边完全一致的小件（`bossBgStyle`、`elementColor`、`elementLabel`、`IntentIcon`、`SupportKindIcon`）放在 `src/battle/stageShared.tsx`，改它会同时影响两套界面；`WeaknessRibbon` 两边文案不同，各留一份。改战斗界面的行为或布局时，两边都要检查是否需要同步，并在回复里说明改了哪边、为什么另一边不用改
+1. **两套战斗界面必须一起看。** `src/battle/view/`（classic，默认）和 `src/battle/view-modern/`（modern）各有一份 `BattleStage.tsx` 和 `choke-battle.css`，由 `src/battle/stages.ts` 切换。两边完全一致的小件（`elementColor`、`elementLabel`、`IntentIcon`、`SupportKindIcon`）放在 `src/battle/stageShared.tsx`，改它会同时影响两套界面；`WeaknessRibbon` 两边文案不同，各留一份。改战斗界面的行为或布局时，两边都要检查是否需要同步，并在回复里说明改了哪边、为什么另一边不用改
 2. **改了技能数据（`packages/shared/src/skills.ts` 或 `packages/shared/src/skill-data/`）** → 跑 `pnpm docs:skills` 重新生成 `Design/职业与技能总表 v0.1.md` 的 `<!-- skills:begin -->` 到 `<!-- skills:end -->` 之间。这一段是生成的，不要手改。`pnpm docs:check` 会检查是否过期
 3. **改了战斗引擎、技能或 `content/encounters|enemies`** → `pnpm test:battle` 会和 `apps/api/scripts/fixtures/battle-golden.json` 对比。如果变化是有意的：
    `pnpm --filter @choke/api exec tsx scripts/test-battle.ts --update`，把更新后的基准和改动一起提交，并在提交说明里写为什么变了。如果变化不是有意的，那是 bug，不要重录基准来让测试变绿

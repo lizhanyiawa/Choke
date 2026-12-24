@@ -2,17 +2,11 @@ import type { MessageKey } from "@/i18n/messages"
 
 import raw from "./script.json"
 import {
-  TUTORIAL_STEPS,
   type TutorialLine,
   type TutorialPlayableStep,
   type TutorialScript,
   type TutorialTargetByView,
 } from "./types"
-
-/** 顺序由共享教程定义决定，台本只负责引导内容和交互。 */
-export const TUTORIAL_STEP_ORDER = TUTORIAL_STEPS.filter(
-  (step) => step !== "idle" && step !== "done"
-)
 
 /** 台本里的一句台词：文字不在 JSON 里，只存词典 key（见 src/i18n/sections/tutorial.ts） */
 export interface TutorialLineKey {

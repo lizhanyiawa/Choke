@@ -143,8 +143,6 @@ export const BENCH_HP_WEIGHT = 1
 
 /** 侧面支援默认值（§8.1） */
 export const SUPPORT_PROC_RATE = 0.6
-export const SUPPORT_DAMAGE_RATE = 0.5
-export const SUPPORT_MAX_SLOTS = 7
 
 /** 抢攻基础概率（§10.2，基础 4%，这里给到 14% 便于内测体验） */
 export const PREEMPTIVE_RATE = 0.14

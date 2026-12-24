@@ -4,8 +4,6 @@
    --wb-accent / --wb-accent-text 与这里逐页同值，改一处要同步另一处。
    ========================================================= */
 
-import type { Rarity } from "@/card/types"
-
 import type { FlatRouteId } from "../router"
 
 /** 用工作台底座的各页（背包已改用上游的大厅背景版）（页面根上写 data-wb，壳层给 .flat-app 加 is-workbench） */
@@ -88,41 +86,10 @@ export function isWorkbenchRoute(
 /** 工作台页的退场时长：逐区反序退场最后一段 120ms 起 + 180ms 时长 = 300ms，留 20ms 余量 */
 export const WB_EXIT_MS = 320
 
-/** 背包水印：卡包池码（键是卡池 id / 神秘卡包 id） */
-export const WB_POOL_MARK: Readonly<Record<string, string>> = {
-  normal: "STD",
-  golden: "GOLD",
-  radiant: "RAD",
-  sky: "SKY",
-  starter: "NEW",
-  bulk: "BULK",
-  prism: "PRISM",
-  mystery: "MYST",
-}
-
-/** 背包水印：碎片稀有度码 */
-export const WB_RARITY_MARK: Readonly<Record<Rarity, string>> = {
-  C: "C",
-  UC: "UC",
-  R: "R",
-  E: "E",
-  L: "L",
-  Mythic: "MYTH",
-  Prismatic: "PRISM",
-}
-
 /** 临时染色的一对光晕色（主 / 副） */
 export interface WorkbenchGlow {
   a: string
   b: string
-}
-
-/** 由一个主题色派生光晕：主光晕 22%、副光晕 12% */
-export function glowFrom(color: string): WorkbenchGlow {
-  return {
-    a: `color-mix(in srgb, ${color} 22%, transparent)`,
-    b: `color-mix(in srgb, ${color} 12%, transparent)`,
-  }
 }
 
 /**

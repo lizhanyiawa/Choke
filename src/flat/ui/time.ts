@@ -70,10 +70,3 @@ export function formatLeft(ms: number): string {
   if (minutes > 0) return en ? `${minutes}m ${seconds}s` : `${minutes} 分 ${seconds} 秒`
   return en ? `${seconds}s` : `${seconds} 秒`
 }
-
-/** 分:秒，不足一秒向上取整（倒计时显示 00:01 而不是 00:00） */
-export function formatClock(ms: number): string {
-  const total = Math.max(0, Math.ceil(ms / 1000))
-  const minutes = Math.floor(total / 60)
-  return `${String(minutes).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`
-}

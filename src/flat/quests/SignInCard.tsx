@@ -1,5 +1,4 @@
 import { useEffect, useId, useState, type CSSProperties } from "react"
-import { GiCheckMark } from "react-icons/gi"
 import {
   LuCalendarCheck,
   LuCalendarDays,
@@ -71,49 +70,6 @@ function dayLabel(day: SignInDayView, today: number, t: Translate): string {
     status: dayStatus(day, today, t),
     special: day.special ? t("signin.special") : "",
   })}${rewards ? `${t("common.listSep")}${rewards}` : ""}`
-}
-
-/** 整月小格。首页「今日」卡的那一排也用它 */
-export function SignInDay({
-  day,
-  today,
-  inTodayRow = false,
-}: {
-  day: SignInDayView
-  /** 今天是本月第几天 */
-  today: number
-  /** 和今天在同一行 */
-  inTodayRow?: boolean
-}) {
-  const t = useT()
-  return (
-    <li
-      className={[
-        "quests-signin__day",
-        dayClass(day, today),
-        inTodayRow && "is-today-row",
-      ]
-        .filter(Boolean)
-        .join(" ")}
-      title={t("signin.dayTitle", {
-        day: day.day,
-        rewards: rewardText(day.rewards),
-      })}
-      aria-label={t("signin.dayAria", {
-        day: day.day,
-        status: dayStatus(day, today, t),
-        special: day.special ? t("signin.special") : "",
-      })}
-    >
-      {day.signed ? (
-        <GiCheckMark aria-hidden />
-      ) : day.day === today ? (
-        t("signin.todayMark")
-      ) : (
-        day.day
-      )}
-    </li>
-  )
 }
 
 /** 落印那一刻今日格上的命中光环：特别日炸金色，平日炸翠绿 */

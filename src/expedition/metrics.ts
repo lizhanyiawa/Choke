@@ -1,10 +1,10 @@
-import { battlePower, ELEMENT_COLOR, ELEMENT_LABEL, JOB_COLOR, JOB_LABEL } from "@/card/data"
+import { battlePower, ELEMENT_COLOR, ELEMENT_LABEL, JOB_COLOR } from "@/card/data"
 import { createBattleCard, calcTeamHpMax, type BattleStats } from "@choke/shared/battle/types"
 import { teamBattleStats, type EnemyPeak, type TeamBattleStats } from "@choke/shared/battle/team-stats"
 import type { ExpeditionPoolCard, ExpeditionView } from "@choke/shared/expedition/view"
 import type { CardFaceData, Element } from "@choke/shared/types"
 
-export { ELEMENT_COLOR, ELEMENT_LABEL, JOB_COLOR, JOB_LABEL }
+export { ELEMENT_COLOR, ELEMENT_LABEL, JOB_COLOR }
 
 /** 队伍血量条的颜色档：低于 45% 红、低于 70% 黄 */
 export function hpTone(pct: number): "low" | "mid" | undefined {

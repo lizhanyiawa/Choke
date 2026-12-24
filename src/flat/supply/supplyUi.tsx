@@ -36,14 +36,6 @@ export function formatHours(hours: number): string {
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)
 }
 
-/** 格式化每日预期产出：整数千分位，小数保留最多两位并去尾零。 */
-export function formatPerDay(perDay: number): string {
-  const rounded = Math.round(perDay * 100) / 100
-  if (Number.isInteger(rounded)) return rounded.toLocaleString("en-US")
-  const [intPart, fracPart] = rounded.toFixed(2).replace(/0+$/, "").split(".")
-  return `${Number(intPart).toLocaleString("en-US")}.${fracPart}`
-}
-
 export interface MergedSupplyGain {
   resourceId: string
   kind: string

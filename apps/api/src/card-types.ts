@@ -16,7 +16,3 @@ export const MIRROR_PREFIX = "mirror-"
 export function isHeroId(id: string) {
   return id.startsWith(HERO_PREFIX)
 }
-
-export function isMirrorId(id: string) {
-  return id.startsWith(MIRROR_PREFIX)
-}

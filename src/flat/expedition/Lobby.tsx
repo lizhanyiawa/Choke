@@ -12,9 +12,6 @@ import { ActiveExpeditionBanner } from "@/expedition/ActiveExpeditionBanner"
 import { getChapterVisual, type ChapterVisual } from "@/expedition/chapterThemes"
 import type { MapListing } from "@/expedition/api"
 import { ChapterAccordion, KIND_KEY } from "./ChapterAccordion"
-import { Stars } from "@/expedition/Stars"
-
-export { Stars }
 
 const KIND_ORDER: MapKind[] = ["main", "daily", "weekly", "season"]
 

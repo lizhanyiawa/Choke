@@ -17,8 +17,6 @@ const EVENT = "choke:quality-change"
 export const QUALITY_ORDER: readonly QualityMode[] = ["auto", "high", "low"]
 export const MAX_TRIANGLES = 50
 
-export const QUALITY_LABELS: Record<QualityMode, string> = { auto: "自动", high: "高", low: "低" }
-
 /** 实测 6 倍降速：每个三角形约占主线程 0.25 ms/帧，成本和个数大致成正比 */
 const AUTO_TRIANGLES = { high: 12, low: 0 } as const
 

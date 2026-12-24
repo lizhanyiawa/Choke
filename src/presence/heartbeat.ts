@@ -51,8 +51,3 @@ export function startHeartbeat() {
     if (Date.now() - lastBeatAt >= RESUME_BEAT_AFTER_MS) void beat()
   })
 }
-
-/** 刚登录成功时可以调用，不用等下一轮 */
-export function beatNow() {
-  if (started) void beat()
-}

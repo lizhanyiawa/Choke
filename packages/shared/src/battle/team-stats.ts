@@ -44,10 +44,6 @@ export interface TeamBattleStats {
   swiftCount: number
 }
 
-export function benchHpBonusOf(benchRawHp: readonly number[]): number {
-  return Math.round(benchRawHp.reduce((sum, hp) => sum + hp, 0) * BENCH_HP_WEIGHT)
-}
-
 export function teamBattleStats(
   field: BattleCard[],
   bench: BattleCard[] = [],
