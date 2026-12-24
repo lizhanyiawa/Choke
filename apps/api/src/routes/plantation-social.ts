@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import { z } from "zod"
 
+import { PLANTATION_CLOSED_MESSAGE, PLANTATION_ENABLED } from "@choke/shared/feature-flags"
 import {
   CROPS,
   DAILY_STEAL_LIMIT,
@@ -74,7 +75,15 @@ function countActions(ctx: Context, plotRows: Awaited<ReturnType<typeof loadPlot
   return { stealableCount, whippableCount }
 }
 
-export async function plantationSocialRoutes(app: FastifyInstance) {
+export async function plantationSocialRoutes(app: FastifyInstance, options: { open?: boolean } = {}) {
+  const open = options.open ?? PLANTATION_ENABLED
+  app.addHook("onRequest", async (_request, reply) => {
+    if (open) return
+    return reply.code(403).send({
+      ok: false,
+      error: { code: "feature_closed", message: PLANTATION_CLOSED_MESSAGE },
+    })
+  })
   app.addHook("preHandler", async (request, reply) => {
     if (!(await requireAdmin(request, reply))) return reply
   })

@@ -1,5 +1,4 @@
 import {
-  Fragment,
   useEffect,
   useId,
   useRef,
@@ -8,11 +7,11 @@ import {
   type ReactNode,
 } from "react"
 
-import { MARKET_ENABLED } from "@choke/shared/feature-flags"
+import { MARKET_ENABLED, PLANTATION_ENABLED } from "@choke/shared/feature-flags"
 import { playSfx } from "@/audio/sfx"
 import { useTheme } from "@/components/theme-provider"
 import { useT } from "@/i18n/messages"
-import { featureLockHint, featureLockTag } from "@/tutorial/unlocks"
+import { featureLockHint } from "@/tutorial/unlocks"
 
 import { useOrbDrag } from "./ui/useOrbDrag"
 import { useFlat } from "./context"
@@ -21,7 +20,6 @@ import { NAV_ICONS } from "./nav-icons"
 // 导航表的文件名不能只和这个文件差大小写：Windows 和 macOS 的文件系统不分大小写，"./Nav" 会解析到它头上
 import {
   MORE_ITEMS,
-  RAIL_FOOT,
   RAIL_GROUPS,
   TAB_HERO,
   TABS,
@@ -176,85 +174,6 @@ export function NavEntry({
 const inCardPages = (route: FlatRouteId) =>
   route === "album" || route === "deck" || route === "codex"
 
-function RailEntry({
-  item,
-  badge,
-  hint,
-  current,
-}: {
-  item: NavItem
-  badge?: Badge
-  hint?: boolean
-  current?: boolean
-}) {
-  const { progress } = useFlat()
-  const t = useT()
-  // 锁着的入口不显示数量，改写还差什么
-  const lockTag = item.feature ? featureLockTag(item.feature, progress) : null
-  const Icon = NAV_ICONS[item.id]
-  return (
-    <NavEntry item={item} className="fl-nav" current={current}>
-      {Icon && <Icon className="fl-nav__icon" aria-hidden />}
-      <span className="fl-nav__text">
-        {t(item.labelKey)}
-        {hint && <small>{t(item.hintKey)}</small>}
-      </span>
-      {lockTag ? (
-        <span className="fl-nav__badge">{lockTag}</span>
-      ) : (
-        badge && (
-          // key：数字一变重新挂载，鼓一下
-          <span
-            key={badge.text}
-            className={[
-              "fl-nav__badge",
-              badge.good && "fl-nav__badge--good",
-              badge.alert && "fl-nav__badge--alert",
-            ]
-              .filter(Boolean)
-              .join(" ")}
-          >
-            {badge.text}
-          </span>
-        )
-      )}
-    </NavEntry>
-  )
-}
-
-/** 宽屏左边的侧栏 */
-export function Sidebar({ brand }: { brand: string }) {
-  const route = useRoute()
-  const badges = useBadges()
-  const { user } = useFlat()
-  const isAdmin = !!user?.isAdmin
-  return (
-    <nav className="flat-rail" aria-label="主导航">
-      <img className="flat-rail__brand" src={brand} alt="Choke!" />
-      {RAIL_GROUPS.map((group, index) => {
-        const visible = group.filter((item) => isAdmin || item.id !== "plantation")
-        if (visible.length === 0) return null
-        return (
-          <Fragment key={group[0].id}>
-            {index > 0 && <span className="flat-rail__sep" aria-hidden />}
-            {visible.map((item) => (
-              <RailEntry
-                key={item.id}
-                item={item}
-                badge={badges[item.id]}
-                current={item.id === "album" ? inCardPages(route) : undefined}
-              />
-            ))}
-          </Fragment>
-        )
-      })}
-      <div className="flat-rail__foot">
-        <RailEntry item={RAIL_FOOT} hint />
-      </div>
-    </nav>
-  )
-}
-
 /** 全站底部浮动玻璃 Dock 导航栏：平时收成大号 Choke! 圆球，悬停高亮、点击点亮并向右缓停弹出，离开 5 秒后标志闪一下再收回 */
 export function BottomDock() {
   const t = useT()
@@ -263,7 +182,7 @@ export function BottomDock() {
   const badges = useBadges()
   const { user } = useFlat()
   const isAdmin = !!user?.isAdmin
-  const items = RAIL_GROUPS.flat().filter((item) => isAdmin || item.id !== "plantation")
+  const items = RAIL_GROUPS.flat().filter((item) => (PLANTATION_ENABLED && isAdmin) || item.id !== "plantation")
   const [expanded, setExpanded] = useState(false)
   const [closingFlash, setClosingFlash] = useState(false)
   const [offset, setOffset] = useState({ x: 0, y: 0 })

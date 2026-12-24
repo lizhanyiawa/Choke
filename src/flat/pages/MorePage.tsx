@@ -8,7 +8,7 @@ import {
 } from "react"
 import { LuArrowUpRight, LuChevronRight, LuLock } from "react-icons/lu"
 
-import { MARKET_ENABLED } from "@choke/shared/feature-flags"
+import { MARKET_ENABLED, PLANTATION_ENABLED } from "@choke/shared/feature-flags"
 import { unlockLevelOf } from "@choke/shared/unlocks"
 
 import { useFlat } from "@/flat/context"
@@ -171,7 +171,7 @@ export function MorePage() {
         onBlur={onBlur}
       >
         {MORE_GROUPS.map((group, index) => {
-          const visibleItems = group.items.filter((item) => isAdmin || item.id !== "plantation")
+          const visibleItems = group.items.filter((item) => (PLANTATION_ENABLED && isAdmin) || item.id !== "plantation")
           if (visibleItems.length === 0) return null
           return (
             <section

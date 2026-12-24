@@ -51,8 +51,8 @@ const {
 const app = Fastify()
 app.setErrorHandler(handleError)
 await app.register(cookie)
-await app.register(plantationRoutes)
-await app.register(plantationSocialRoutes)
+await app.register(plantationRoutes, { open: true })
+await app.register(plantationSocialRoutes, { open: true })
 await app.ready()
 
 let passed = 0
@@ -463,6 +463,31 @@ await test("看门狗卡被分解或删除后，读取时自动清空看门狗�
   assert.equal(res.body.data.guard, null)
   const state = await db.select().from(plantationStates).where(eq(plantationStates.userId, b))
   assert.equal(state[0]!.guardUserCardId, null)
+})
+
+await test("PLANTATION_ENABLED 关闭时，种植园与社交接口默认返回 feature_closed", async () => {
+  const sealed = Fastify()
+  sealed.setErrorHandler(handleError)
+  await sealed.register(cookie)
+  await sealed.register(plantationRoutes)
+  await sealed.register(plantationSocialRoutes)
+  await sealed.ready()
+  const admin = await newUser()
+  const r1 = await sealed.inject({
+    method: "GET",
+    url: `/users/${admin}/plantation`,
+    headers: { cookie: `${COOKIE_NAME}=${makeSession(admin)}` },
+  })
+  assert.equal(r1.statusCode, 403)
+  assert.equal(r1.json().error.code, "feature_closed")
+  const r2 = await sealed.inject({
+    method: "GET",
+    url: `/users/${admin}/plantation/friends`,
+    headers: { cookie: `${COOKIE_NAME}=${makeSession(admin)}` },
+  })
+  assert.equal(r2.statusCode, 403)
+  assert.equal(r2.json().error.code, "feature_closed")
+  await sealed.close()
 })
 
 await app.close()

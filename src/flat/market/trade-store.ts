@@ -1,5 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react"
 
+import { MARKET_ENABLED } from "@choke/shared/feature-flags"
+
 import { fetchPrivateTradeSummary } from "@/desk/session/api"
 import { useFlat } from "@/flat/context"
 import { featureLockHint } from "@/tutorial/unlocks"
@@ -73,10 +75,10 @@ function subscribe(listener: () => void) {
 
 const getSnapshot = () => state
 
-/** 待处理的收到请求数；市场没解锁（游客、没绑定）时不请求，一直是 0 */
+/** 待处理的收到请求数；市场关闭或没解锁（游客、没绑定）时不请求，一直是 0 */
 export function useIncomingTrades(): number {
   const { user, progress } = useFlat()
-  const owner = featureLockHint("market", progress) === null ? user.id : null
+  const owner = MARKET_ENABLED && featureLockHint("market", progress) === null ? user.id : null
   useEffect(() => {
     if (state.owner === owner) return
     seq += 1

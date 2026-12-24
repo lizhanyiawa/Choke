@@ -219,7 +219,7 @@ export async function privateTradeRoutes(app: FastifyInstance, options: { allowC
   const allowCoins = options.allowCoins ?? TRADE_COINS_ENABLED
   const open = options.open ?? MARKET_ENABLED
 
-  // ???????????????????????????????????????
+  // 关闭期间只放行管理员：发起、选卡、接受一律拦成 feature_closed；撤回、拒绝和查看旧单继续放行
   async function rejectClosed(reply: FastifyReply, userId: string) {
     if (open || (await isAdmin(userId))) return false
     reply.code(403).send({ ok: false, error: { code: "feature_closed", message: MARKET_CLOSED_MESSAGE } })

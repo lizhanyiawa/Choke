@@ -2,7 +2,7 @@ import { and, desc, eq, gte, inArray, sql } from "drizzle-orm"
 import type { FastifyInstance } from "fastify"
 import { z } from "zod"
 
-import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
+import { MOD_SYSTEM_ENABLED, PLANTATION_CLOSED_MESSAGE, PLANTATION_ENABLED } from "@choke/shared/feature-flags"
 import {
   CROPS,
   DAILY_WHIP_LIMIT,
@@ -351,7 +351,15 @@ export async function applyWhip(tx: Tx, actorId: string, ownerId: string, slot: 
   return { quote, boostedMs: addMs }
 }
 
-export async function plantationRoutes(app: FastifyInstance) {
+export async function plantationRoutes(app: FastifyInstance, options: { open?: boolean } = {}) {
+  const open = options.open ?? PLANTATION_ENABLED
+  app.addHook("onRequest", async (_request, reply) => {
+    if (open) return
+    return reply.code(403).send({
+      ok: false,
+      error: { code: "feature_closed", message: PLANTATION_CLOSED_MESSAGE },
+    })
+  })
   app.addHook("preHandler", async (request, reply) => {
     if (!(await requireAdmin(request, reply))) return reply
   })

@@ -1,5 +1,7 @@
 import { lazy, Suspense } from "react"
 
+import { PLANTATION_CLOSED_MESSAGE, PLANTATION_ENABLED } from "@choke/shared/feature-flags"
+
 import { installUiSfx } from "@/audio/ui-sfx"
 import { BackToDesk } from "@/components/BackToDesk"
 import { PageLoading } from "@/components/PageLoading"
@@ -177,6 +179,17 @@ export function App() {
     )
   }
   if (path === "/plantation") {
+    if (!PLANTATION_ENABLED) {
+      return (
+        <main className="grid min-h-screen place-items-center bg-[var(--color-choke)] p-6 text-center text-[#f5f2f7]">
+          <div className="max-w-sm space-y-3">
+            <h1 className="text-xl font-semibold">种植园</h1>
+            <p className="text-sm text-[#cfc9da]">{PLANTATION_CLOSED_MESSAGE}</p>
+          </div>
+          <BackToDesk />
+        </main>
+      )
+    }
     // 页面内部已渲染 <BackToDesk />，这里不再叠一个
     return (
       <Suspense fallback={FALLBACK}>
