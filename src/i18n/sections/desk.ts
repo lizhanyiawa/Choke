@@ -4062,6 +4062,10 @@ export const desk = {
     zh: "账号",
     en: "Account",
   },
+  "desk.player.tabSupport": {
+    zh: "支持",
+    en: "Support",
+  },
   "desk.player.tabAbout": {
     zh: "关于",
     en: "About",

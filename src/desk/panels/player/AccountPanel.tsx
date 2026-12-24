@@ -33,6 +33,7 @@ import {
   peekBindReturn,
 } from "@/desk/panels/player/bind-return"
 import { AboutPanel } from "@/desk/panels/player/AboutPanel"
+import { SupportPanel } from "@/desk/panels/player/SupportPanel"
 import "@/desk/panels/player/account-panel.css"
 
 const KIND_TEXT: Record<AccountKind, string> = {
@@ -66,12 +67,15 @@ function kindOf(me: AccountMe): AccountKind {
 
 type Message = { text: string; error?: boolean }
 
-type AcctTab = "account" | "about"
+type AcctTab = "account" | "support" | "about"
 
 const TABS = [
   { id: "account", get label() {
     return translate(getLocale(), "desk.player.tabAccount")
   }, icon: "account" },
+  { id: "support", get label() {
+    return translate(getLocale(), "desk.player.tabSupport")
+  }, icon: "heart" },
   { id: "about", get label() {
     return translate(getLocale(), "desk.player.tabAbout")
   }, icon: "info" },
@@ -302,7 +306,16 @@ export function AccountPanel({
 
   return (
     <DeskStage tag={t("desk.player.tabAccount")} en="ACCOUNT" subtitle={subtitle} actions={tabsChip}>
-      {tab === "about" ? (
+      {tab === "support" ? (
+        <div
+          id="acct-support"
+          role="tabpanel"
+          aria-labelledby="acct-tab-support"
+          className="ac-about"
+        >
+          <SupportPanel />
+        </div>
+      ) : tab === "about" ? (
         <div
           id="acct-about"
           role="tabpanel"
