@@ -1,17 +1,17 @@
 """把品牌横版标识（深底版）转成终端用的半块字符画，写到 scripts/dev-logo.mjs。
 
 用法：
-    python make-terminal-logo.py [列数]            默认 76 列
-    python make-terminal-logo.py 76 --preview x.png 同时导出一张放大的预览图
+    python make-terminal-logo.py [列数]            默认 90 列
+    python make-terminal-logo.py 90 --preview x.png 同时导出一张放大的预览图
 
-原理：PyMuPDF 把 SVG 渲染成带透明度的位图 -> 超采样缩到「列数 x 2 倍行数」的像素格 ->
+原理：PyMuPDF 把 SVG 渲染成带透明度的位图 -> 8 倍超采样缩到「列数 x 2 倍行数」的像素格 ->
 每个字符格用 ▀ / ▄ / █ 表示上下两个像素，前景色 / 背景色用 24 位真彩色。
-颜色只取品牌色（青 / 粉 / 深底版的浅墨色），不做半透明混合，所以在任何终端背景上边缘都是干净的。
+边缘像素按覆盖率与深底基准色做伽马校正混合并量化到有限档位，避免硬二值截断造成的锯齿与凹坑；
+低覆盖率像素保持透明（空格），多色交界像素按子像素面积加权平均，保持色彩过渡自然。
 """
 
 import json
 import pathlib
-import re
 import sys
 
 import fitz  # PyMuPDF
@@ -21,21 +21,46 @@ HERE = pathlib.Path(__file__).resolve().parent
 SRC = HERE / "choke-lockup-horizontal-light.svg"
 OUT = HERE.parent.parent / "scripts" / "dev-logo.mjs"
 
-SUPERSAMPLE = 4
-ALPHA_CUTOFF = 0.5
+SUPERSAMPLE = 8
+# 深底终端基准色（与 Windows Terminal / 常见深色主题接近）
+BG_BASE = (12, 12, 14)
+# 覆盖率低于此值视为完全透明（输出空格，不铺底色）
+TRANSPARENT_CUTOFF = 0.12
+# 覆盖率高于此值直接输出纯品牌色
+SOLID_CUTOFF = 0.92
+# 中间过渡覆盖率量化档数（控制 ANSI 序列长度同时消除锯齿）
+COV_LEVELS = 6
 
 
-def palette_from_svg(text: str) -> list[tuple[int, int, int]]:
-    colors = []
-    for hex_color in re.findall(r'fill="#([0-9A-Fa-f]{6})"', text):
-        rgb = tuple(int(hex_color[i : i + 2], 16) for i in (0, 2, 4))
-        if rgb not in colors:
-            colors.append(rgb)
-    return colors
+def srgb_to_linear(c: float) -> float:
+    x = c / 255.0
+    return x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4
 
 
-def nearest(color, palette):
-    return min(palette, key=lambda p: sum((a - b) ** 2 for a, b in zip(color, p)))
+def linear_to_srgb(x: float) -> int:
+    x = max(0.0, min(1.0, x))
+    s = 12.92 * x if x <= 0.0031308 else 1.055 * (x ** (1.0 / 2.4)) - 0.055
+    return int(round(s * 255.0))
+
+
+def blend_over_bg(fg_lin: tuple[float, float, float], cov: float) -> tuple[int, int, int]:
+    """在线性光空间按覆盖率 cov 把前景色混合到 BG_BASE 上。"""
+    return tuple(
+        linear_to_srgb(fg_lin[i] * cov + srgb_to_linear(BG_BASE[i]) * (1.0 - cov))
+        for i in range(3)
+    )
+
+
+def quantize_cov(cov: float) -> float:
+    if cov >= SOLID_CUTOFF:
+        return 1.0
+    t = (cov - TRANSPARENT_CUTOFF) / (SOLID_CUTOFF - TRANSPARENT_CUTOFF)
+    step = round(t * COV_LEVELS)
+    if step <= 0:
+        return 0.0
+    if step >= COV_LEVELS:
+        return 1.0
+    return TRANSPARENT_CUTOFF + (step / COV_LEVELS) * (SOLID_CUTOFF - TRANSPARENT_CUTOFF)
 
 
 def render(cols: int):
@@ -43,35 +68,96 @@ def render(cols: int):
     page = doc[0]
     zoom = cols * SUPERSAMPLE / page.rect.width
     pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=True)
-    image = Image.frombytes("RGBA", (pix.width, pix.height), pix.samples)
-    return image
+    return Image.frombytes("RGBA", (pix.width, pix.height), pix.samples)
 
 
-def to_grid(image: Image.Image, palette):
-    """超采样图 -> 像素格：每格要么 None（透明），要么一个品牌色"""
+def find_best_vshift(image: Image.Image) -> int:
+    """微调垂直偏移（0..SUPERSAMPLE-1），让水平主笔画尽量对齐字符行边界，减少半块截断不均。"""
+    alpha = image.split()[3]
+    w, h = alpha.size
+    px = alpha.load()
+    row_cov = []
+    for y in range(h):
+        total = 0
+        for x in range(w):
+            total += px[x, y]
+        row_cov.append(total / (255.0 * w))
+
+    best_shift = 0
+    best_score = -1.0
+    # 边界处相邻像素行覆盖率变化越剧烈，说明边界越锐利、对齐越好
+    cell_h = SUPERSAMPLE * 2
+    for shift in range(SUPERSAMPLE):
+        score = 0.0
+        for y in range(shift, h - 1, cell_h):
+            if y > 0:
+                score += abs(row_cov[y] - row_cov[y - 1])
+            mid = y + SUPERSAMPLE
+            if 0 < mid < h:
+                score += abs(row_cov[mid] - row_cov[mid - 1])
+        if score > best_score:
+            best_score = score
+            best_shift = shift
+    return best_shift
+
+
+def to_grid(image: Image.Image):
+    """超采样图 -> 抗锯齿像素格：每格为 None（透明）或混合后的 24 位 RGB。"""
+    shift = find_best_vshift(image)
+    if shift > 0:
+        padded = Image.new("RGBA", (image.width, image.height + shift), (0, 0, 0, 0))
+        padded.paste(image, (0, shift))
+        image = padded
+
     cols = image.width // SUPERSAMPLE
     rows = -(-image.height // SUPERSAMPLE)
     if rows % 2:
         rows += 1  # 两个像素行合成一个字符行，补成偶数
+
     pixels = image.load()
     grid = []
     for gy in range(rows):
         row = []
         for gx in range(cols):
-            alphas, solid = [], []
+            weight_sum = 0.0
+            lin_sum = [0.0, 0.0, 0.0]
+            sample_count = 0
             for dy in range(SUPERSAMPLE):
+                y = gy * SUPERSAMPLE + dy
                 for dx in range(SUPERSAMPLE):
-                    x, y = gx * SUPERSAMPLE + dx, gy * SUPERSAMPLE + dy
-                    if x < image.width and y < image.height:
-                        r, g, b, a = pixels[x, y]
-                        alphas.append(a)
-                        if a >= 200:
-                            solid.append((r, g, b))
-            if not alphas or sum(alphas) / len(alphas) / 255 < ALPHA_CUTOFF or not solid:
+                    x = gx * SUPERSAMPLE + dx
+                    sample_count += 1
+                    if x >= image.width or y >= image.height:
+                        continue
+                    r, g, b, a = pixels[x, y]
+                    if a == 0:
+                        continue
+                    w = a / 255.0
+                    weight_sum += w
+                    # 按不透明子像素面积在线性光空间加权平均
+                    lin_sum[0] += srgb_to_linear(r) * w
+                    lin_sum[1] += srgb_to_linear(g) * w
+                    lin_sum[2] += srgb_to_linear(b) * w
+
+            cov = weight_sum / sample_count if sample_count else 0.0
+            if cov < TRANSPARENT_CUTOFF or weight_sum <= 0:
                 row.append(None)
                 continue
-            mean = tuple(sum(c[i] for c in solid) // len(solid) for i in range(3))
-            row.append(nearest(mean, palette))
+
+            qcov = quantize_cov(cov)
+            if qcov <= 0.0:
+                row.append(None)
+                continue
+
+            fg_lin = (
+                lin_sum[0] / weight_sum,
+                lin_sum[1] / weight_sum,
+                lin_sum[2] / weight_sum,
+            )
+            if qcov >= 1.0:
+                row.append(tuple(linear_to_srgb(v) for v in fg_lin))
+            else:
+                row.append(blend_over_bg(fg_lin, qcov))
         grid.append(row)
     return grid
 
@@ -112,9 +198,9 @@ def encode(grid):
     return lines
 
 
-def preview(grid, palette, path: str, scale: int = 10):
+def preview(grid, path: str, scale: int = 10):
     height, width = len(grid), len(grid[0])
-    img = Image.new("RGB", (width * scale, height * scale), (16, 16, 18))
+    img = Image.new("RGB", (width * scale, height * scale), BG_BASE)
     for y, row in enumerate(grid):
         for x, color in enumerate(row):
             if color:
@@ -123,16 +209,15 @@ def preview(grid, palette, path: str, scale: int = 10):
 
 
 def main():
-    args = [a for a in sys.argv[1:]]
+    args = list(sys.argv[1:])
     preview_path = None
     if "--preview" in args:
         index = args.index("--preview")
         preview_path = args[index + 1]
         del args[index : index + 2]
-    cols = int(args[0]) if args else 76
+    cols = int(args[0]) if args else 90
 
-    palette = palette_from_svg(SRC.read_text(encoding="utf-8"))
-    grid = to_grid(render(cols), palette)
+    grid = to_grid(render(cols))
     rows = encode(grid)
 
     header = (
@@ -144,11 +229,10 @@ def main():
         json.dumps(rows, indent=2),
     )
     OUT.write_text(header + body, encoding="utf-8")
-    print("palette:", ["#%02X%02X%02X" % c for c in palette])
     print("grid: %d cols x %d px rows -> %d text rows" % (cols, len(grid), len(rows)))
     print("wrote", OUT)
     if preview_path:
-        preview(grid, palette, preview_path)
+        preview(grid, preview_path)
         print("preview", preview_path)
 
 
