@@ -54,6 +54,15 @@ export function sendAdminMail(payload: AdminMailPayload): Promise<{ batchId: num
   return request("/api/admin/mails", json(payload))
 }
 
+export function sendDevMail(payload: {
+  kind?: MailKind
+  title: string
+  body?: string
+  attachment?: MailAttachment | null
+}): Promise<{ id: number }> {
+  return request("/api/dev/mails", json(payload))
+}
+
 export function fetchBatches(): Promise<{ batches: AdminBatch[] }> {
   return request("/api/admin/mail-batches")
 }
@@ -128,6 +137,10 @@ export function muteUser(publicId: number, minutes: number, reason: string): Pro
 
 export function unmuteUser(publicId: number): Promise<unknown> {
   return request(`/api/admin/chat/mutes/${publicId}`, { method: "DELETE" })
+}
+
+export function deleteChannelMessage(id: number): Promise<{ id: number }> {
+  return request(`/api/admin/chat/messages/${id}`, { method: "DELETE" })
 }
 
 // ───────────── 数据监控 ─────────────

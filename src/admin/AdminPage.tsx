@@ -23,6 +23,7 @@ import {
   previewAudience,
   searchUsers,
   sendAdminMail,
+  sendDevMail,
   setUserAdmin,
   type AdminBatch,
   type AdminUserRow,
@@ -382,6 +383,27 @@ function MailComposer() {
     }
   }
 
+  const sendTestToSelf = async () => {
+    setError(null)
+    setDone(null)
+    if (!form.title.trim()) return fail("标题不能为空")
+    setBusy(true)
+    try {
+      const result = await sendDevMail({
+        kind: form.kind,
+        title: form.title.trim(),
+        body: form.body,
+        attachment,
+      })
+      playSfx("send")
+      setDone(`已给自己发送测试邮件（#${result.id}，不计入批量发送记录）`)
+    } catch (reason) {
+      fail(errorText(reason))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const confirmSend = async () => {
     if (!pending) return
     setBusy(true)
@@ -569,9 +591,12 @@ function MailComposer() {
             foilToggle
           />
 
-          <div>
+          <div className="admin-row">
             <button type="button" className="bk-btn bk-btn--main" onClick={() => void startPreview()}>
               预览并发送
+            </button>
+            <button type="button" className="bk-btn bk-btn--ghost" onClick={() => void sendTestToSelf()}>
+              先发给自己测试
             </button>
           </div>
         </fieldset>

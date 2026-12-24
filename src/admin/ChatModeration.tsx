@@ -17,6 +17,7 @@ import { cardLinkLabel } from "@/flat/chat/CardLink"
 import { getLocale } from "@/i18n/locale"
 
 import {
+  deleteChannelMessage,
   dismissReport,
   fetchMutes,
   fetchReportContext,
@@ -80,25 +81,48 @@ const cardText = (card: ChatCardSnapshot) => cardLinkLabel(card, getLocale())
 
 type Line = ReportEvidenceLine | ReportContextLine
 
-function Lines({ lines }: { lines: Line[] }) {
+function Lines({
+  lines,
+  onDelete,
+  deletingId,
+}: {
+  lines: Line[]
+  onDelete?: (id: number) => void
+  deletingId?: number | null
+}) {
   return (
     <ol className="admin-evidence">
-      {lines.map((line) => (
-        <li
-          key={line.id}
-          className={line.reported ? "is-reported" : undefined}
-          data-deleted={"deleted" in line && line.deleted ? "" : undefined}
-        >
-          <span className="admin-evidence__meta">
-            <b>{line.sender.username}</b>
-            <time dateTime={line.createdAt}>{formatTime(line.createdAt)}</time>
-            {line.reported && <em className="admin-flag">被举报</em>}
-            {"deleted" in line && line.deleted && <em className="admin-flag admin-flag--dim">已删除</em>}
-          </span>
-          {line.body && <span className="admin-evidence__body">{chatPlainText(line.body)}</span>}
-          {line.card && <span className="admin-evidence__card">[卡片] {cardText(line.card)}</span>}
-        </li>
-      ))}
+      {lines.map((line) => {
+        const deleted = "deleted" in line && line.deleted
+        const canDelete = Boolean(onDelete && !deleted)
+        return (
+          <li
+            key={line.id}
+            className={line.reported ? "is-reported" : undefined}
+            data-deleted={deleted ? "" : undefined}
+          >
+            <span className="admin-evidence__meta">
+              <b>{line.sender.username}</b>
+              <time dateTime={line.createdAt}>{formatTime(line.createdAt)}</time>
+              <span className="bk-note">#{line.id}</span>
+              {line.reported && <em className="admin-flag">被举报</em>}
+              {deleted && <em className="admin-flag admin-flag--dim">已删除</em>}
+              {canDelete && (
+                <button
+                  type="button"
+                  className="bk-btn bk-btn--ghost bk-btn--sm"
+                  disabled={deletingId === line.id}
+                  onClick={() => onDelete?.(line.id)}
+                >
+                  {deletingId === line.id ? "删除中…" : "删除此消息"}
+                </button>
+              )}
+            </span>
+            {line.body && <span className="admin-evidence__body">{chatPlainText(line.body)}</span>}
+            {line.card && <span className="admin-evidence__card">[卡片] {cardText(line.card)}</span>}
+          </li>
+        )
+      })}
     </ol>
   )
 }
@@ -269,7 +293,27 @@ interface ContextState {
 function ReportItem({ report, onHandled }: { report: ReportView; onHandled: (message: string) => void }) {
   const [panel, setPanel] = useState<Panel>(null)
   const [context, setContext] = useState<ContextState | null>(null)
+  const [deletingId, setDeletingId] = useState<number | null>(null)
+  const [deleteError, setDeleteError] = useState("")
   const open = report.status === "open"
+
+  const removeMessage = async (id: number) => {
+    setDeletingId(id)
+    setDeleteError("")
+    try {
+      await deleteChannelMessage(id)
+      setContext((prev) =>
+        prev?.lines
+          ? { ...prev, lines: prev.lines.map((line) => (line.id === id ? { ...line, deleted: true } : line)) }
+          : prev,
+      )
+      onHandled(`已删除频道消息 #${id}`)
+    } catch (reason) {
+      setDeleteError(errorText(reason))
+    } finally {
+      setDeletingId(null)
+    }
+  }
 
   const expand = async () => {
     setContext({ lines: null, error: "", loading: true })
@@ -316,10 +360,15 @@ function ReportItem({ report, onHandled }: { report: ReportView; onHandled: (mes
       {report.note && <p className="admin-report__note">举报说明：{report.note}</p>}
 
       {shownLines.length > 0 ? (
-        <Lines lines={shownLines} />
+        <Lines
+          lines={shownLines}
+          onDelete={report.kind === "channel" ? (id) => void removeMessage(id) : undefined}
+          deletingId={deletingId}
+        />
       ) : (
         <p className="bk-note">{report.kind === "player" ? "玩家举报没有消息证据，只有上面的理由和说明。" : "没有存下证据。"}</p>
       )}
+      {deleteError && <p className="admin-msg is-error">{deleteError}</p>}
       {context?.error && <p className="admin-msg is-error">{context.error}</p>}
 
       {open ? (
@@ -472,6 +521,9 @@ function Mutes() {
   const [reason, setReason] = useState("")
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+  const [deleteId, setDeleteId] = useState("")
+  const [deleteBusy, setDeleteBusy] = useState(false)
+  const [deleteMessage, setDeleteMessage] = useState<{ ok: boolean; text: string } | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -517,6 +569,26 @@ function Mutes() {
       reload()
     } catch (error) {
       setMessage({ ok: false, text: errorText(error) })
+    }
+  }
+
+  const removeChannelMsg = async (event: FormEvent) => {
+    event.preventDefault()
+    const id = Number(deleteId.trim().replace(/^#/, ""))
+    if (!Number.isInteger(id) || id <= 0) {
+      setDeleteMessage({ ok: false, text: "请输入有效的消息 ID（正整数）" })
+      return
+    }
+    setDeleteBusy(true)
+    setDeleteMessage(null)
+    try {
+      const removed = await deleteChannelMessage(id)
+      setDeleteMessage({ ok: true, text: `已删除频道消息 #${removed.id}` })
+      setDeleteId("")
+    } catch (error) {
+      setDeleteMessage({ ok: false, text: errorText(error) })
+    } finally {
+      setDeleteBusy(false)
     }
   }
 
@@ -584,6 +656,34 @@ function Mutes() {
         {message && (
           <p className={message.ok ? "admin-msg is-ok" : "admin-msg is-error"} role="status">
             {message.text}
+          </p>
+        )}
+      </section>
+
+      <section className="admin-card">
+        <h2>删除频道消息</h2>
+        <form className="admin-form" onSubmit={removeChannelMsg}>
+          <fieldset className="admin-form" disabled={deleteBusy}>
+            <div className="admin-field">
+              <span className="bk-label">消息 ID</span>
+              <input
+                value={deleteId}
+                inputMode="numeric"
+                placeholder="例如 128"
+                onChange={(event) => setDeleteId(event.target.value)}
+              />
+            </div>
+            <div className="admin-row">
+              <button type="submit" className="bk-btn bk-btn--main bk-btn--sm" disabled={!deleteId.trim()}>
+                删除消息
+              </button>
+            </div>
+          </fieldset>
+        </form>
+        <p className="bk-note">软删除公共频道消息，并通知在线客户端撤下该条；私聊不在管理范围内。</p>
+        {deleteMessage && (
+          <p className={deleteMessage.ok ? "admin-msg is-ok" : "admin-msg is-error"} role="status">
+            {deleteMessage.text}
           </p>
         )}
       </section>

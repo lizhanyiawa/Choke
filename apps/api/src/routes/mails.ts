@@ -8,7 +8,8 @@ import {
   mailAttachmentSchema,
 } from "@choke/shared/mail"
 
-import { requireSelf, requireSession } from "../auth/guard"
+import { requireAdmin } from "../auth/admin"
+import { requireSelf } from "../auth/guard"
 import { claimAllMails, claimMail, deleteMail, listMails, mailSummary, markRead, sendMail, setPinned } from "../mail"
 import { guardAbort } from "../tx"
 
@@ -92,14 +93,12 @@ export async function mailRoutes(app: FastifyInstance) {
     return { ok: true, data: {} }
   })
 
-  // 开发用：给自己发一封邮件，方便调界面；需显式开启 ENABLE_DEV_ROUTES=1，默认关闭
-  if (process.env.ENABLE_DEV_ROUTES === "1") {
-    app.post("/dev/mails", async (request, reply) => {
-      const userId = requireSession(request, reply)
-      if (!userId) return
-      const body = devMailSchema.parse(request.body)
-      const id = await sendMail(userId, body)
-      return { ok: true, data: { id } }
-    })
-  }
+  // 管理员自测用：按当前内容给自己发一封邮件（不产生全服/批量发送批次），仅管理员可用
+  app.post("/dev/mails", async (request, reply) => {
+    const adminId = await requireAdmin(request, reply)
+    if (!adminId) return
+    const body = devMailSchema.parse(request.body)
+    const id = await sendMail(adminId, body)
+    return { ok: true, data: { id } }
+  })
 }
