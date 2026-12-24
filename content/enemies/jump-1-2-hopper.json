@@ -12,10 +12,10 @@
   "weaknessWindows": [],
   "traits": [],
   "stats": {
-    "hp": 95000,
-    "atk": 8200,
-    "int": 7000,
-    "def": 9500
+    "hp": 68000,
+    "atk": 4600,
+    "int": 4400,
+    "def": 5600
   },
   "ai": {
     "moves": {

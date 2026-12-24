@@ -1,12 +1,18 @@
 {
   "fixed": {
     "coins": 450,
-    "expPool": 2400,
+    "expPool": 9000,
     "essence": 20,
     "items": [
       {
         "itemId": "shard-E",
         "count": 3
+      }
+    ],
+    "packs": [
+      {
+        "pool": "golden",
+        "count": 4
       }
     ]
   }

@@ -1,7 +1,7 @@
 {
   "fixed": {
     "coins": 240,
-    "expPool": 1200,
+    "expPool": 3000,
     "items": [
       {
         "itemId": "shard-R",

@@ -1,7 +1,7 @@
 {
   "fixed": {
     "coins": 650,
-    "expPool": 3600,
+    "expPool": 12000,
     "essence": 32,
     "items": [
       {
@@ -10,6 +10,10 @@
       }
     ],
     "packs": [
+      {
+        "pool": "radiant",
+        "count": 2
+      },
       {
         "pool": "sky",
         "count": 1

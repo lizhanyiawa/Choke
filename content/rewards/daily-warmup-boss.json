@@ -1,8 +1,14 @@
 {
   "fixed": {
     "coins": 320,
-    "cardExp": 350,
-    "expPool": 1800,
-    "essence": 10
+    "cardExp": 1000,
+    "expPool": 6000,
+    "essence": 10,
+    "packs": [
+      {
+        "pool": "normal",
+        "count": 2
+      }
+    ]
   }
 }

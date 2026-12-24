@@ -22,19 +22,19 @@
       "resources": [
         { "id": "coins", "kind": "coins", "name": "金币", "worth": 1, "share": 3 },
         { "id": "normal-pack", "kind": "pack", "pool": "normal", "name": "普通卡包", "worth": 120, "share": 77 },
-        { "id": "golden-pack", "kind": "pack", "pool": "golden", "name": "黄金卡包", "worth": 360, "share": 20 }
+        { "id": "golden-pack", "kind": "pack", "pool": "golden", "name": "黄金卡包", "worth": 320, "share": 20 }
       ]
     },
     "daily-supply": {
       "name": "补给卡包箱",
-      "summary": "离线最多 3 天。每天保底产出约 120 包补给卡包，C / UC / R 为主。",
+      "summary": "离线最多 3 天。每天固定产出 120 包补给卡包（C / UC / R 为主），不受偏好影响。",
       "unlock": {},
       "capHours": 72,
-      "valuePerHour": 32,
+      "valuePerHour": 30,
       "focusShare": 95,
+      "allowFocus": false,
       "resources": [
-        { "id": "coins", "kind": "coins", "name": "金币", "worth": 1, "share": 6 },
-        { "id": "bulk-pack", "kind": "pack", "pool": "bulk", "name": "补给卡包", "worth": 6, "share": 94 }
+        { "id": "bulk-pack", "kind": "pack", "pool": "bulk", "name": "补给卡包", "worth": 6, "share": 100 }
       ]
     },
     "exp-pool": {
@@ -42,11 +42,11 @@
       "summary": "离线最多 3 天。稳定产出通用经验池与少量金币，可设偏好侧重经验池。",
       "unlock": {},
       "capHours": 72,
-      "valuePerHour": 34,
-      "focusShare": 75,
+      "valuePerHour": 120,
+      "focusShare": 90,
       "resources": [
-        { "id": "expPool", "kind": "expPool", "name": "经验池", "worth": 0.1, "share": 53 },
-        { "id": "coins", "kind": "coins", "name": "金币", "worth": 1, "share": 47 }
+        { "id": "expPool", "kind": "expPool", "name": "经验池", "worth": 0.1, "share": 80 },
+        { "id": "coins", "kind": "coins", "name": "金币", "worth": 1, "share": 20 }
       ]
     }
   }

@@ -1,7 +1,7 @@
 {
   "fixed": {
     "coins": 120,
-    "cardExp": 150,
-    "expPool": 600
+    "cardExp": 500,
+    "expPool": 2500
   }
 }

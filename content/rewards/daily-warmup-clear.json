@@ -1,12 +1,16 @@
 {
   "fixed": {
     "coins": 360,
-    "playerExp": 300,
-    "expPool": 1600,
+    "playerExp": 500,
+    "expPool": 8000,
     "packs": [
       {
         "pool": "normal",
-        "count": 1
+        "count": 8
+      },
+      {
+        "pool": "golden",
+        "count": 2
       }
     ]
   }

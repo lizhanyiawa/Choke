@@ -34,7 +34,7 @@
       "70": 700
     },
     "skillReroll": {
-      "pityInterval": 5,
+      "pityInterval": 2,
       "shards": { "C": 4, "UC": 4, "R": 4, "E": 4, "L": 4, "Mythic": 4, "Prismatic": 4 },
       "coins": { "C": 50, "UC": 50, "R": 50, "E": 100, "L": 150, "Mythic": 200, "Prismatic": 300 }
     }

@@ -1,8 +1,8 @@
 {
   "fixed": {
     "coins": 1050,
-    "cardExp": 1200,
-    "expPool": 5200,
+    "cardExp": 3000,
+    "expPool": 20000,
     "essence": 55,
     "items": [
       {
@@ -12,7 +12,15 @@
     ],
     "packs": [
       {
+        "pool": "radiant",
+        "count": 2
+      },
+      {
         "pool": "sky",
+        "count": 1
+      },
+      {
+        "pool": "prism",
         "count": 1
       }
     ]
