@@ -8,7 +8,7 @@
 ## 0. 执行顺序与验收命令
 
 ```text
-请严格按照 `Design/PP种植园系统开发详细说明书 v0.1.md` 的全部规格实现 Choke! 种植园系统雏形：
+请严格按照 `Design/archive/PP种植园系统开发详细说明书 v0.1.md` 的全部规格实现 Choke! 种植园系统雏形：
 1. 按顺序完成 §2（shared 纯逻辑）→ §3（SQL migration + Drizzle schema）→ §4（Fastify 路由 + 流水）→ §5（独立页面 /plantation 与桌面入口）→ §6（数据库测试 scripts/test-plantation.ts）。
 2. 所有接口字段名、错误码、表结构、类型定义、包导出路径必须与文档完全一致，不得自创字段或改写现有核心表结构。
 3. 完成后在 Windows PowerShell 依次执行以下验收命令，全部退出码为 0 才能汇报完成：
