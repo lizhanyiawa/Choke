@@ -381,7 +381,7 @@ await test("走宝箱那条路：需要剧情标记；首通奖励只发一次",
   await walkTrial(me.id, me.ids, true)
   res = await settle(me.id)
   assert.equal(res.status, 200)
-  assert.ok(res.body.data.rewards.coins <= first - 500 + 20, "第二次没有首通奖励")
+  assert.ok((res.body.data.rewards.coins ?? 0) <= first - 500 + 20, "第二次没有首通奖励")
   const [clear] = await db.select().from(mapClears).where(eq(mapClears.userId, me.id))
   assert.equal(clear?.clears, 2)
 })

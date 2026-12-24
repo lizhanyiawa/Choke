@@ -50,6 +50,8 @@ export interface BlueprintLane {
 export interface BlueprintAct {
   name: string
   lanes: BlueprintLane[]
+  /** 迂回绕路 vs 危险近道（战斗数不同，仅校验右侧/高风险线总奖励更高） */
+  allowDiffFights?: boolean
 }
 
 export interface BlueprintSpec {
@@ -97,17 +99,25 @@ function ch1Spec(): BlueprintSpec {
 }
 
 function prologueSpec(): BlueprintSpec {
-  const chain = (prefix: string) => [1, 2, 3, 4, 5].map((n) => `${prefix}${n}`)
   const acts: BlueprintAct[] = [
-    { name: "Act1 定调", lanes: [lane("p1", ["p6"], ["p1", "p2", "p3", "p4", "p5", "p6"])] },
-    { name: "Act2 精英", lanes: [lane("p7", ["p9"], ["p7", "p8", "p9"])] },
-    { name: "Act3 营地二选一", lanes: [lane("p10a", ["p10a"], ["p10a"]), lane("p10b", ["p10b"], ["p10b"])] },
+    { name: "Act1 开篇热身与彩蛋", lanes: [lane("p1", ["p9"], ["p1", "p2", "p3", "w1", "p4", "p5", "p6", "p7", "p8", "p9"])] },
     {
-      name: "Act3 终点三选一",
-      lanes: ["pl", "pm", "pr"].map((prefix) => lane(`${prefix}1`, [`${prefix}5`], chain(prefix))),
+      name: "Act2 绿光绕路 vs 红光近道",
+      allowDiffFights: true,
+      lanes: [
+        lane("pu1", ["pu4"], ["pu1", "pu2", "pd1", "pd2", "pu3", "pu4"]),
+        lane("ps1", ["ps4"], ["ps1", "ps2", "ps3", "ps4"]),
+      ],
     },
+    { name: "Act3 汇合整备", lanes: [lane("p10", ["p10"], ["p10"])] },
+    {
+      name: "Act4 Z字主线 vs 侧边支线",
+      allowDiffFights: true,
+      lanes: [lane("wz1", ["wz1"], ["wz1"]), lane("pb1", ["pb2"], ["pb1", "pb2"])],
+    },
+    { name: "Act5 Boss 决战", lanes: [lane("wz2", ["p13"], ["wz2", "wz3", "p11", "p12", "p13"])] },
   ]
-  return { mapId: "story-prologue", acts, routeNodes: [13, 17], routeFights: [4, 6], routeRests: [0, 1], previewActs: [3], terminals: 3 }
+  return { mapId: "story-prologue", acts, routeNodes: [21, 24], routeFights: [3, 5], routeRests: [0, 1], previewActs: [1], terminals: 1 }
 }
 
 export const BLUEPRINTS: Record<string, BlueprintSpec> = {
@@ -234,10 +244,14 @@ export function checkBlueprint(spec: BlueprintSpec, ctx: BlueprintContext): stri
     if (!nextAct) return
     act.lanes.forEach((laneDef, i) => {
       const want = new Set<string>()
-      const same = nextAct.lanes[i]
-      const right = nextAct.lanes[i + 1]
-      if (same) want.add(same.entry)
-      if (right && nextAct.lanes.length > act.lanes.length) want.add(right.entry)
+      if (nextAct.lanes.length === 1) {
+        want.add(nextAct.lanes[0]!.entry)
+      } else {
+        const same = nextAct.lanes[i]
+        const right = nextAct.lanes[i + 1]
+        if (same) want.add(same.entry)
+        if (right && nextAct.lanes.length > act.lanes.length) want.add(right.entry)
+      }
       for (const exit of laneDef.exits) {
         const got = new Set(nodes[exit]!.next)
         if (got.size !== want.size || [...want].some((id) => !got.has(id))) {
@@ -317,7 +331,7 @@ export function checkBlueprint(spec: BlueprintSpec, ctx: BlueprintContext): stri
     if (act.lanes.length < 2) return
     const facts = act.lanes.map((l) => laneFights(ctx, l).map((id) => ({ id, ...fightFacts(ctx, (nodes[id] as { encounter: string }).encounter)!, score: nodeScore(ctx, id) })))
     const counts = new Set(facts.map((f) => f.length))
-    if (counts.size > 1) fail(`${act.name} 各轨战斗数不一致`)
+    if (!act.allowDiffFights && counts.size > 1) fail(`${act.name} 各轨战斗数不一致`)
     const scores = act.lanes.map((l) => laneScore(ctx, l))
     for (let i = 0; i + 1 < act.lanes.length; i++) {
       for (let k = 0; k < Math.min(facts[i]!.length, facts[i + 1]!.length); k++) {

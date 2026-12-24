@@ -11,11 +11,13 @@ import {
   chooseLineup,
   getCurrentExpedition,
   listMaps,
+  loadSnapshot,
   moveTo,
   playEvent,
   playStory,
   resumeExpedition,
   retryBattle,
+  saveSnapshot,
   settleExpedition,
   startExpedition,
   suspendExpedition,
@@ -25,6 +27,10 @@ import { guardAbort } from "../tx"
 const paramsSchema = z.object({ userId: z.string() })
 
 const mapParamsSchema = z.object({ mapId: z.string().min(1).max(80) })
+const slotParamsSchema = z.object({
+  userId: z.string(),
+  slot: z.coerce.number().int().min(1).max(3) as z.ZodType<1 | 2 | 3>,
+})
 
 const startSchema = z.object({
   mapId: z.string().min(1).max(80),
@@ -173,6 +179,24 @@ export async function expeditionRoutes(app: FastifyInstance) {
     const userId = self(request, reply)
     if (!userId) return
     const view = await guardAbort(reply, () => resumeExpedition(userId))
+    if (!view) return
+    return { ok: true, data: view }
+  })
+
+  app.post(`${base}/current/snapshots/:slot/save`, async (request, reply) => {
+    const userId = self(request, reply)
+    if (!userId) return
+    const { slot } = slotParamsSchema.parse(request.params)
+    const view = await guardAbort(reply, () => saveSnapshot(userId, slot))
+    if (!view) return
+    return { ok: true, data: view }
+  })
+
+  app.post(`${base}/current/snapshots/:slot/load`, async (request, reply) => {
+    const userId = self(request, reply)
+    if (!userId) return
+    const { slot } = slotParamsSchema.parse(request.params)
+    const view = await guardAbort(reply, () => loadSnapshot(userId, slot))
     if (!view) return
     return { ok: true, data: view }
   })

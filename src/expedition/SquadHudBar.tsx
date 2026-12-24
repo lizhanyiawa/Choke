@@ -102,6 +102,7 @@ export function BottomLeftHudBar({
   atEnd,
   onOpenChat,
   onOpenDrawer,
+  onOpenSnapshots,
   onToggleMenu,
   onCloseMenu,
 }: {
@@ -116,6 +117,7 @@ export function BottomLeftHudBar({
   atEnd: boolean
   onOpenChat: () => void
   onOpenDrawer: (id: DrawerId) => void
+  onOpenSnapshots: () => void
   onToggleMenu: () => void
   onCloseMenu: () => void
 }) {
@@ -176,6 +178,17 @@ export function BottomLeftHudBar({
         </button>
         {menuOpen && (
           <div className="xp-menu__list xp-menu__list--up" role="menu">
+            <button
+              type="button"
+              role="menuitem"
+              disabled={menu.busy}
+              onClick={() => {
+                onCloseMenu()
+                onOpenSnapshots()
+              }}
+            >
+              快照存档 (3 槽)
+            </button>
             <button
               type="button"
               role="menuitem"

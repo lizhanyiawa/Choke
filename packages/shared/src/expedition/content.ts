@@ -85,6 +85,8 @@ export const eventOptionSchema = z.strictObject({
   threat: threatDelta.optional(),
   /** 扣队伍最大生命的比例；最多扣到剩 5%，不会直接打死 */
   hpLossPct: z.number().min(0).max(0.5).optional(),
+  /** 回复队伍最大生命的比例（0–1），上限 100% */
+  hpHealPct: z.number().min(0).max(1).optional(),
   reward: rewardSchema.optional(),
   set: z.array(flag).default([]),
 })

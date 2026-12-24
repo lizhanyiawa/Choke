@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm"
 
-import { investedExp, isHeroCardId, totalExpAtLevel, levelCap } from "@choke/shared/progression"
+import { applyExpWithBreakthrough, investedExp, isHeroCardId, totalExpAtLevel, levelCap } from "@choke/shared/progression"
 import type { Rarity } from "@choke/shared/types"
 
 import { cards, userCards, users } from "./db/schema"
@@ -39,9 +39,17 @@ export async function addCardExperience(
   for (const row of rows) {
     const gain = Math.min(amount, expRoomOf(row))
     if (gain <= 0) continue
+    const applied = applyExpWithBreakthrough(
+      row.level,
+      row.exp,
+      gain,
+      row.rarity as Rarity,
+      isHeroCardId(row.cardId),
+      0,
+    )
     await tx
       .update(userCards)
-      .set({ exp: sql`${userCards.exp} + ${gain}` })
+      .set({ level: applied.level, exp: applied.exp })
       .where(eq(userCards.id, row.id))
   }
 }

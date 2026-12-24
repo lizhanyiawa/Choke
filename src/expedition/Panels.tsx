@@ -299,8 +299,16 @@ export function useEventSession({
                     : t("chat.hpTail")}
                 </span>
               ) : null}
+              {option.hpHealPct ? (
+                <span className="xp-chip xp-chip--good">
+                  回复 +{Math.round(option.hpHealPct * 100)}% HP
+                  {teamMaxHp && teamMaxHp > 0
+                    ? `（+${Math.max(1, Math.round(teamMaxHp * option.hpHealPct)).toLocaleString("en-US")}）`
+                    : ""}
+                </span>
+              ) : null}
               {option.reward && renderReward(option.reward)}
-              {!option.threat && !option.hpLossPct && !option.reward && (
+              {!option.threat && !option.hpLossPct && !option.hpHealPct && !option.reward && (
                 <span className="xp-chip">{t("chat.noEffect")}</span>
               )}
             </span>

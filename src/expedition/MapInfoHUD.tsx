@@ -29,7 +29,7 @@ function dialDisplay(view: ExpeditionView): { eyebrow: string; code: string } {
 }
 
 /** 立体元素球内的纯白高辨识度矢量符号 */
-function ElementSymbol({ element }: { element: string }) {
+export function ElementSymbol({ element }: { element: string }) {
   switch (element) {
     case "fire":
       return (

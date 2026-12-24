@@ -58,6 +58,16 @@ export function mergeRewards(...parts: (Reward | undefined | null)[]): Reward {
   return total
 }
 
+/** 仅保留经验部分（允许重复通关拿经验，避免卡死练度）；卡包/金币/道具等全部剥离 */
+export function keepExpOnly(reward: Reward | undefined | null): Reward | undefined {
+  if (!reward) return undefined
+  const out: Reward = {}
+  if (reward.playerExp) out.playerExp = reward.playerExp
+  if (reward.cardExp) out.cardExp = reward.cardExp
+  if (reward.expPool) out.expPool = reward.expPool
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
 export interface RollOptions {
   /** 远征种子 */
   seed: string
@@ -69,6 +79,10 @@ export interface RollOptions {
   firstClear?: boolean
   /** 档位掉落倍率：只放大固定和随机部分（主产），星级加成和首通奖励不放大 */
   lootMult?: number
+  /** 已领过一次性奖励的星级位掩码（bit 0/1/2 对应 1/2/3 星）；命中的星档仅保留经验 */
+  claimedStarMask?: number
+  /** 主线非首次通关：fixed 与 random 仅保留经验，杜绝重复刷非经验掉落 */
+  repeatMainRun?: boolean
 }
 
 /**
@@ -78,20 +92,26 @@ export interface RollOptions {
 export function rollRewardTable(table: RewardTable, options: RollOptions): Reward {
   let stream = deriveStream(options.seed, options.stream)
   const lootMult = options.lootMult ?? 1
-  const parts: (Reward | undefined)[] = [table.fixed && scaleReward(table.fixed, lootMult)]
+  const mainFilter = (r: Reward | undefined) => (options.repeatMainRun ? keepExpOnly(r) : r)
+  const parts: (Reward | undefined)[] = [mainFilter(table.fixed && scaleReward(table.fixed, lootMult))]
 
   if (table.random) {
     for (let i = 0; i < table.random.rolls; i += 1) {
       const [next, roll] = nextRandom(stream)
       stream = next
       const picked = pickWeightedBy(table.random.entries, roll, (entry) => entry.weight).reward
-      parts.push(picked && scaleReward(picked, lootMult))
+      parts.push(mainFilter(picked && scaleReward(picked, lootMult)))
     }
   }
 
   const stars = options.stars ?? 0
+  const mask = options.claimedStarMask ?? 0
   for (const tier of ["1", "2", "3"] as const) {
-    if (stars >= Number(tier)) parts.push(table.starBonus?.[tier])
+    if (stars >= Number(tier)) {
+      const bonus = table.starBonus?.[tier]
+      const bit = 1 << (Number(tier) - 1)
+      parts.push((mask & bit) !== 0 ? keepExpOnly(bonus) : bonus)
+    }
   }
   if (options.firstClear) parts.push(table.firstClear)
   return mergeRewards(...parts)

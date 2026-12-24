@@ -71,16 +71,16 @@ function expectProblem(label: string, spec: typeof ch1Spec, map: MapDef, pattern
   expectProblem("连续战斗", ch1Spec, broken, /连着两场战斗|应连到/)
 }
 {
-  // 序章：关底敌人重复
+  // 序章：同一路线上敌人重复
   const broken = clone(prologue)
-  const node = broken.nodes["pm4"]!
-  if (node.type === "boss") node.encounter = "slider-wraith-lite"
-  expectProblem("敌人重复", prologueSpec, broken, /同一个敌人|HP 没有严格递增/)
+  const node = broken.nodes["p5"]!
+  if (node.type === "battle") node.encounter = "offbeat-bat"
+  expectProblem("敌人重复", prologueSpec, broken, /同一个敌人/)
 }
 {
   // 序章：星级预览缺失
   const broken = clone(prologue)
-  delete broken.nodes["pm1"]!.lane
+  delete broken.nodes["ps1"]!.lane
   expectProblem("缺少预览", prologueSpec, broken, /缺少 lane 预览/)
 }
 

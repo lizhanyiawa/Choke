@@ -13,7 +13,7 @@ import {
 
 /**
  * QQ 表情图片的在线地址（koishijs/QFace，允许跨域）。以后改成自托管只改这一处。
- * 版权和外链依赖的问题记在「内测前待办与系统规划」的上线待办里。
+ * 版权和外链依赖的问题记在《备忘录》第 19 节。
  */
 export const FACE_BASE = "https://koishi.js.org/QFace/assets/qq_emoji"
 

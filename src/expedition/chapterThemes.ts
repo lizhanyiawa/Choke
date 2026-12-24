@@ -9,7 +9,9 @@ export type WaveformVariant =
   | "mp"
   | "metronome"
   | "sv"
+  | "tech"
   | "choke"
+  | "stream"
   | "sanctuary"
   | "farm"
   | "concert"
@@ -58,6 +60,42 @@ const PRESETS: Record<string, ThemePreset> = {
     accentRgb: "45 212 191",
     secondaryRgb: "14 165 233",
     waveformVariant: "sv",
+  },
+  "story-ch3": {
+    accentHex: "#a78bfa",
+    accentRgb: "167 139 250",
+    secondaryRgb: "99 102 241",
+    waveformVariant: "tech",
+  },
+  "story-ch4": {
+    accentHex: "#fb7185",
+    accentRgb: "251 113 133",
+    secondaryRgb: "245 158 11",
+    waveformVariant: "choke",
+  },
+  "story-ch5": {
+    accentHex: "#60a5fa",
+    accentRgb: "96 165 250",
+    secondaryRgb: "56 189 248",
+    waveformVariant: "stream",
+  },
+  "story-ch6": {
+    accentHex: "#f472b6",
+    accentRgb: "244 114 182",
+    secondaryRgb: "56 189 248",
+    waveformVariant: "concert",
+  },
+  "story-ch7": {
+    accentHex: "#facc15",
+    accentRgb: "250 204 21",
+    secondaryRgb: "245 158 11",
+    waveformVariant: "sanctuary",
+  },
+  "story-ch8": {
+    accentHex: "#eb2f77",
+    accentRgb: "235 47 119",
+    secondaryRgb: "168 85 247",
+    waveformVariant: "boss",
   },
   "placeholder-ch3": {
     accentHex: "#a78bfa",

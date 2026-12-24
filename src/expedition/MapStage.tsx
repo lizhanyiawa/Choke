@@ -439,6 +439,9 @@ export function MapStage({
                   style={routeTone && !edge.locked ? ({ "--route-c": routeTone.color } as CSSProperties) : undefined}
                 >
                   {isChosen && <path className="xp-road__glow" d={d} />}
+                  {edge.kind === "next" && nodeDone && !edge.locked && (
+                    <path className="xp-road__rim" d={d} />
+                  )}
                   <path className={cls} d={d} />
                   {edge.kind === "next" && nodeDone && !edge.locked && (
                     <>

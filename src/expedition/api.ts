@@ -83,3 +83,9 @@ export const suspendExpedition = (userId: string) =>
 
 export const resumeExpedition = (userId: string) =>
   request<ExpeditionView>(`${base(userId)}/current/resume`, { method: "POST" })
+
+export const saveExpeditionSnapshot = (userId: string, slot: 1 | 2 | 3) =>
+  request<ExpeditionView>(`${base(userId)}/current/snapshots/${slot}/save`, { method: "POST" })
+
+export const loadExpeditionSnapshot = (userId: string, slot: 1 | 2 | 3) =>
+  request<ExpeditionView>(`${base(userId)}/current/snapshots/${slot}/load`, { method: "POST" })

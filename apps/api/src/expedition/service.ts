@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray } from "drizzle-orm"
+import { and, asc, eq, gte, inArray, sql } from "drizzle-orm"
 
 import {
   MAX_ACTIONS_PER_BATTLE,
@@ -48,6 +48,7 @@ import type {
   ExpeditionNodePreview,
   ExpeditionPoolCard,
   ExpeditionSettlement,
+  ExpeditionSnapshotMeta,
   ExpeditionView,
   ObjectiveResult,
 } from "@choke/shared/expedition/view"
@@ -67,11 +68,14 @@ import { db } from "../db/client"
 import {
   bestiary,
   cards,
+  battleAttempts,
   expeditionBattles,
+  expeditionNodeStars,
   expeditions,
   mapClears,
   userCards,
   users,
+  type ExpeditionSnapshotRecord,
 } from "../db/schema"
 import { recordQuestEvent } from "../quest-events"
 import { sendMail } from "../mail"
@@ -136,12 +140,12 @@ async function loadOpen(exec: Exec, userId: string, lock = false): Promise<ExpRo
   return row ?? null
 }
 
-type BattleResult = Pick<BattleRow, "status" | "stars">
+type BattleResult = Pick<BattleRow, "nodeId" | "status" | "stars">
 
-/** 只取算星数要用的两列，操作记录和阵容很大 */
+/** 只取算星数和节点去重要用的列，操作记录和阵容很大 */
 async function loadBattleResults(exec: Exec, expeditionId: number): Promise<BattleResult[]> {
   return exec
-    .select({ status: expeditionBattles.status, stars: expeditionBattles.stars })
+    .select({ nodeId: expeditionBattles.nodeId, status: expeditionBattles.status, stars: expeditionBattles.stars })
     .from(expeditionBattles)
     .where(eq(expeditionBattles.expeditionId, expeditionId))
     .orderBy(asc(expeditionBattles.id))
@@ -252,6 +256,47 @@ function previewWindow(nodes: Record<string, MapNode>, position: string): Set<st
   return visible
 }
 
+function snapshotMetaOf(exp: ExpRow): ExpeditionSnapshotMeta[] {
+  return [...(exp.snapshots ?? [])]
+    .sort((a, b) => a.slot - b.slot)
+    .map((snap) => {
+      const node = exp.map.nodes[snap.position]
+      return {
+        slot: snap.slot,
+        nodeId: snap.position,
+        nodeTitle: node?.title ?? snap.position,
+        hpRatio: snap.hpRatio,
+        stars: snap.battles.reduce((sum, b) => sum + (b.stars ?? 0), 0),
+        savedAt: snap.savedAt,
+      }
+    })
+}
+
+async function isRepeatMainClear(tx: Tx, userId: string, mapId: string, kind: MapDef["kind"]): Promise<boolean> {
+  if (kind !== "main") return false
+  const [row] = await tx
+    .select({ clears: mapClears.clears })
+    .from(mapClears)
+    .where(and(eq(mapClears.userId, userId), eq(mapClears.mapId, mapId)))
+    .limit(1)
+  return (row?.clears ?? 0) > 0
+}
+
+async function claimedNodeStarMask(tx: Tx, userId: string, mapId: string, nodeId: string): Promise<number> {
+  const [row] = await tx
+    .select({ claimedMask: expeditionNodeStars.claimedMask })
+    .from(expeditionNodeStars)
+    .where(
+      and(
+        eq(expeditionNodeStars.userId, userId),
+        eq(expeditionNodeStars.mapId, mapId),
+        eq(expeditionNodeStars.nodeId, nodeId),
+      ),
+    )
+    .limit(1)
+  return row?.claimedMask ?? 0
+}
+
 async function buildView(exec: Exec, exp: ExpRow): Promise<ExpeditionView> {
   const battles = await loadBattleResults(exec, exp.id)
   const node = exp.map.nodes[exp.position]
@@ -290,6 +335,7 @@ async function buildView(exec: Exec, exp: ExpRow): Promise<ExpeditionView> {
     event: exp.nodeDone ? null : (currentPreview?.event ?? null),
     difficulty: difficultyStatus(exp.map, exp.threat),
     ...(favorableElements.length > 0 ? { favorableElements } : {}),
+    snapshots: snapshotMetaOf(exp),
     settlement: exp.settlement ?? null,
   }
 }
@@ -539,7 +585,13 @@ async function enterNode(tx: Tx, exp: ExpRow, nodeId: string): Promise<void> {
     case "treasure": {
       const table = rewardTable(node.rewards)
       if (table) {
-        const reward = rollRewardTable(table, { seed: exp.seed, stream: `treasure-${nodeId}`, lootMult: status.lootMult })
+        const repeatMainRun = await isRepeatMainClear(tx, exp.userId, exp.mapId, exp.map.kind)
+        const reward = rollRewardTable(table, {
+          seed: exp.seed,
+          stream: `treasure-${nodeId}`,
+          lootMult: status.lootMult,
+          repeatMainRun,
+        })
         if (!isRewardEmpty(reward)) set.drops = [...exp.drops, { node: nodeId, reward }]
       }
       set.nodeDone = true
@@ -615,9 +667,14 @@ export async function playEvent(userId: string, choice: number, now = Date.now()
 
     const set: Partial<typeof expeditions.$inferInsert> = { nodeDone: true, updatedAt: new Date() }
     if (option.threat) set.threat = clampThreat(exp.threat + option.threat)
+    let nextHp = exp.hpRatio
     if (option.hpLossPct) {
-      set.hpRatio = Math.min(exp.hpRatio, Math.max(EVENT_HP_FLOOR, exp.hpRatio - option.hpLossPct))
+      nextHp = Math.min(nextHp, Math.max(EVENT_HP_FLOOR, nextHp - option.hpLossPct))
     }
+    if (option.hpHealPct) {
+      nextHp = Math.min(1, nextHp + option.hpHealPct)
+    }
+    if (nextHp !== exp.hpRatio) set.hpRatio = nextHp
     if (option.set.length > 0) set.flags = [...new Set([...exp.flags, ...option.set])]
     if (option.reward && !isRewardEmpty(option.reward)) {
       set.drops = [...exp.drops, { node: exp.position, reward: option.reward }]
@@ -663,7 +720,9 @@ export async function chooseLineup(userId: string, lineup: number[], now = Date.
     const exp = await requireOpen(tx, userId, now)
     requireActive(exp)
     const battle = await requireBattle(tx, exp)
-    if (battle.status !== "preparing") throw new TxAbort(400, "already_started", "这场战斗已经开始，不能再换阵容")
+    if (battle.status !== "preparing" && !(battle.status === "fighting" && battle.actions.length === 0)) {
+      throw new TxAbort(400, "already_started", "这场战斗已经开始，不能再换阵容")
+    }
 
     if (lineup.length !== exp.allocation.slots) {
       throw new TxAbort(400, "bad_lineup", `要选满 ${exp.allocation.slots} 张上场卡，你选了 ${lineup.length} 张`)
@@ -736,6 +795,23 @@ export async function appendActions(
       const won = state.phase === "won"
       patch.status = state.phase
       await recordBestiary(tx, userId, battle.encounter.enemy.id, won, state.hiddenFound)
+      await tx.insert(battleAttempts).values({
+        userId,
+        expeditionId: exp.id,
+        mapId: exp.mapId,
+        nodeId: battle.nodeId,
+        enemyId: battle.encounter.enemy.id,
+        won,
+        stars: won ? evaluateStars(state).count : null,
+        cards: inputsOf(exp, battle.lineup).map(({ uid, face }) => ({
+          userCardId: uid,
+          rarity: face.rarity,
+          level: face.level,
+          constellation: face.constellation,
+          hero: face.isHero === true,
+          skills: face.skills.map((skill) => skill.id),
+        })),
+      })
 
       if (won) {
         const stars = evaluateStars(state).count
@@ -743,15 +819,28 @@ export async function appendActions(
         await recordQuestEvent(tx, userId, "expedition-win", { mapKind: exp.map.kind, mapId: exp.mapId, now })
         const node = exp.map.nodes[exp.position]
         const table = isFightNode(node) ? rewardTable(node.rewards) : undefined
+        const repeatMainRun = exp.map.kind === "main" && (await isRepeatMainClear(tx, userId, exp.mapId, exp.map.kind))
+        const claimedStarMask =
+          exp.map.kind === "main" ? await claimedNodeStarMask(tx, userId, exp.mapId, exp.position) : 0
         const reward = table
-          ? rollRewardTable(table, { seed: exp.seed, stream: `loot-${exp.position}`, stars, lootMult: lootMultOf(exp) })
+          ? rollRewardTable(table, {
+              seed: exp.seed,
+              stream: `loot-${exp.position}`,
+              stars,
+              lootMult: lootMultOf(exp),
+              claimedStarMask,
+              repeatMainRun,
+            })
           : undefined
         await tx
           .update(expeditions)
           .set({
             nodeDone: true,
             hpRatio: Math.min(1, Math.max(0, state.teamHp / state.teamHpMax)),
-            drops: reward && !isRewardEmpty(reward) ? [...exp.drops, { node: exp.position, reward }] : exp.drops,
+            drops:
+              reward && !isRewardEmpty(reward)
+                ? [...exp.drops.filter((d) => d.node !== exp.position), { node: exp.position, reward }]
+                : exp.drops.filter((d) => d.node !== exp.position),
             updatedAt: new Date(),
           })
           .where(eq(expeditions.id, exp.id))
@@ -762,14 +851,19 @@ export async function appendActions(
   })
 }
 
-/** 战败后同种子重试：卡组和队伍血量回到进入节点时的样子，没有惩罚，次数只记统计 */
+/** 同种子重打本战（战败免费重试，或获胜后在离开该节点前重打凹三星并回滚本次掉落与血量） */
 export async function retryBattle(userId: string, now = Date.now()): Promise<ExpeditionView> {
   await expireDue(userId, now)
   return db.transaction(async (tx) => {
     const exp = await requireOpen(tx, userId, now)
     requireActive(exp)
     const battle = await requireBattle(tx, exp)
-    if (battle.status !== "lost") throw new TxAbort(400, "not_lost", "只有战败的战斗才能重试")
+    if (battle.status !== "lost" && battle.status !== "won") {
+      throw new TxAbort(400, "not_finished", "只有已结束的战斗才能重打")
+    }
+    if (battle.status === "won" && exp.position !== battle.nodeId) {
+      throw new TxAbort(400, "already_moved", "已经离开该节点，不能再重打本战")
+    }
     await tx
       .update(expeditionBattles)
       .set({
@@ -782,7 +876,107 @@ export async function retryBattle(userId: string, now = Date.now()): Promise<Exp
         updatedAt: new Date(),
       })
       .where(eq(expeditionBattles.id, battle.id))
-    await tx.update(expeditions).set({ updatedAt: new Date() }).where(eq(expeditions.id, exp.id))
+    const expPatch: Partial<typeof expeditions.$inferInsert> = { updatedAt: new Date() }
+    if (battle.status === "won") {
+      expPatch.nodeDone = false
+      expPatch.hpRatio = battle.hpRatioStart
+      expPatch.drops = exp.drops.filter((d) => d.node !== battle.nodeId)
+    }
+    await tx.update(expeditions).set(expPatch).where(eq(expeditions.id, exp.id))
+    return viewById(tx, exp.id)
+  })
+}
+
+/** 保存远征内快照（单局保留 3 个槽位，在非战斗中/胜后可随时保存） */
+export async function saveSnapshot(userId: string, slot: 1 | 2 | 3, now = Date.now()): Promise<ExpeditionView> {
+  await expireDue(userId, now)
+  return db.transaction(async (tx) => {
+    const exp = await requireOpen(tx, userId, now)
+    requireActive(exp)
+    const node = exp.map.nodes[exp.position]
+    const current = node && isFightNode(node) ? await findBattle(tx, exp.id, exp.position) : undefined
+    if (current && (current.status === "fighting" || current.status === "lost")) {
+      throw new TxAbort(400, "battle_in_progress", "战斗进行中或战败状态下不能保存快照，请先结束本场或重试")
+    }
+    const battles = await tx
+      .select()
+      .from(expeditionBattles)
+      .where(eq(expeditionBattles.expeditionId, exp.id))
+      .orderBy(asc(expeditionBattles.id))
+    const record: ExpeditionSnapshotRecord = {
+      slot,
+      position: exp.position,
+      nodeDone: exp.nodeDone,
+      flags: [...exp.flags],
+      hpRatio: exp.hpRatio,
+      threat: exp.threat,
+      drops: exp.drops.map((d) => ({ ...d })),
+      battles: battles.map((b) => ({
+        nodeId: b.nodeId,
+        status: b.status,
+        encounter: b.encounter,
+        seed: b.seed,
+        apMax: b.apMax,
+        hpRatioStart: b.hpRatioStart,
+        lineup: [...b.lineup],
+        bench: [...b.bench],
+        actions: [...b.actions],
+        retries: b.retries,
+        stars: b.stars,
+      })),
+      savedAt: new Date(now).toISOString(),
+    }
+    const nextSnapshots = [...(exp.snapshots ?? []).filter((s) => s.slot !== slot), record].sort((a, b) => a.slot - b.slot)
+    await tx
+      .update(expeditions)
+      .set({ snapshots: nextSnapshots, updatedAt: new Date(now) })
+      .where(eq(expeditions.id, exp.id))
+    return viewById(tx, exp.id)
+  })
+}
+
+/** 读取远征内快照：回滚进度、血量、暂存掉落与战斗记录 */
+export async function loadSnapshot(userId: string, slot: 1 | 2 | 3, now = Date.now()): Promise<ExpeditionView> {
+  await expireDue(userId, now)
+  return db.transaction(async (tx) => {
+    const exp = await requireOpen(tx, userId, now)
+    requireActive(exp)
+    const snap = (exp.snapshots ?? []).find((s) => s.slot === slot)
+    if (!snap) throw new TxAbort(404, "snapshot_not_found", `槽位 ${slot} 还没有保存快照`)
+    await tx
+      .update(expeditions)
+      .set({
+        position: snap.position,
+        nodeDone: snap.nodeDone,
+        flags: snap.flags,
+        hpRatio: snap.hpRatio,
+        threat: snap.threat,
+        drops: snap.drops,
+        updatedAt: new Date(now),
+      })
+      .where(eq(expeditions.id, exp.id))
+    await tx.delete(expeditionBattles).where(eq(expeditionBattles.expeditionId, exp.id))
+    if (snap.battles.length > 0) {
+      const stamp = new Date(now)
+      await tx.insert(expeditionBattles).values(
+        snap.battles.map((b) => ({
+          expeditionId: exp.id,
+          nodeId: b.nodeId,
+          status: b.status,
+          encounter: b.encounter,
+          seed: b.seed,
+          apMax: b.apMax,
+          hpRatioStart: b.hpRatioStart,
+          lineup: b.lineup,
+          bench: b.bench,
+          actions: b.actions,
+          retries: b.retries,
+          stars: b.stars,
+          createdAt: stamp,
+          updatedAt: stamp,
+        })),
+      )
+    }
     return viewById(tx, exp.id)
   })
 }
@@ -816,18 +1010,44 @@ async function finalize(tx: Tx, exp: ExpRow, end: ExpeditionEnd, now: number): P
           .from(mapClears)
           .where(and(eq(mapClears.userId, exp.userId), eq(mapClears.mapId, exp.mapId)))
           .limit(1)
+        const firstClear = !before || before.clears === 0
         parts.push(
           rollRewardTable(table, {
             seed: exp.seed,
             stream: "clear",
             stars: clearTier,
-            firstClear: !before || before.clears === 0,
+            firstClear,
             lootMult: status.lootMult,
+            repeatMainRun: exp.map.kind === "main" && !firstClear,
           }),
         )
       }
     }
     rewards = mergeRewards(...parts)
+
+    if (exp.map.kind === "main") {
+      const nowDate = new Date(now)
+      for (const b of battles) {
+        if (b.status !== "won" || !b.stars || b.stars <= 0) continue
+        const newMask = (1 << Math.min(3, b.stars)) - 1
+        await tx
+          .insert(expeditionNodeStars)
+          .values({
+            userId: exp.userId,
+            mapId: exp.mapId,
+            nodeId: b.nodeId,
+            claimedMask: newMask,
+            updatedAt: nowDate,
+          })
+          .onConflictDoUpdate({
+            target: [expeditionNodeStars.userId, expeditionNodeStars.mapId, expeditionNodeStars.nodeId],
+            set: {
+              claimedMask: sql`${expeditionNodeStars.claimedMask} | ${newMask}`,
+              updatedAt: nowDate,
+            },
+          })
+      }
+    }
   }
 
   const { playerExp = 0, cardExp = 0, expPool = 0, modChips: chipSpecs = [], ...attachment } = rewards

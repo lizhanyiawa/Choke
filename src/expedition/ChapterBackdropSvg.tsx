@@ -148,6 +148,82 @@ export function ChapterBackdropSvg({ variant, accentHex }: ChapterBackdropSvgPro
         </g>
       )}
 
+      {variant === "tech" && (
+        <g>
+          <polyline
+            points="-20,270 120,270 185,175 290,295 385,155 480,275 595,140 695,245 830,245"
+            stroke={`url(#${waveId})`}
+            strokeWidth="2.8"
+            strokeLinejoin="round"
+          />
+          <polyline
+            points="-20,295 145,295 210,205 315,318 410,185 505,300 620,170 720,270 830,270"
+            stroke={accentHex}
+            strokeOpacity="0.22"
+            strokeWidth="1.5"
+            strokeDasharray="6 6"
+          />
+          <polygon
+            points="595,105 660,170 595,235 530,170"
+            fill={`url(#${fillId})`}
+            stroke={accentHex}
+            strokeOpacity="0.34"
+            strokeWidth="1.6"
+          />
+          <polygon
+            points="595,132 633,170 595,208 557,170"
+            stroke="currentColor"
+            strokeOpacity="0.28"
+            strokeWidth="1.4"
+          />
+          <circle cx="185" cy="175" r="12" stroke={accentHex} strokeOpacity="0.48" strokeWidth="2" />
+          <circle cx="385" cy="155" r="14" stroke={accentHex} strokeOpacity="0.48" strokeWidth="2" />
+          <circle cx="595" cy="170" r="7" fill={accentHex} fillOpacity="0.45" />
+        </g>
+      )}
+
+      {variant === "stream" && (
+        <g>
+          <path
+            d="M-30 300 C 140 280, 230 145, 410 185 C 550 215, 650 115, 830 145"
+            stroke={`url(#${waveId})`}
+            strokeWidth="3"
+          />
+          <path
+            d="M-30 326 C 155 305, 245 170, 425 210 C 565 240, 665 140, 830 170"
+            stroke={accentHex}
+            strokeOpacity="0.2"
+            strokeWidth="1.4"
+            strokeDasharray="4 6"
+          />
+          {[
+            [170, 240],
+            [230, 200],
+            [295, 175],
+            [365, 177],
+            [435, 190],
+            [505, 194],
+            [575, 175],
+            [640, 148],
+            [705, 138],
+          ].map(([cx, cy], idx) => (
+            <g key={idx}>
+              <circle
+                cx={cx}
+                cy={cy}
+                r="17"
+                fill={accentHex}
+                fillOpacity={0.08 + (idx % 3) * 0.05}
+                stroke={accentHex}
+                strokeOpacity={0.35 + (idx % 2) * 0.15}
+                strokeWidth="1.8"
+              />
+              <circle cx={cx} cy={cy} r="5" fill="currentColor" fillOpacity="0.34" />
+            </g>
+          ))}
+        </g>
+      )}
+
       {variant === "choke" && (
         <g>
           <path

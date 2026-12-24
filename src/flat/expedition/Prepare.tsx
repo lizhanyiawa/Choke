@@ -12,7 +12,8 @@ import { NO_FILTER, isFiltered, matchCardFilter, type CardFilter } from "@/desk/
 import { sortPool, type PoolRow as Row, type PoolSortKey as SortKey } from "@/desk/expedition/poolRows"
 import { fetchDeck } from "@/desk/session/api"
 import { CardSearch } from "@/flat/cards/CardPages"
-import { CardFilterWell, FilterTagRow, useCardFilterTags } from "@/flat/cards/OwnedCardLibrary"
+import { AlbumFacetMenus } from "@/flat/cards/AlbumFacetMenus"
+import { FilterTagRow, useCardFilterTags } from "@/flat/cards/OwnedCardLibrary"
 import { navigate } from "@/flat/router"
 import { useFlat } from "@/flat/context"
 import { FlatSelect } from "@/flat/ui/FlatSelect"
@@ -1495,28 +1496,23 @@ export function Prepare({
                     >
                       <LuX aria-hidden />
                     </button>
-                    <CardFilterWell
-                      filter={filter}
-                      onChange={patchFilter}
-                      extraGroups={
-                        <>
-                          <div className="lib-group">
-                            <span className="lib-group__label" aria-hidden>
-                              {t("prep.filter.minLevelLabel")}
-                            </span>
-                            {minLevelChips}
-                          </div>
-                          <div className="lib-group">
-                            <span className="lib-group__label" aria-hidden>
-                              {t("prep.filter.supportLabel")}
-                            </span>
-                            <div className="lib-chips" role="group" aria-label={t("prep.filter.supportLabel")}>
-                              {sideChip}
-                            </div>
-                          </div>
-                        </>
-                      }
-                    />
+                    <div className="album-filter-bar">
+                      <AlbumFacetMenus filter={filter} onChange={patchFilter} />
+                    </div>
+                    <div className="lib-group">
+                      <span className="lib-group__label" aria-hidden>
+                        {t("prep.filter.minLevelLabel")}
+                      </span>
+                      {minLevelChips}
+                    </div>
+                    <div className="lib-group">
+                      <span className="lib-group__label" aria-hidden>
+                        {t("prep.filter.supportLabel")}
+                      </span>
+                      <div className="lib-chips" role="group" aria-label={t("prep.filter.supportLabel")}>
+                        {sideChip}
+                      </div>
+                    </div>
                     {filterTags.length > 0 && (
                       <div className="xp-prep__filter-cabin-foot">
                         <FilterTagRow tags={filterTags} onClear={resetFilters} />
@@ -1868,7 +1864,9 @@ export function Prepare({
             </div>
           </FilterGroup>
           <FilterGroup label={t("prep.filter.minLevelLabel")}>{minLevelChips}</FilterGroup>
-          <CardFilterWell filter={filter} onChange={patchFilter} />
+          <div className="album-filter-bar">
+            <AlbumFacetMenus filter={filter} onChange={patchFilter} />
+          </div>
         </FilterSheet>
       )}
 

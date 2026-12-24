@@ -147,6 +147,15 @@ export interface ClearTeamsView {
   others: ClearTeam[]
 }
 
+export interface ExpeditionSnapshotMeta {
+  slot: 1 | 2 | 3
+  nodeId: string
+  nodeTitle: string
+  hpRatio: number
+  stars: number
+  savedAt: string
+}
+
 export interface ExpeditionView {
   id: number
   status: ExpeditionStatus
@@ -181,5 +190,7 @@ export interface ExpeditionView {
   difficulty: DifficultyStatus
   /** 地图推荐/有利属性（与准备页「弱点/有利属性」同源；无则省略） */
   favorableElements?: Element[]
+  /** 远征内 3 槽位快照存档元信息（按槽位号升序） */
+  snapshots?: ExpeditionSnapshotMeta[]
   settlement: ExpeditionSettlement | null
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { createPortal } from "react-dom"
 
 import { useRunMap, useRunActions } from "@/expedition/useRun"
@@ -6,7 +6,7 @@ import type { Notify } from "@/flat/context"
 import { RewardChips, rewardLines } from "@/flat/ui/Rewards"
 import { useDismiss } from "@/flat/ui/useDismiss"
 import { mapName } from "@/i18n/maps"
-import { kindLabel } from "@/i18n/labels"
+import { kindLabel, elementName } from "@/i18n/labels"
 import { getLocale } from "@/i18n/locale"
 import { useT } from "@/i18n/messages"
 import { nodeTitle } from "@/i18n/nodes"
@@ -14,10 +14,13 @@ import { localizeStory } from "@/i18n/stories"
 import { BASE_AP_MAX, UPGRADED_AP_MAX } from "@choke/shared/expedition-points"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
 
-import { moveExpedition, submitEvent, submitStory } from "@/expedition/api"
+import { loadExpeditionSnapshot, moveExpedition, saveExpeditionSnapshot, submitEvent, submitLineup, submitStory } from "@/expedition/api"
+import { defaultBattleLineup, saveLineup } from "@/desk/expedition/memory"
+import { ELEMENT_COLOR } from "@/expedition/metrics"
+import { FlatDialog } from "@/flat/ui/FlatDialog"
 import { KIND_LABEL, kindOf } from "@/expedition/layout"
 import { runChoreoVars } from "@/expedition/resumeTransition"
-import { MapInfoHUD } from "./MapInfoHUD"
+import { ElementSymbol, MapInfoHUD } from "./MapInfoHUD"
 import { MapStage } from "./MapStage"
 import { RouteDecisionPanel } from "./RouteDecisionPanel"
 import { RunChat } from "@/expedition/RunChat"
@@ -63,7 +66,46 @@ export function RunView({
   const [selected, setSelected] = useState<string | null>(() => (!view.nodeDone && view.battle ? view.position : null))
   const [hovered, setHovered] = useState<string | null>(null)
   const [drawer, setDrawer] = useState<DrawerId | null>(null)
+  const [selectedSwapId, setSelectedSwapId] = useState<number | null>(null)
+  const [savedLineup, setSavedLineup] = useState<number[]>(() => defaultBattleLineup(userId, view))
+  const [lineupRunId, setLineupRunId] = useState(view.id)
+  if (lineupRunId !== view.id) {
+    setLineupRunId(view.id)
+    setSavedLineup(defaultBattleLineup(userId, view))
+    setSelectedSwapId(null)
+  }
   const [helpOpen, setHelpOpen] = useState(false)
+  const [snapshotsOpen, setSnapshotsOpen] = useState(false)
+  const [snapshotBusy, setSnapshotBusy] = useState(false)
+
+  const handleSaveSnapshot = async (slot: 1 | 2 | 3) => {
+    if (snapshotBusy) return
+    setSnapshotBusy(true)
+    try {
+      const next = await saveExpeditionSnapshot(userId, slot)
+      onView(next)
+      notify(`已保存至快照槽位 ${slot}`, "success")
+    } catch (reason) {
+      notify(reason instanceof Error ? reason.message : "保存快照失败", "error")
+    } finally {
+      setSnapshotBusy(false)
+    }
+  }
+
+  const handleLoadSnapshot = async (slot: 1 | 2 | 3) => {
+    if (snapshotBusy) return
+    setSnapshotBusy(true)
+    try {
+      const next = await loadExpeditionSnapshot(userId, slot)
+      onView(next)
+      setSnapshotsOpen(false)
+      notify(`已读取快照槽位 ${slot}`, "success")
+    } catch (reason) {
+      notify(reason instanceof Error ? reason.message : "读取快照失败", "error")
+    } finally {
+      setSnapshotBusy(false)
+    }
+  }
   const [previousPosition, setPreviousPosition] = useState(view.position)
   const { busy, error, setError, act, history, members, chatActive, submitChat, resync } =
     useRunActions(userId, view, onView, notify, t)
@@ -77,7 +119,10 @@ export function RunView({
   })
   const menuRef = useRef<HTMLDivElement>(null)
   useDismiss(menuRef, menuOpen, () => setMenuOpen(false))
-  const closeDrawer = useCallback(() => setDrawer(null), [])
+  const closeDrawer = useCallback(() => {
+    setDrawer(null)
+    setSelectedSwapId(null)
+  }, [])
 
   useEffect(() => {
     return () => {
@@ -282,6 +327,7 @@ export function RunView({
           atEnd={view.atEnd}
           onOpenChat={() => setHistoryOpen(true)}
           onOpenDrawer={setDrawer}
+          onOpenSnapshots={() => setSnapshotsOpen(true)}
           onToggleMenu={() => setMenuOpen((open) => !open)}
           onCloseMenu={() => setMenuOpen(false)}
         />
@@ -297,7 +343,67 @@ export function RunView({
           onOpenSquad={() => setDrawer("squad")}
           onToggleHelp={() => setHelpOpen((open) => !open)}
         />
-      </section>
+        {snapshotsOpen && (
+        <FlatDialog title="远征快照存档（3 槽位）" onClose={() => { if (!snapshotBusy) setSnapshotsOpen(false) }} busy={snapshotBusy}>
+          <p className="bk-note">
+            在非战斗或胜利状态下可随时保存进度；读档会连同血量、暂存掉落与已打战斗记录一起回滚到当时状态。
+          </p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 12 }}>
+            {([1, 2, 3] as const).map((slot) => {
+              const snap = view.snapshots?.find((s) => s.slot === slot)
+              return (
+                <div
+                  key={slot}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    padding: "10px 12px",
+                    borderRadius: 10,
+                    border: "1px solid var(--bk-line)",
+                    background: "var(--bk-panel-2, rgb(255 255 255 / 0.04))",
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 14, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
+                      槽位 {slot} · {snap ? snap.nodeTitle : "空槽位"}
+                    </div>
+                    {snap ? (
+                      <div style={{ fontSize: 12, color: "var(--bk-dim)", marginTop: 2, fontVariantNumeric: "tabular-nums" }}>
+                        HP {Math.round(snap.hpRatio * 100)}% · ★{snap.stars} · {new Date(snap.savedAt).toLocaleString()}
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: 12, color: "var(--bk-dim)", marginTop: 2 }}>尚未保存</div>
+                    )}
+                  </div>
+                  <div style={{ display: "flex", gap: 8, flex: "none" }}>
+                    <button
+                      type="button"
+                      className="bk-btn"
+                      disabled={snapshotBusy}
+                      onClick={() => void handleSaveSnapshot(slot)}
+                    >
+                      {snap ? "覆盖保存" : "保存"}
+                    </button>
+                    {snap && (
+                      <button
+                        type="button"
+                        className="bk-btn bk-btn--main"
+                        disabled={snapshotBusy}
+                        onClick={() => void handleLoadSnapshot(slot)}
+                      >
+                        读档
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </FlatDialog>
+      )}
+    </section>
       </div>
 
       {/* 群聊窗口：剧情 / 事件时自动弹出，回答完自动关；平时从「群聊」按钮打开看记录。
@@ -349,30 +455,128 @@ export function RunView({
         portalRoot ?? document.body,
       )}
 
-      {drawer === "squad" && (
-        <Drawer
-          side="bottom"
-          title={t("run.squadTitle")}
-          onClose={closeDrawer}
-          meta={
-            <>
-              <span>
-                {t("run.baseHp")} <b className="bk-num">{runHp.max.toLocaleString("en-US")}</b>
-              </span>
-              <span>
-                {t("run.slotsLabel")} <b className="bk-num">{view.allocation.slots}</b> {t("run.slotUnit")} · AP{" "}
-                <b className="bk-num">{view.allocation.apUpgrade ? UPGRADED_AP_MAX : BASE_AP_MAX}</b>
-              </span>
-              <span>
-                {t("run.totalPower")} <b className="bk-num">{totalPower.toLocaleString("en-US")}</b>
-              </span>
-            </>
+      {drawer === "squad" && (() => {
+        const midBattleLocked = Boolean(view.battle && view.battle.actions.length > 0)
+        const activeLineup = view.battle && view.battle.lineup.length > 0 ? view.battle.lineup : savedLineup
+        const mainElements = [
+          ...new Set(
+            squadCards
+              .filter((c) => activeLineup.includes(c.userCardId))
+              .flatMap((c) => c.face.skills.map((s) => s.element)),
+          ),
+        ]
+        const applyLineupChange = (nextLineup: number[], toastText: string) => {
+          saveLineup(userId, view.id, nextLineup)
+          setSavedLineup(nextLineup)
+          setSelectedSwapId(null)
+          if (view.battle && view.battle.actions.length === 0) {
+            void submitLineup(userId, nextLineup)
+              .then((nextView) => {
+                onView(nextView)
+                notify(toastText, "success")
+              })
+              .catch((reason) => {
+                notify(reason instanceof Error ? reason.message : "更新出战阵容失败", "error")
+              })
+          } else {
+            notify(toastText, "success")
           }
-        >
-          <p className="bk-note">{t("run.squadNote")}</p>
-          <SquadGrid cards={squadCards} />
-        </Drawer>
-      )}
+        }
+        const swapPair = (mainId: number, benchId: number) => {
+          const nextLineup = activeLineup.map((id) => (id === mainId ? benchId : id))
+          applyLineupChange(nextLineup, "已更新上场与替补编队")
+        }
+        const reorderMain = (fromId: number, toId: number) => {
+          const fromIdx = activeLineup.indexOf(fromId)
+          const toIdx = activeLineup.indexOf(toId)
+          if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return
+          const nextLineup = [...activeLineup]
+          nextLineup[fromIdx] = toId
+          nextLineup[toIdx] = fromId
+          applyLineupChange(nextLineup, "已调整主力出战顺序")
+        }
+        return (
+          <Drawer
+            side="bottom"
+            title={t("run.squadTitle")}
+            onClose={closeDrawer}
+            meta={
+              <>
+                <span>
+                  {t("run.baseHp")} <b className="bk-num">{runHp.max.toLocaleString("en-US")}</b>
+                </span>
+                <span>
+                  {t("run.slotsLabel")} <b className="bk-num">{view.allocation.slots}</b> {t("run.slotUnit")} · AP{" "}
+                  <b className="bk-num">{view.allocation.apUpgrade ? UPGRADED_AP_MAX : BASE_AP_MAX}</b>
+                </span>
+                <span>
+                  {t("run.totalPower")} <b className="bk-num">{totalPower.toLocaleString("en-US")}</b>
+                </span>
+              </>
+            }
+            headerRight={
+              <div className="xp-drawer__elements" aria-label="主力属性覆盖">
+                <span>属性覆盖</span>
+                <div className="xp-hud-tl__orbs">
+                  {mainElements.map((el) => (
+                    <span
+                      key={el}
+                      className="xp-hud-tl__orb"
+                      style={{ "--el-c": ELEMENT_COLOR[el] ?? "#94a3b8" } as CSSProperties}
+                      title={elementName(el, t)}
+                      aria-label={elementName(el, t)}
+                    >
+                      <ElementSymbol element={el} />
+                    </span>
+                  ))}
+                </div>
+              </div>
+            }
+          >
+            <p className="bk-note xp-squad-note">
+              {midBattleLocked
+                ? "当前节点战斗已进入中盘回合，如需换人请进入战斗后使用左侧【更换人员】。"
+                : view.pool.length > view.allocation.slots
+                  ? "点击或拖拽卡牌即可替换主力 / 替补或调整 #1~#N 出战顺序，战斗准备与下一场战斗即时生效。"
+                  : "点击或拖拽主力卡牌即可调整 #1~#N 出战顺序。"}
+            </p>
+            <SquadGrid
+              cards={squadCards.map((c) => ({ ...c, isMain: activeLineup.includes(c.userCardId) }))}
+              maxSlots={view.allocation.slots}
+              lineupOrder={activeLineup}
+              selectedId={selectedSwapId}
+              onSwapPair={!midBattleLocked && view.pool.length > view.allocation.slots ? swapPair : undefined}
+              onReorderMain={!midBattleLocked ? reorderMain : undefined}
+              onSelect={
+                midBattleLocked
+                  ? undefined
+                  : (clicked) => {
+                      if (selectedSwapId === null) {
+                        setSelectedSwapId(clicked.userCardId)
+                        return
+                      }
+                      if (selectedSwapId === clicked.userCardId) {
+                        setSelectedSwapId(null)
+                        return
+                      }
+                      const prevIsMain = activeLineup.includes(selectedSwapId)
+                      if (prevIsMain && clicked.isMain) {
+                        reorderMain(selectedSwapId, clicked.userCardId)
+                        return
+                      }
+                      if (!prevIsMain && !clicked.isMain) {
+                        setSelectedSwapId(clicked.userCardId)
+                        return
+                      }
+                      const mainId = prevIsMain ? selectedSwapId : clicked.userCardId
+                      const benchId = prevIsMain ? clicked.userCardId : selectedSwapId
+                      swapPair(mainId, benchId)
+                    }
+              }
+            />
+          </Drawer>
+        )
+      })()}
       {drawer === "loot" && (
         <Drawer side="right" title={t("run.loot")} onClose={closeDrawer}>
           <LootList lines={pending} />
@@ -394,7 +598,67 @@ export function RunView({
                 <li>右侧「路线选择」面板会列出所有可行分支与锁定分支；悬停或点击卡片可与棋盘高亮双向联动。</li>
                 <li>左键拖拽可平移视野，鼠标滚轮可缩放棋盘；偏移后可点击左下「回到当前位置」复位。</li>
               </ul>
-            </section>
+              {snapshotsOpen && (
+        <FlatDialog title="远征快照存档（3 槽位）" onClose={() => { if (!snapshotBusy) setSnapshotsOpen(false) }} busy={snapshotBusy}>
+          <p className="bk-note">
+            在非战斗或胜利状态下可随时保存进度；读档会连同血量、暂存掉落与已打战斗记录一起回滚到当时状态。
+          </p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 12 }}>
+            {([1, 2, 3] as const).map((slot) => {
+              const snap = view.snapshots?.find((s) => s.slot === slot)
+              return (
+                <div
+                  key={slot}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    padding: "10px 12px",
+                    borderRadius: 10,
+                    border: "1px solid var(--bk-line)",
+                    background: "var(--bk-panel-2, rgb(255 255 255 / 0.04))",
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 14, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
+                      槽位 {slot} · {snap ? snap.nodeTitle : "空槽位"}
+                    </div>
+                    {snap ? (
+                      <div style={{ fontSize: 12, color: "var(--bk-dim)", marginTop: 2, fontVariantNumeric: "tabular-nums" }}>
+                        HP {Math.round(snap.hpRatio * 100)}% · ★{snap.stars} · {new Date(snap.savedAt).toLocaleString()}
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: 12, color: "var(--bk-dim)", marginTop: 2 }}>尚未保存</div>
+                    )}
+                  </div>
+                  <div style={{ display: "flex", gap: 8, flex: "none" }}>
+                    <button
+                      type="button"
+                      className="bk-btn"
+                      disabled={snapshotBusy}
+                      onClick={() => void handleSaveSnapshot(slot)}
+                    >
+                      {snap ? "覆盖保存" : "保存"}
+                    </button>
+                    {snap && (
+                      <button
+                        type="button"
+                        className="bk-btn bk-btn--main"
+                        disabled={snapshotBusy}
+                        onClick={() => void handleLoadSnapshot(slot)}
+                      >
+                        读档
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </FlatDialog>
+      )}
+    </section>
             <section>
               <h4>快捷键</h4>
               <ul>
@@ -402,9 +666,129 @@ export function RunView({
                 <li><kbd>Esc</kbd>：取消当前选中或关闭弹窗。</li>
                 <li><kbd>Space</kbd> / <kbd>1–4</kbd>：在剧情群聊中推进对话或快速选择回复。</li>
               </ul>
-            </section>
+              {snapshotsOpen && (
+        <FlatDialog title="远征快照存档（3 槽位）" onClose={() => { if (!snapshotBusy) setSnapshotsOpen(false) }} busy={snapshotBusy}>
+          <p className="bk-note">
+            在非战斗或胜利状态下可随时保存进度；读档会连同血量、暂存掉落与已打战斗记录一起回滚到当时状态。
+          </p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 12 }}>
+            {([1, 2, 3] as const).map((slot) => {
+              const snap = view.snapshots?.find((s) => s.slot === slot)
+              return (
+                <div
+                  key={slot}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    padding: "10px 12px",
+                    borderRadius: 10,
+                    border: "1px solid var(--bk-line)",
+                    background: "var(--bk-panel-2, rgb(255 255 255 / 0.04))",
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 14, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
+                      槽位 {slot} · {snap ? snap.nodeTitle : "空槽位"}
+                    </div>
+                    {snap ? (
+                      <div style={{ fontSize: 12, color: "var(--bk-dim)", marginTop: 2, fontVariantNumeric: "tabular-nums" }}>
+                        HP {Math.round(snap.hpRatio * 100)}% · ★{snap.stars} · {new Date(snap.savedAt).toLocaleString()}
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: 12, color: "var(--bk-dim)", marginTop: 2 }}>尚未保存</div>
+                    )}
+                  </div>
+                  <div style={{ display: "flex", gap: 8, flex: "none" }}>
+                    <button
+                      type="button"
+                      className="bk-btn"
+                      disabled={snapshotBusy}
+                      onClick={() => void handleSaveSnapshot(slot)}
+                    >
+                      {snap ? "覆盖保存" : "保存"}
+                    </button>
+                    {snap && (
+                      <button
+                        type="button"
+                        className="bk-btn bk-btn--main"
+                        disabled={snapshotBusy}
+                        onClick={() => void handleLoadSnapshot(slot)}
+                      >
+                        读档
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </FlatDialog>
+      )}
+    </section>
           </div>
         </Drawer>
+      )}
+      {snapshotsOpen && (
+        <FlatDialog title="远征快照存档（3 槽位）" onClose={() => { if (!snapshotBusy) setSnapshotsOpen(false) }} busy={snapshotBusy}>
+          <p className="bk-note">
+            在非战斗或胜利状态下可随时保存进度；读档会连同血量、暂存掉落与已打战斗记录一起回滚到当时状态。
+          </p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 12 }}>
+            {([1, 2, 3] as const).map((slot) => {
+              const snap = view.snapshots?.find((s) => s.slot === slot)
+              return (
+                <div
+                  key={slot}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    padding: "10px 12px",
+                    borderRadius: 10,
+                    border: "1px solid var(--bk-line)",
+                    background: "var(--bk-panel-2, rgb(255 255 255 / 0.04))",
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 14, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
+                      槽位 {slot} · {snap ? snap.nodeTitle : "空槽位"}
+                    </div>
+                    {snap ? (
+                      <div style={{ fontSize: 12, color: "var(--bk-dim)", marginTop: 2, fontVariantNumeric: "tabular-nums" }}>
+                        HP {Math.round(snap.hpRatio * 100)}% · ★{snap.stars} · {new Date(snap.savedAt).toLocaleString()}
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: 12, color: "var(--bk-dim)", marginTop: 2 }}>尚未保存</div>
+                    )}
+                  </div>
+                  <div style={{ display: "flex", gap: 8, flex: "none" }}>
+                    <button
+                      type="button"
+                      className="bk-btn"
+                      disabled={snapshotBusy}
+                      onClick={() => void handleSaveSnapshot(slot)}
+                    >
+                      {snap ? "覆盖保存" : "保存"}
+                    </button>
+                    {snap && (
+                      <button
+                        type="button"
+                        className="bk-btn bk-btn--main"
+                        disabled={snapshotBusy}
+                        onClick={() => void handleLoadSnapshot(slot)}
+                      >
+                        读档
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </FlatDialog>
       )}
     </section>
   )
