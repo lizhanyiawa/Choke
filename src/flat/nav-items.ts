@@ -73,7 +73,7 @@ const ITEMS = {
     route: "achievements",
     feature: "quests",
   },
-  // 商店不设解锁条件（《养成与经济前端对接清单》§9），所以没有 feature
+  // 商店不设解锁条件（《archive/养成与经济前端对接清单》§9），所以没有 feature
   shop: {
     id: "shop",
     labelKey: "nav.shop",

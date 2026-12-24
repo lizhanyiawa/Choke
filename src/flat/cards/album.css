@@ -235,6 +235,25 @@
   gap: 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
+  transform-origin: top center;
+}
+.album-facet__menu:popover-open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 150ms ease-out,
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@starting-style {
+  .album-facet__menu:popover-open {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .album-facet__menu:popover-open {
+    transition: none;
+  }
 }
 .album-facet__head {
   display: flex;

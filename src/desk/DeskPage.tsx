@@ -443,11 +443,11 @@ export function DeskPage() {
       refreshUser()
       refreshPacks()
       void refreshProgress()
-      void refreshQuests()
+      if (isModuleUnlocked("quests", progress)) void refreshQuests()
       void refreshSupply()
       // 远征到期结算的奖励走邮件
       refreshMailSummary()
-    }, [refreshUser, refreshPacks]),
+    }, [refreshUser, refreshPacks, progress]),
     // 收起地图，书翻到远征章，结算印在书页上
     useCallback(() => showPanel("battle", null), [showPanel])
   )

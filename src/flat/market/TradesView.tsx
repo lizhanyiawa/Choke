@@ -38,6 +38,7 @@ import {
   privateTradeFloorViolation,
   privateTradeInitiationFee,
 } from "@choke/shared/economy"
+import { TRADE_COINS_ENABLED } from "@choke/shared/feature-flags"
 
 import { CardSearch, useCardSearch } from "../cards/CardPages"
 import { useFlat } from "../context"
@@ -835,7 +836,7 @@ function ComposeDialog({
                 {t("market.trade.find.change")}
               </button>
             </div>
-            <p className="market-note">{t("market.trade.rule")}</p>
+            <p className="market-note">{t(TRADE_COINS_ENABLED ? "market.trade.rule" : "market.trade.swapRule")}</p>
 
             <div className="trade-picks">
               <CardPicker
@@ -854,6 +855,7 @@ function ComposeDialog({
               />
             </div>
 
+            {TRADE_COINS_ENABLED && (
             <fieldset className="trade-coins" disabled={busy}>
               <legend>{t("market.trade.coins.label")}</legend>
               <div className="trade-coins__dir">
@@ -905,6 +907,7 @@ function ComposeDialog({
                 </label>
               )}
             </fieldset>
+            )}
 
             <label className="trade-note">
               <span className="market-list__label">
@@ -928,10 +931,15 @@ function ComposeDialog({
               <p className="market-bad" role="status">
                 {t(
                   violation.side === "initiator"
-                    ? "market.trade.floorMine"
-                    : "market.trade.floorTheirs",
+                    ? TRADE_COINS_ENABLED
+                      ? "market.trade.floorMine"
+                      : "market.trade.swapShortMine"
+                    : TRADE_COINS_ENABLED
+                      ? "market.trade.floorTheirs"
+                      : "market.trade.swapShortTheirs",
                   { n: COINS.format(violation.shortBy) }
                 )}{" "}
+                {TRADE_COINS_ENABLED && (
                 <button
                   type="button"
                   className="arc-btn arc-btn--ghost arc-btn--sm"
@@ -945,6 +953,7 @@ function ComposeDialog({
                     ),
                   })}
                 </button>
+                )}
               </p>
             )}
             {cardCount > 0 && amountValid && (

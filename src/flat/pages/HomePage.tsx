@@ -18,13 +18,10 @@ import { useFlat } from "@/flat/context"
 import { Link } from "@/flat/Link"
 import { computeRunHp } from "@/expedition/metrics"
 import { useCurrentExpedition } from "@/flat/home/ExpeditionCard"
-import { useQuestActions } from "@/flat/quests/actions"
 import { refreshQuests, refreshQuestsUnlessPending, useQuests } from "@/flat/quests/store"
 import { MARKET_ENABLED } from "@choke/shared/feature-flags"
 import { FLAT_ROUTES, navigate } from "@/flat/router"
-import type { SupplyGain } from "@/flat/supply/api"
 import { refreshSupplyUnlessPending, useSupply } from "@/flat/supply/store"
-import { SupplyGainsDialog, useSupplyActions } from "@/flat/supply/supplyUi"
 import { rewardText } from "@/flat/ui/Rewards"
 import { useNow } from "@/flat/ui/time"
 import { useDismiss } from "@/flat/ui/useDismiss"
@@ -34,7 +31,6 @@ import { featureLockHint } from "@/tutorial/unlocks"
 import { DECK_SIZE } from "@choke/shared/config"
 import type { OsuDailyView } from "@choke/shared/osu-daily"
 
-import "@/flat/supply/supply.css"
 import "./arcade-lobby.css"
 
 const num = (value: number) => value.toLocaleString("en-US")
@@ -91,28 +87,30 @@ export function HomePage() {
   const cached = getHomeCache(user.id)
   const expedition = useCurrentExpedition(user.id)
   const { data: supply } = useSupply()
-  const { claiming: supplyClaiming, claim: claimSupply } = useSupplyActions()
   const { data: quests } = useQuests()
-  const questActions = useQuestActions()
 
   const [deck, setDeck] = useState<ApiDeck | null>(() => cached.deck)
+  const [deckFailed, setDeckFailed] = useState(false)
   const [showcaseMode, setShowcaseMode] = useState<ShowcaseMode>(() => readShowcaseMode(user.id))
   const [randomCards, setRandomCards] = useState<ApiUserCard[] | null>(() => cached.randomCards)
+  const [randomFailed, setRandomFailed] = useState(false)
   const [favoriteCards, setFavoriteCards] = useState<ApiUserCard[] | null>(() => cached.favorites)
   const [favoritesFailed, setFavoritesFailed] = useState(false)
+  const [retrySeq, setRetrySeq] = useState(0)
   // 切换账号（页面没卸载）时，按新账号重读展示模式并清掉随机卡：在渲染里比对上一次的 id，比 effect 里 setState 少一次多余渲染
   const [showcaseOwner, setShowcaseOwner] = useState(user.id)
   if (showcaseOwner !== user.id) {
     setShowcaseOwner(user.id)
     setShowcaseMode(readShowcaseMode(user.id))
+    setDeckFailed(false)
     setRandomCards(cached.randomCards)
+    setRandomFailed(false)
     setFavoriteCards(cached.favorites)
     setFavoritesFailed(false)
   }
   const [popOpen, setPopOpen] = useState(false)
   const popRef = useRef<HTMLDivElement>(null)
   useDismiss(popRef, popOpen, () => setPopOpen(false))
-  const [supplyGains, setSupplyGains] = useState<SupplyGain[] | null>(null)
   const [daily, setDaily] = useState<{ view: OsuDailyView; cooldownUntil: number } | null>(() => cached.daily)
   const [dailyBusy, setDailyBusy] = useState<"check" | "claim" | null>(null)
   const [brokenCover, setBrokenCover] = useState<string | null>(null)
@@ -129,14 +127,17 @@ export function HomePage() {
     const controller = new AbortController()
     fetchDeck(user.id, controller.signal)
       .then((res) => {
+        if (!mounted.current) return
         getHomeCache(user.id).deck = res
         setDeck(res)
+        setDeckFailed(false)
       })
       .catch(() => {
-        /* 卡组取不回来时保持提示，不打断大厅其他模块 */
+        if (controller.signal.aborted || !mounted.current) return
+        setDeckFailed(true)
       })
     return () => controller.abort()
-  }, [user.id])
+  }, [user.id, retrySeq])
 
   const questsLocked = featureLockHint("quests", progress) !== null
 
@@ -173,12 +174,14 @@ export function HomePage() {
         const picked = pickRandomCards(res.rows, 7)
         getHomeCache(user.id).randomCards = picked
         setRandomCards(picked)
+        setRandomFailed(false)
       })
       .catch(() => {
-        /* 读取失败时保持空态提示 */
+        if (controller.signal.aborted || !mounted.current) return
+        setRandomFailed(true)
       })
     return () => controller.abort()
-  }, [user.id, showcaseMode])
+  }, [user.id, showcaseMode, retrySeq])
 
   // 收藏随时可能在卡册里改：每次进首页（或切到收藏模式）都重新取，先用缓存顶着，避免闪空
   useEffect(() => {
@@ -196,7 +199,14 @@ export function HomePage() {
         setFavoritesFailed(true)
       })
     return () => controller.abort()
-  }, [user.id, showcaseMode])
+  }, [user.id, showcaseMode, retrySeq])
+
+  const retryShowcase = () => {
+    setDeckFailed(false)
+    setRandomFailed(false)
+    setFavoritesFailed(false)
+    setRetrySeq((n) => n + 1)
+  }
 
   // 战力按整队计算，扇面只展示前七张。菜单和任务状态变化时复用已转换的卡面。
   const { showcaseCards, totalPower, filledCount } = useMemo(() => {
@@ -285,11 +295,6 @@ export function HomePage() {
     }
   }
 
-  const onClaimSupply = async () => {
-    const res = await claimSupply()
-    if (res && res.length > 0) setSupplyGains(res)
-  }
-
   return (
     <div className="arcade-lobby">
       <h1 className="sr-only">{t("home.title")}</h1>
@@ -344,8 +349,8 @@ export function HomePage() {
                 const mid = (list.length - 1) / 2
                 const offset = index - mid
                 const dist = Math.abs(offset)
-                // 收藏模式点卡看这张卡的详情；出战 / 随机模式点卡去编队
-                const toDetail = showcaseMode === "collection" && uuid
+                // 点卡优先进对应的卡面详情；拿不到 uuid 时退回编队
+                const toDetail = Boolean(uuid)
                 const target = toDetail ? `/cards/${uuid}` : FLAT_ROUTES.deck
                 return (
                   <div
@@ -384,34 +389,64 @@ export function HomePage() {
                         ? t("home.showcase.collectionFailedBody")
                         : t("home.showcase.collectionBody")}
                     </p>
-                    <Link className="arc-edit-btn arc-glass-capsule arc-slant" to={FLAT_ROUTES.album}>
-                      <span className="arc-unslant arc-edit-btn__in">
-                        <GiCardPlay aria-hidden />
-                        {t("home.showcase.goAlbum")}
-                      </span>
-                    </Link>
+                    {favoriteCards === null && favoritesFailed ? (
+                      <button type="button" className="arc-edit-btn arc-glass-capsule arc-slant" onClick={retryShowcase}>
+                        <span className="arc-unslant arc-edit-btn__in">刷新重试</span>
+                      </button>
+                    ) : (
+                      <Link className="arc-edit-btn arc-glass-capsule arc-slant" to={FLAT_ROUTES.album}>
+                        <span className="arc-unslant arc-edit-btn__in">
+                          <GiCardPlay aria-hidden />
+                          {t("home.showcase.goAlbum")}
+                        </span>
+                      </Link>
+                    )}
                   </>
                 ) : showcaseMode === "random" ? (
                   <>
-                    <p className="arc-card__title">{randomCards === null ? t("home.showcase.randomLoading") : t("home.showcase.randomEmpty")}</p>
+                    <p className="arc-card__title">
+                      {randomCards === null
+                        ? randomFailed
+                          ? "随机展示加载失败"
+                          : t("home.showcase.randomLoading")
+                        : t("home.showcase.randomEmpty")}
+                    </p>
                     <p className="arc-card__sub">{t("home.showcase.randomBody")}</p>
-                    <Link className="arc-edit-btn arc-glass-capsule arc-slant" to={FLAT_ROUTES.packs}>
-                      <span className="arc-unslant arc-edit-btn__in">
-                        <GiCardPlay aria-hidden />
-                        {t("home.showcase.goPacks")}
-                      </span>
-                    </Link>
+                    {randomCards === null && randomFailed ? (
+                      <button type="button" className="arc-edit-btn arc-glass-capsule arc-slant" onClick={retryShowcase}>
+                        <span className="arc-unslant arc-edit-btn__in">刷新重试</span>
+                      </button>
+                    ) : (
+                      <Link className="arc-edit-btn arc-glass-capsule arc-slant" to={FLAT_ROUTES.packs}>
+                        <span className="arc-unslant arc-edit-btn__in">
+                          <GiCardPlay aria-hidden />
+                          {t("home.showcase.goPacks")}
+                        </span>
+                      </Link>
+                    )}
                   </>
                 ) : (
                   <>
-                    <p className="arc-card__title">{deck ? t("home.showcase.deckEmpty") : t("home.showcase.deckLoading")}</p>
+                    <p className="arc-card__title">
+                      {deck
+                        ? t("home.showcase.deckEmpty")
+                        : deckFailed
+                          ? "出战卡组加载失败"
+                          : t("home.showcase.deckLoading")}
+                    </p>
                     <p className="arc-card__sub">{t("home.showcase.deckBody")}</p>
-                    <Link className="arc-edit-btn arc-glass-capsule arc-slant" to={FLAT_ROUTES.deck}>
-                      <span className="arc-unslant arc-edit-btn__in">
-                        <GiCardPlay aria-hidden />
-                        {t("home.showcase.goDeck")}
-                      </span>
-                    </Link>
+                    {!deck && deckFailed ? (
+                      <button type="button" className="arc-edit-btn arc-glass-capsule arc-slant" onClick={retryShowcase}>
+                        <span className="arc-unslant arc-edit-btn__in">刷新重试</span>
+                      </button>
+                    ) : (
+                      <Link className="arc-edit-btn arc-glass-capsule arc-slant" to={FLAT_ROUTES.deck}>
+                        <span className="arc-unslant arc-edit-btn__in">
+                          <GiCardPlay aria-hidden />
+                          {t("home.showcase.goDeck")}
+                        </span>
+                      </Link>
+                    )}
                   </>
                 )}
               </div>
@@ -491,53 +526,33 @@ export function HomePage() {
               <span className="arc-square-tile__title">{t("nav.album")}</span>
             </Link>
 
-            {supply?.canClaim ? (
-              <button
-                type="button"
-                className="arc-square-tile arc-square-tile--ready arc-glass-console"
-                style={{ ["--tile-accent" as string]: "var(--arc-gold)" }}
-                disabled={supplyClaiming}
-                title={t("home.tile.supplyReady")}
-                onClick={() => void onClaimSupply()}
-              >
-                <span className="arc-square-tile__dot" aria-hidden />
-                <span className="arc-square-tile__circle" aria-hidden>
-                  <GiChest />
-                </span>
-                <span className="arc-square-tile__title">{supplyClaiming ? t("home.tile.claimingSupply") : t("common.supply")}</span>
-              </button>
-            ) : (
-              <Link className="arc-square-tile arc-glass-console" style={{ ["--tile-accent" as string]: "var(--arc-gold)" }} to={FLAT_ROUTES.supply}>
-                <span className="arc-square-tile__circle" aria-hidden>
-                  <GiChest />
-                </span>
-                <span className="arc-square-tile__title">{t("common.supply")}</span>
-              </Link>
-            )}
+            <Link
+              className={`arc-square-tile arc-glass-console${supply?.canClaim ? " arc-square-tile--ready" : ""}`}
+              style={{ ["--tile-accent" as string]: "var(--arc-gold)" }}
+              title={supply?.canClaim ? t("home.tile.supplyReady") : undefined}
+              to={FLAT_ROUTES.supply}
+            >
+              {supply?.canClaim && <span className="arc-square-tile__dot" aria-hidden />}
+              <span className="arc-square-tile__circle" aria-hidden>
+                <GiChest />
+              </span>
+              <span className="arc-square-tile__title">{t("common.supply")}</span>
+            </Link>
 
-            {quests && quests.claimable > 0 ? (
-              <button
-                type="button"
-                className="arc-square-tile arc-square-tile--ready arc-glass-console"
-                style={{ ["--tile-accent" as string]: "var(--arc-osu)" }}
-                disabled={questActions.busy !== null}
-                title={t("home.tile.questsReady", { count: num(quests.claimable) })}
-                onClick={() => void questActions.claimAll()}
-              >
+            <Link
+              className={`arc-square-tile arc-glass-console${quests && quests.claimable > 0 ? " arc-square-tile--ready" : ""}`}
+              style={{ ["--tile-accent" as string]: "var(--arc-osu)" }}
+              title={quests && quests.claimable > 0 ? t("home.tile.questsReady", { count: num(quests.claimable) }) : undefined}
+              to={FLAT_ROUTES.quests}
+            >
+              {quests && quests.claimable > 0 && (
                 <span className="arc-square-tile__badge">{num(quests.claimable)}</span>
-                <span className="arc-square-tile__circle" aria-hidden>
-                  <GiTrophyCup />
-                </span>
-                <span className="arc-square-tile__title">{questActions.busy === "claim-all" ? t("home.tile.claimingQuests") : t("home.tile.quests")}</span>
-              </button>
-            ) : (
-              <Link className="arc-square-tile arc-glass-console" style={{ ["--tile-accent" as string]: "var(--arc-osu)" }} to={FLAT_ROUTES.quests}>
-                <span className="arc-square-tile__circle" aria-hidden>
-                  <GiTrophyCup />
-                </span>
-                <span className="arc-square-tile__title">{t("home.tile.quests")}</span>
-              </Link>
-            )}
+              )}
+              <span className="arc-square-tile__circle" aria-hidden>
+                <GiTrophyCup />
+              </span>
+              <span className="arc-square-tile__title">{t("home.tile.quests")}</span>
+            </Link>
 
             <Link className="arc-square-tile arc-glass-console" style={{ ["--tile-accent" as string]: "var(--arc-cyan)" }} to={FLAT_ROUTES.backpack}>
               <span className="arc-square-tile__circle" aria-hidden>
@@ -637,8 +652,6 @@ export function HomePage() {
           )}
         </aside>
       </div>
-
-      {supplyGains && <SupplyGainsDialog gains={supplyGains} onClose={() => setSupplyGains(null)} />}
     </div>
   )
 }

@@ -26,6 +26,7 @@ import { rarityName } from "@/i18n/rarity"
 import { JOB_ORDER } from "@choke/shared/skills"
 
 import { CardFilterMore } from "./CardFilterMenus"
+import "./album.css"
 
 type FacetKey = "rarity" | "job" | "element" | "more"
 

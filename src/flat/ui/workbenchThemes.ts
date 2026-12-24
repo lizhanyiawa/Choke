@@ -52,7 +52,7 @@ export const WB_THEMES: Record<WorkbenchRoute, WorkbenchTheme> = {
     accentText: "var(--arc-gold-text)",
     glowA: "rgb(250 204 21 / 0.2)",
     glowB: "rgb(52 211 153 / 0.14)",
-    watermark: "CARGO",
+    watermark: "SUPPLY",
   },
   // 任务与成就的主、副光晕互为镜像：两页之间切换时，两团光沿对角线交换颜色
   quests: {
@@ -60,7 +60,7 @@ export const WB_THEMES: Record<WorkbenchRoute, WorkbenchTheme> = {
     accentText: "var(--arc-purple-text)",
     glowA: "rgb(167 139 250 / 0.22)",
     glowB: "rgb(251 146 60 / 0.16)",
-    watermark: "DAILY",
+    watermark: "QUESTS",
   },
   achievements: {
     accent: "var(--arc-amber)",

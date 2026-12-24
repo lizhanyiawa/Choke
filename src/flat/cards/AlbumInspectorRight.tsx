@@ -9,6 +9,7 @@ import {
   useCardStatsCalc,
 } from "@/desk/panels/cards/CardStatsBars"
 import type { ApiUserCard } from "@/desk/session/api"
+import { Link } from "@/flat/Link"
 import { jobName } from "@/i18n/labels"
 import { useLocale } from "@/i18n/locale"
 import { useT } from "@/i18n/messages"
@@ -349,15 +350,13 @@ export function AlbumInspectorRight({
         )}
         <div className="album-inspector__btns">
           {card.uuid ? (
-            <a
+            <Link
               className="arc-btn arc-btn--sm"
-              href={`/cards/${card.uuid}`}
-              target="_blank"
-              rel="noreferrer"
+              to={`/cards/${card.uuid}`}
             >
               <LuSparkles aria-hidden />
               完整详情 / 养成
-            </a>
+            </Link>
           ) : (
             <button type="button" className="arc-btn arc-btn--sm" disabled>
               <LuSparkles aria-hidden />

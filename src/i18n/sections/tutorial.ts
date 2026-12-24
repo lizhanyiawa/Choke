@@ -419,8 +419,8 @@ export const tutorial = {
     en: "Finally, {pink:Skills}: {rc:Common} through {rl:Legendary} cards have {gold:2 skill slots}, while {rm:Mythic} and {rp:Prismatic} have {gold:3}. Skills are split into {cyan:active} and {cyan:passive}, drawn from the card's job and rarity pool with no duplicates on the same card.",
   },
   "tutorial.cardTrain.17": {
-    zh: "不顺手的技能可以花同品质{cyan:碎片}和{gold:金币}重洗；为了防止太非，每洗 {gold:4 次}后的{pink:第 5 次}可以直接从技能池里{pink:自选技能}，按队伍需要挑就行。",
-    en: "Rerolling a skill costs same-rarity {cyan:shards} and {gold:coins}. To protect against bad luck, after {gold:4 rerolls} the {pink:5th} lets you {pink:pick your exact skill} from the pool — tailor it to what your squad needs.",
+    zh: "不顺手的技能可以花同品质{cyan:碎片}和{gold:金币}重洗；为了防止太非，每随机洗 {gold:1 次}后，{pink:下一次}就可以直接从技能池里{pink:自选技能}，按队伍需要挑就行。",
+    en: "Rerolling a skill costs same-rarity {cyan:shards} and {gold:coins}. To protect against bad luck, after {gold:1 random reroll} the {pink:next one} lets you {pink:pick your exact skill} from the pool — tailor it to what your squad needs.",
   },
   "tutorial.cardTrain.18": {
     zh: "如果对养成系统还有疑问的话，要再来一遍吗？",

@@ -220,6 +220,18 @@ export const market = {
     zh: "按底价算，对方给出的价值还差 {n} 金币：让对方补金币，或者少放几张你的卡。",
     en: "By floor price, what they give is short by {n} coins. Ask them to add coins, or offer fewer cards.",
   },
+  "market.trade.swapRule": {
+    zh: "只能以卡换卡，双方卡牌的总底价必须相等（回收价 ×2，镜像卡 ×4）。",
+    en: "Cards for cards only. Both sides must have the same total floor price (recycle price ×2, mirror cards ×4).",
+  },
+  "market.trade.swapShortMine": {
+    zh: "你给出的卡总底价少了 {n}，再加一张卡，或少要几张。",
+    en: "Your cards are {n} short in floor price. Add a card or ask for fewer.",
+  },
+  "market.trade.swapShortTheirs": {
+    zh: "对方给出的卡总底价少了 {n}，让对方再加一张卡，或少放几张自己的。",
+    en: "Their cards are {n} short in floor price. Ask for another card or offer fewer.",
+  },
   "market.trade.fillFloor": { zh: "按底价补齐 {n} 金币", en: "Top up {n} coins to the floor" },
   "market.trade.fees": {
     zh: "发起手续费 {fee} 金币（不退）。对方成交后，收到的金币另扣成交税。",

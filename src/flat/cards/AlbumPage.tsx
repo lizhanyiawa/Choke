@@ -1204,7 +1204,7 @@ export function AlbumPage() {
       setUpgradeNotice({ text: "该卡暂无详情页面链接", error: true })
       return
     }
-    window.open(`/cards/${target.uuid}`, "_blank", "noopener,noreferrer")
+    navigate(`/cards/${target.uuid}`)
   }
 
   function refresh() {

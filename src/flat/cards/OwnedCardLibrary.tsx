@@ -38,6 +38,7 @@ import { JOB_ORDER, SKILLS } from "@choke/shared/skills"
 import { TRAITS } from "@choke/shared/content"
 import { isTraitId } from "@choke/shared/traits"
 
+import { AlbumFacetMenus } from "./AlbumFacetMenus"
 import { CardFilterMore } from "./CardFilterMenus"
 import {
   CardSearch,
@@ -552,9 +553,10 @@ export function OwnedCardToolbar({
         <CardSearch value={library.search} onChange={changeSearch} />
         <SortSelect view={view} change={changeView} />
       </div>
-      <CardFilterWell filter={filter} onChange={patch}>
+      <div className="album-filter-bar">
+        <AlbumFacetMenus filter={filter} onChange={patch} />
         {children}
-      </CardFilterWell>
+      </div>
       <div className="lib-filter__foot">
         <span className="lib-count" role="status">
           {count}

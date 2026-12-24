@@ -283,6 +283,7 @@ function SettingsButton() {
       </HoverTip>
       {open && (
         <div className="fl-pop fl-pop--menu" role="menu">
+          <span className="fl-menu__heading" aria-hidden>外观与语言</span>
           <button
             type="button"
             className="fl-menu__item"
@@ -356,6 +357,8 @@ function SettingsButton() {
               <PercentSlider label={t("menu.triAmbient")} setting={TRIANGLE_AMBIENT} tip={t("menu.triAmbientTitle")} />
             </div>
           </div>
+          <span className="fl-menu__sep" aria-hidden />
+          <span className="fl-menu__heading" aria-hidden>性能与体验</span>
           <HoverTip tip={t("menu.qualityTitle")} side="bottom" block>
             <button
               type="button"
@@ -385,6 +388,11 @@ function SettingsButton() {
               {t("menu.fastDock")} <small>{fastDock ? t("menu.on") : t("menu.off")}</small>
             </button>
           </HoverTip>
+          <button type="button" className="fl-menu__item" role="menuitem" data-sfx="none" onClick={toggleMute}>
+            {t("menu.sound")} <small>{muted ? t("menu.muted") : t("menu.soundOn")}</small>
+          </button>
+          <span className="fl-menu__sep" aria-hidden />
+          <span className="fl-menu__heading" aria-hidden>隐私与账号</span>
           <HoverTip tip={t("menu.telemetryTitle")} side="bottom" block>
             <button
               type="button"
@@ -408,9 +416,6 @@ function SettingsButton() {
           >
             {t("menu.privacy")}
             <Chev />
-          </button>
-          <button type="button" className="fl-menu__item" role="menuitem" data-sfx="none" onClick={toggleMute}>
-            {t("menu.sound")} <small>{muted ? t("menu.muted") : t("menu.soundOn")}</small>
           </button>
           <Link className="fl-menu__item" role="menuitem" to={FLAT_ROUTES.account} onClick={() => setOpen(false)}>
             {t("menu.account")}
