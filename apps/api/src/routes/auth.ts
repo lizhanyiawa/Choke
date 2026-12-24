@@ -43,6 +43,7 @@ import { grantHeroCard } from "../gacha/open"
 import { loadItems } from "../items"
 import { heroCardDef } from "../hero"
 import { upsertMirrorCard } from "../mirror"
+import { hiddenOriginalOf } from "../hidden-players"
 import { getPackCounts, grantStarterPacks } from "../packs/inventory"
 import { accountKind, beginBind } from "../account-binding"
 import { recordBeat } from "../presence"
@@ -66,7 +67,8 @@ async function claimHeroCard(
     .where(eq(cards.id, `pool-${me.id}`))
     .limit(1)
 
-  const def = heroCardDef(me, pool ?? null)
+  const original = await hiddenOriginalOf(me.id, `pool-${me.id}`)
+  const def = heroCardDef(me, pool ? { ...pool, ...(original ? { pp: original.pp, globalRank: original.globalRank } : {}) } : null)
   // 职业由玩家在神秘卡包问卷里选，登录重建时不能用哈希值覆盖回去
   const { id, job, ...rest } = def
 

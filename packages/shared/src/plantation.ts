@@ -36,7 +36,7 @@ export const WHIP_QUOTES: readonly string[] = P.whip.quotes
 
 /**
  * 模组效果：DT / NC 加速、HR 加产量、HD 加拦截。
- * 数值暂时留在代码里，等确认后再搬进 content/，设计说明见 Design/PP种植园数值配置 v0.1.md。
+ * 数值暂时留在代码里，等确认后再搬进 content/，设计说明见 Design/archive/PP种植园数值配置 v0.1.md。
  */
 const MOD_DT_NC_SPEED = 0.08
 const MOD_HR_YIELD = 0.1

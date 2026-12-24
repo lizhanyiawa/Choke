@@ -4,6 +4,7 @@ import path from "node:path"
 import { db } from "../src/db/client"
 import { cards } from "../src/db/schema"
 import { invalidateCardCache } from "../src/gacha/open"
+import { reapplyAllHidden } from "../src/hidden-players"
 // 导入会整表替换卡定义；先停 API，避免请求读到半成品。
 
 interface CardDefRow {
@@ -71,6 +72,7 @@ for (let i = 0; i < rows.length; i += BATCH) {
   console.log(`已导入 ${done}/${rows.length}`)
 }
 
+await reapplyAllHidden()
 invalidateCardCache()
 console.log("完成")
 process.exit(0)

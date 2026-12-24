@@ -7,6 +7,7 @@ import { db } from "./db/client"
 import { onlineSnapshots, users } from "./db/schema"
 import { PACKS } from "./gacha/packs"
 import { RARITY_ORDER } from "./gacha/pools"
+import { loadGameplay } from "./gameplay-stats"
 import { SOURCE_LABELS } from "./ledger"
 import { MIRROR_RATE } from "./mirror"
 
@@ -602,11 +603,12 @@ async function loadTelemetry(start: Date) {
 
 export async function buildOverview(range: OverviewRange, now: number = Date.now()) {
   const start = new Date(now - RANGE_MS[range])
-  const [online, gacha, economy, telemetry] = await Promise.all([
+  const [online, gacha, economy, telemetry, gameplay] = await Promise.all([
     loadOnline(now, start, range),
     loadGacha(start),
     loadEconomy(now, start, range),
     loadTelemetry(start),
+    loadGameplay(start),
   ])
   return {
     range,
@@ -616,6 +618,7 @@ export async function buildOverview(range: OverviewRange, now: number = Date.now
     gacha,
     economy,
     telemetry,
+    gameplay,
   }
 }
 

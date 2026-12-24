@@ -7,6 +7,7 @@ import { db } from "./db/client"
 import { cards, userCards, users } from "./db/schema"
 import type { PoolId } from "./gacha/pools"
 import type { heroCardDef } from "./hero"
+import { reapplyHidden } from "./hidden-players"
 
 /** 卡包触发镜像卡“额外第 6 张”的概率（content/packs.json mirror.rate）。 */
 export const MIRROR_RATE = CONTENT.packs.mirror.rate
@@ -63,6 +64,7 @@ export async function pickMirrorCard(
     const where = and(
       eq(cards.cardType, CARD_TYPES.mirror),
       eq(cards.rarity, rarity),
+      eq(cards.hidden, false),
       eq(users.onboarded, true),
       gte(users.lastSeenAt, cutoff),
     )
@@ -121,6 +123,7 @@ export async function upsertMirrorCard(
         pulled: sql`greatest(${cards.pulled}, excluded.pulled)`,
       },
     })
+  await reapplyHidden(osuId)
 
   return id
 }

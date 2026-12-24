@@ -42,7 +42,9 @@ export const supplyBoxSchema = z.strictObject({
   valuePerHour: z.number().positive(),
   /** 选了倾向的资源占总价值的百分比；必须比任何资源的原占比都大 */
   focusShare: z.number().int().min(51).max(95),
-  resources: z.array(supplyResourceSchema).min(2).max(8),
+  /** 是否参与全局倾向分配；false 时该箱子始终按固定默认占比产出 */
+  allowFocus: z.boolean().default(true),
+  resources: z.array(supplyResourceSchema).min(1).max(8),
 })
 export type SupplyBox = z.infer<typeof supplyBoxSchema>
 
@@ -81,7 +83,7 @@ export function parseSupplyContent(raw: unknown, world: Pick<WorldContent, "maps
         }
       }
       if (r.kind === "item" && !Object.hasOwn(CONTENT.items, r.itemId)) problems.push(`${rAt}.itemId：物品 ${r.itemId} 不存在`)
-      if ((r.share / totalShare) * 100 >= box.focusShare) {
+      if (box.allowFocus && (r.share / totalShare) * 100 >= box.focusShare) {
         problems.push(`${rAt}：原占比不能达到或超过倾向占比 ${box.focusShare}%，否则选倾向没有意义`)
       }
     }
@@ -118,10 +120,11 @@ export interface SupplyState {
   focus: string | null
 }
 
-/** 各资源的价值占比，加起来为 1。focus 为 null 就按原占比 */
+/** 各资源的价值占比，加起来为 1。focus 为 null 或箱子关闭倾向时按原占比 */
 export function resourceShares(box: SupplyBox, focus: string | null): Record<string, number> {
+  const effectiveFocus = box.allowFocus === false ? null : focus
   const total = box.resources.reduce((sum, r) => sum + r.share, 0)
-  const picked = focus === null ? undefined : box.resources.find((r) => r.id === focus)
+  const picked = effectiveFocus === null ? undefined : box.resources.find((r) => r.id === effectiveFocus)
   const rest = picked ? total - picked.share : total
   const out: Record<string, number> = {}
   for (const r of box.resources) {

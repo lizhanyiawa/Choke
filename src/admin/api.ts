@@ -221,6 +221,81 @@ export interface TelemetryOverview {
     clicks: { target: string; clicks: number; sessions: number }[]
     funnels: { id: string; label: string; steps: { label: string; sessions: number }[] }[]
   }
+  gameplay: GameplayStats
+}
+
+export interface GameplayStats {
+  owned: {
+    rarities: {
+      rarity: string
+      cards: number
+      owners: number
+      avgLevel: number
+      avgConstellation: number
+      maxLevel: number
+      maxConstellation: number
+    }[]
+    heroConstellations: { constellation: number; players: number }[]
+  }
+  rerolls: { times: number; players: number; cards: number }
+  expedition: {
+    maps: {
+      mapId: string
+      name: string
+      runs: number
+      players: number
+      cleared: number
+      early: number
+      abandoned: number
+      expired: number
+      open: number
+    }[]
+    battles: {
+      mapName: string
+      nodeId: string
+      enemy: string
+      attempts: number
+      players: number
+      winRate: number
+      avgStars: number | null
+    }[]
+  }
+  usage: {
+    cardPicks: number
+    rarities: { rarity: string; picks: number; share: number; avgLevel: number; avgConstellation: number }[]
+    distinctSkills: number
+    skills: { id: string; name: string; picks: number; winRate: number }[]
+  }
+  afterLoss: {
+    losses: number
+    followed: number
+    swapped: number
+    rerolled: number
+    trained: number
+    rarerTeam: number
+    unchanged: number
+    wonNext: number
+  }
+}
+
+export interface HiddenPlayerRow {
+  osuId: number
+  reason: string
+  name: string | null
+  cards: number
+  hiddenAt: string
+}
+
+export function fetchHiddenPlayers(): Promise<{ players: HiddenPlayerRow[] }> {
+  return request("/api/admin/hidden-players")
+}
+
+export function hidePlayer(osuId: number, reason: string): Promise<{ cards: number }> {
+  return request("/api/admin/hidden-players", json({ osuId, reason }))
+}
+
+export function unhidePlayer(osuId: number): Promise<{ cards: number }> {
+  return request(`/api/admin/hidden-players/${osuId}`, { method: "DELETE" })
 }
 
 export function fetchTelemetryOverview(range: TelemetryRange, signal?: AbortSignal): Promise<TelemetryOverview> {

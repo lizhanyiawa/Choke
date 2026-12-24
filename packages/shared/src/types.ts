@@ -25,7 +25,7 @@ export const ELEMENT_LABEL: Record<Element, string> = {
   physical: "物",
 }
 
-/** MOD 芯片的类型（osu! Mod 缩写），见 Design/MOD 系统 v0.1.md §8.2 */
+/** MOD 芯片的类型（osu! Mod 缩写），见 Design/archive/MOD 系统 v0.1.md §8.2 */
 export type Mod = "DT" | "HD" | "HR" | "EZ" | "NF" | "SD" | "FL"
 
 export interface CardSkill {

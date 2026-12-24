@@ -21,6 +21,7 @@ import {
   type TelemetryOverview,
   type TelemetryRange,
 } from "./api"
+import { GameplaySection } from "./GameplaySection"
 import { LogSettingsPanel } from "./LogSettingsPanel"
 
 const RANGES: { id: TelemetryRange; label: string }[] = [
@@ -1029,6 +1030,7 @@ export function TelemetryDashboard() {
           <OnlineSection data={data} />
           <GachaSection data={data} />
           <EconomySection data={data} />
+          <GameplaySection data={data.gameplay} />
           <UiSection data={data} busy={loading || cleaning} message={message} retentionDays={retentionDays} onRefresh={refresh} onCleanup={cleanup} onRetentionChange={changeRetention} />
         </div>
       )}

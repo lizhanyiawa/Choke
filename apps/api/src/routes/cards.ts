@@ -128,6 +128,12 @@ const ROWS_TTL_MS = 30_000
 const STATS_TTL_MS = 5 * 60_000
 let statsExpiresAt = 0
 
+/** 后台改了卡牌资料后立刻清掉公共卡池缓存 */
+export function invalidatePublicCardsCache() {
+  publicCardsCache.clear()
+  statsExpiresAt = 0
+}
+
 function expireStats() {
   if (Date.now() < statsExpiresAt) return
   publicCountCache.clear()
@@ -144,7 +150,7 @@ async function queryPublicCards(query: {
   limit: number
   offset: number
 }) {
-  const filters = [eq(cards.cardType, CARD_TYPES.pool)]
+  const filters = [eq(cards.cardType, CARD_TYPES.pool), eq(cards.hidden, false)]
   if (query.rarity) filters.push(eq(cards.rarity, query.rarity))
   if (query.country) filters.push(eq(cards.country, query.country))
   if (query.q) filters.push(ilike(cards.name, namePattern(query.q)))
@@ -196,7 +202,7 @@ async function loadCodexPoolStats(): Promise<CodexPoolStats> {
   const rows = await db
     .select({ rarity: cards.rarity, country: cards.country, total: count() })
     .from(cards)
-    .where(eq(cards.cardType, CARD_TYPES.pool))
+    .where(and(eq(cards.cardType, CARD_TYPES.pool), eq(cards.hidden, false)))
     .groupBy(cards.rarity, cards.country)
 
   const byRarity: Record<string, number> = {}
@@ -257,7 +263,7 @@ export async function cardRoutes(app: FastifyInstance) {
     const rows = await db
       .select({ rarity: cards.rarity, value: count() })
       .from(cards)
-      .where(eq(cards.cardType, CARD_TYPES.pool))
+      .where(and(eq(cards.cardType, CARD_TYPES.pool), eq(cards.hidden, false)))
       .groupBy(cards.rarity)
 
     const byRarity: Record<string, number> = {}
@@ -282,7 +288,7 @@ export async function cardRoutes(app: FastifyInstance) {
     const rows = await db
       .select({ code: cards.country, value: count() })
       .from(cards)
-      .where(eq(cards.cardType, CARD_TYPES.pool))
+      .where(and(eq(cards.cardType, CARD_TYPES.pool), eq(cards.hidden, false)))
       .groupBy(cards.country)
 
     publicCountries = rows
@@ -310,7 +316,7 @@ export async function cardRoutes(app: FastifyInstance) {
         .from(userCards)
         .innerJoin(cards, eq(cards.id, userCards.cardId))
         .where(
-          and(eq(userCards.userId, userId), eq(cards.cardType, CARD_TYPES.pool))
+          and(eq(userCards.userId, userId), eq(cards.cardType, CARD_TYPES.pool), eq(cards.hidden, false))
         )
         .groupBy(cards.rarity, cards.country),
     ])
@@ -387,7 +393,7 @@ export async function cardRoutes(app: FastifyInstance) {
       .where(eq(userCards.userId, userId))
       .as("owned_cards")
 
-    const baseFilters = [eq(cards.cardType, CARD_TYPES.pool)]
+    const baseFilters = [eq(cards.cardType, CARD_TYPES.pool), eq(cards.hidden, false)]
     if (query.rarity) baseFilters.push(eq(cards.rarity, query.rarity))
     if (query.country) baseFilters.push(eq(cards.country, query.country))
     if (query.q) baseFilters.push(ilike(cards.name, namePattern(query.q)))

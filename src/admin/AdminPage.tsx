@@ -29,6 +29,7 @@ import {
 } from "./api"
 
 import { ChatModeration } from "./ChatModeration"
+import { HiddenPlayers } from "./HiddenPlayers"
 import { TelemetryDashboard } from "./TelemetryDashboard"
 
 import "@/ui/book.css"
@@ -148,6 +149,7 @@ const SECTIONS = [
   { id: "reports", label: "聊天举报" },
   { id: "mutes", label: "禁言管理" },
   { id: "telemetry", label: "数据监控" },
+  { id: "hidden", label: "隐藏玩家" },
   { id: "admins", label: "管理员" },
 ] as const
 type Section = (typeof SECTIONS)[number]["id"]
@@ -229,6 +231,7 @@ export function AdminPage() {
       {section === "reports" && <ChatModeration view="reports" />}
       {section === "mutes" && <ChatModeration view="mutes" />}
       {section === "telemetry" && <TelemetryDashboard />}
+      {section === "hidden" && <HiddenPlayers />}
       {section === "admins" && isSuper && <AdminManager />}
     </main>
   )

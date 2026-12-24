@@ -226,9 +226,10 @@ for (const [id, job] of [
   const withIt = hpAfter(start("mage", ["life_regen"]))
   const without = hpAfter(start("mage", ["warlock_frost"]))
   const s0 = start("mage", ["life_regen"])
+  const withoutDown = hpAfter(down(start("mage", ["warlock_frost"])))
   check("生生不息：带了每回合多回血", withIt > without, `${withIt} vs ${without}`)
   check("生生不息：多回约 1.5% 最大生命", Math.abs(withIt - without - s0.teamHpMax * 0.015) <= 2)
-  check("生生不息：被 Down 失效", hpAfter(down(start("mage", ["life_regen"]))) === without)
+  check("生生不息：被 Down 失效", hpAfter(down(start("mage", ["life_regen"]))) === withoutDown)
 }
 
 // ---------- 7. 治疗量 ----------

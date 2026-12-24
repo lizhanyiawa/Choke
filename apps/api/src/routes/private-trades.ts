@@ -13,9 +13,16 @@ import {
   privateTradeInitiationFee,
   tradeFloorPrice,
 } from "@choke/shared/economy"
+import {
+  MARKET_CLOSED_MESSAGE,
+  MARKET_ENABLED,
+  TRADE_COINS_CLOSED_MESSAGE,
+  TRADE_COINS_ENABLED,
+} from "@choke/shared/feature-flags"
 import { RARITIES, type Rarity } from "@choke/shared/types"
 import { lockReason } from "@choke/shared/unlocks"
 
+import { isAdmin } from "../admin-mail"
 import { requireSelf } from "../auth/guard"
 import { db } from "../db/client"
 import { lockedUserCardIds } from "../expedition/locks"
@@ -208,7 +215,17 @@ async function partnerUnlocked(tx: Tx | typeof db, userId: string) {
 
 /* ============================ 路由 ============================ */
 
-export async function privateTradeRoutes(app: FastifyInstance) {
+export async function privateTradeRoutes(app: FastifyInstance, options: { allowCoins?: boolean; open?: boolean } = {}) {
+  const allowCoins = options.allowCoins ?? TRADE_COINS_ENABLED
+  const open = options.open ?? MARKET_ENABLED
+
+  // ???????????????????????????????????????
+  async function rejectClosed(reply: FastifyReply, userId: string) {
+    if (open || (await isAdmin(userId))) return false
+    reply.code(403).send({ ok: false, error: { code: "feature_closed", message: MARKET_CLOSED_MESSAGE } })
+    return true
+  }
+
   // 我发起的 / 收到的待处理交易 + 最近的历史
   app.get("/users/:userId/private-trades", async (request, reply) => {
     const params = paramsSchema.parse(request.params)
@@ -266,6 +283,7 @@ export async function privateTradeRoutes(app: FastifyInstance) {
     const params = paramsSchema.parse(request.params)
     const userId = requireSelf(request, reply, params.userId)
     if (!userId) return
+    if (await rejectClosed(reply, userId)) return reply
     const parsed = cardsQuery.safeParse(request.query)
     if (!parsed.success) {
       return reply.code(400).send({ ok: false, error: { code: "bad_request", message: "筛选参数不合法" } })
@@ -349,12 +367,16 @@ export async function privateTradeRoutes(app: FastifyInstance) {
     const params = paramsSchema.parse(request.params)
     const userId = requireSelf(request, reply, params.userId)
     if (!userId) return
+    if (await rejectClosed(reply, userId)) return reply
     if (!(await requireFeature(reply, userId, "market"))) return
     const parsed = createBody.safeParse(request.body)
     if (!parsed.success) {
       return reply.code(400).send({ ok: false, error: { code: "bad_request", message: "交易参数不合法" } })
     }
     const body = parsed.data
+    if (!allowCoins && body.coins !== 0) {
+      return reply.code(400).send({ ok: false, error: { code: "coins_closed", message: TRADE_COINS_CLOSED_MESSAGE } })
+    }
     if (new Set(body.giveCardIds).size !== body.giveCardIds.length || new Set(body.wantCardIds).size !== body.wantCardIds.length) {
       return reply.code(400).send({ ok: false, error: { code: "bad_request", message: "同一张卡不能重复放入" } })
     }
@@ -404,8 +426,9 @@ export async function privateTradeRoutes(app: FastifyInstance) {
       const wantValue = wantCards.reduce((sum, card) => sum + floorOf(card), 0)
       const violation = privateTradeFloorViolation(giveValue, wantValue, body.coins)
       if (violation) {
-        const message =
-          violation.side === "initiator"
+        const message = !allowCoins
+          ? `${violation.side === "initiator" ? "你" : "对方"}给出的卡总底价少了 ${violation.shortBy}，以卡换卡需要双方总底价相等`
+          : violation.side === "initiator"
             ? `按底价算你还差 ${violation.shortBy} 金币：对方的卡底价合计 ${wantValue}，你给出的卡加金币只有 ${wantValue - violation.shortBy}`
             : `你给出的卡底价合计 ${giveValue}，对方给出的对价还差 ${violation.shortBy}：请让对方补金币，或者少放几张你的卡`
         throw new TxAbort(400, "below_floor", message, { side: violation.side, shortBy: violation.shortBy })
@@ -458,6 +481,7 @@ export async function privateTradeRoutes(app: FastifyInstance) {
     const params = tradeParams.parse(request.params)
     const userId = requireSelf(request, reply, params.userId)
     if (!userId) return
+    if (await rejectClosed(reply, userId)) return reply
     if (!(await requireFeature(reply, userId, "market"))) return
 
     const done = await runTx(reply, async (tx) => {
@@ -465,6 +489,10 @@ export async function privateTradeRoutes(app: FastifyInstance) {
       if (!found || found.recipientId !== userId) throw new TxAbort(404, "not_found", "没有这笔交易")
       if (found.status !== "pending") {
         throw new TxAbort(400, "trade_closed", "这笔交易已经结束了")
+      }
+      // 关闭金币前挂出的报价不能再成交；拒绝或撤回会退回冻结金币
+      if (!allowCoins && found.coins !== 0) {
+        throw new TxAbort(400, "coins_closed", TRADE_COINS_CLOSED_MESSAGE)
       }
 
       // 按 userId 字典序依次加锁，避免双方同时操作时死锁

@@ -321,7 +321,7 @@ await test("市场：±40% 价格带校验、7 天过期与成交历史", async 
   assert.equal(sellerAfterExp!.coins, sellerBeforeExp!.coins + 50)
 })
 
-await test("碎片+金币「逢 5 自选」洗技能：单卡独立计数、严格同品质碎片、第 5 次自选并归零", async () => {
+await test("碎片+金币「逢 2 自选」洗技能：单卡独立计数、严格同品质碎片、第 2 次自选并归零", async () => {
   const userId = "p1-reroll-user"
   await db.insert(users).values({ id: userId, username: userId, coins: 100, tutorialDone: true, playerLevel: 60 })
   await db.insert(cards).values([
@@ -383,7 +383,7 @@ await test("碎片+金币「逢 5 自选」洗技能：单卡独立计数、严�
   assert.equal(noShard.statusCode, 400)
   assert.equal(noShard.json().error.code, "not_enough_items")
 
-  // 未满 5 次不能提前自选
+  // 未满 2 次不能提前自选
   await db.insert(userItems).values({ userId, itemId: "shard-L", count: 24 })
   const earlySelect = await app.inject({
     method: "POST",
@@ -394,8 +394,8 @@ await test("碎片+金币「逢 5 自选」洗技能：单卡独立计数、严�
   assert.equal(earlySelect.statusCode, 400)
   assert.equal(earlySelect.json().error.code, "select_not_ready")
 
-  // 连续 4 次随机重洗：每次都不与原技能或另一槽重复，计数递增到 4
-  for (let i = 1; i <= 4; i += 1) {
+  // 连续 1 次随机重洗：每次都不与原技能或另一槽重复，计数递增到 4
+  for (let i = 1; i <= 1; i += 1) {
     const r = await app.inject({
       method: "POST",
       url: `/users/${userId}/cards/${lCard!.id}/reroll-skill`,
@@ -423,7 +423,7 @@ await test("碎片+金币「逢 5 自选」洗技能：单卡独立计数、严�
   const candidates: { id: string }[] = infoRes.json().data.candidates
   assert.ok(candidates.length > 0)
 
-  // 第 5 次不传 skillId 被拦截
+  // 第 2 次不传 skillId 被拦截
   const missingSelect = await app.inject({
     method: "POST",
     url: `/users/${userId}/cards/${lCard!.id}/reroll-skill`,
@@ -433,7 +433,7 @@ await test("碎片+金币「逢 5 自选」洗技能：单卡独立计数、严�
   assert.equal(missingSelect.statusCode, 400)
   assert.equal(missingSelect.json().error.code, "skill_id_required")
 
-  // 第 5 次传入候选池中的技能：自选成功且计数归零
+  // 第 2 次传入候选池中的技能：自选成功且计数归零
   const targetSkillId = candidates[0]!.id
   const selectRes = await app.inject({
     method: "POST",
@@ -448,8 +448,8 @@ await test("碎片+金币「逢 5 自选」洗技能：单卡独立计数、严�
   assert.equal(sd.card.skillRefs[0].skillId, targetSkillId)
   assert.equal(sd.skillRerollCount, 0)
   assert.equal(sd.selectReady, false)
-  assert.equal(sd.coins, 1000 - 150 * 5)
-  assert.equal(sd.items["shard-L"], 24 - 4 * 5)
+  assert.equal(sd.coins, 1000 - 150 * 2)
+  assert.equal(sd.items["shard-L"], 24 - 4 * 2)
 
   await db.update(users).set({ coins: 300 }).where(eq(users.id, userId))
   const rerollHero = () => app.inject({ method: "POST", url: heroUrl, headers: auth(userId), payload: { slot: 0 } })
@@ -462,7 +462,7 @@ await test("碎片+金币「逢 5 自选」洗技能：单卡独立计数、严�
   const hd = heroRoll.json().data
   assert.equal(hd.coins, 0)
   assert.equal(hd.items["shard-Prismatic"], 1)
-  assert.equal(hd.items["shard-L"], 4)
+  assert.equal(hd.items["shard-L"], 16)
   assert.equal(hd.skillRerollCount, 1)
   assert.ok(heroState.candidates.some((s: { id: string }) => s.id === hd.newSkillId))
   assert.equal(hd.card.skillRefs[0].skillId, hd.newSkillId)

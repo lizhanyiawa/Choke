@@ -21,6 +21,11 @@ export const MARKET_ENABLED: boolean = false
 
 export const MARKET_CLOSED_MESSAGE = "自由市场暂未开放"
 
+/** 卡片交换能否附带金币。关闭时只能以卡换卡，双方总底价须相等。 */
+export const TRADE_COINS_ENABLED: boolean = false
+
+export const TRADE_COINS_CLOSED_MESSAGE = "卡片交换暂不支持附带金币"
+
 /**
  * PP 种植园系统。内测期封存，桌面与入口默认隐藏。
  */

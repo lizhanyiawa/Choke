@@ -37,7 +37,8 @@ const app = Fastify()
 app.setErrorHandler(handleError)
 await app.register(cookie)
 await app.register(marketRoutes)
-await app.register(privateTradeRoutes)
+// 金币结算逻辑保留着，这里打开开关继续覆盖；默认关闭的行为单独在下面测
+await app.register(privateTradeRoutes, { allowCoins: true, open: true })
 await app.register(progressionRoutes)
 await app.ready()
 
@@ -516,6 +517,57 @@ await test("挑卡列表和小红点：对方的可交易卡、搜索、待处�
   assert.equal((await call(a.id, "GET", `/users/${a.id}/private-trades/summary`)).body.data.incoming, 0)
   await reject(b, placed.body.data.trade.id)
   assert.equal((await call(b.id, "GET", `/users/${b.id}/private-trades/summary`)).body.data.incoming, 0)
+})
+
+await test("默认不能附带金币：发起和接受旧的带金币报价都被拦下", async () => {
+  const closed = Fastify()
+  closed.setErrorHandler(handleError)
+  await closed.register(cookie)
+  await closed.register(privateTradeRoutes, { open: true })
+  const post = (userId: string, url: string, payload?: object) =>
+    closed.inject({ method: "POST", url, headers: { cookie: `${COOKIE_NAME}=${makeSession(userId)}` }, payload })
+
+  const a = await newUser({ coins: 500 })
+  const b = await newUser({ coins: 500 })
+  const mine = await own(a.id, "R")
+  const body = { recipientPublicId: b.publicId, giveCardIds: [mine], wantCardIds: [], coins: -16 }
+  const refused = await post(a.id, `/users/${a.id}/private-trades`, body)
+  assert.equal(refused.json().error.code, "coins_closed")
+
+  const old = await propose(a, b, { give: [mine], coins: -16 })
+  const url = `/users/${b.id}/private-trades/${old.body.data.trade.id}/accept`
+  assert.equal((await post(b.id, url)).json().error.code, "coins_closed")
+  assert.equal(await ownerOf(mine), a.id)
+  await closed.close()
+})
+
+await test("???????????????????????????????", async () => {
+  const sealed = Fastify()
+  sealed.setErrorHandler(handleError)
+  await sealed.register(cookie)
+  await sealed.register(privateTradeRoutes, { open: false })
+  const send = (userId: string, method: "GET" | "POST" | "DELETE", url: string, payload?: object) =>
+    sealed.inject({ method, url, headers: { cookie: `${COOKIE_NAME}=${makeSession(userId)}` }, payload })
+
+  const a = await newUser({ coins: 500 })
+  const b = await newUser({ coins: 500 })
+  const mine = await own(a.id, "R")
+  const theirs = await own(b.id, "R")
+  const base = `/users/${a.id}/private-trades`
+  const body = { recipientPublicId: b.publicId, giveCardIds: [mine], wantCardIds: [theirs], coins: 0 }
+  assert.equal((await send(a.id, "GET", `${base}/cards`)).json().error.code, "feature_closed")
+  assert.equal((await send(a.id, "POST", base, body)).json().error.code, "feature_closed")
+
+  const old = await propose(a, b, { give: [mine], want: [theirs] })
+  const tradeId = old.body.data.trade.id
+  const accepted = await send(b.id, "POST", `/users/${b.id}/private-trades/${tradeId}/accept`)
+  assert.equal(accepted.json().error.code, "feature_closed")
+  assert.equal((await send(a.id, "DELETE", `${base}/${tradeId}`)).statusCode, 200)
+
+  await db.update(users).set({ isAdmin: true }).where(eq(users.id, a.id))
+  assert.equal((await send(a.id, "GET", `${base}/cards`)).statusCode, 200)
+  assert.equal((await send(a.id, "POST", base, body)).statusCode, 200)
+  await sealed.close()
 })
 
 console.log(`\n${passed} passed`)

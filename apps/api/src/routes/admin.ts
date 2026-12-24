@@ -7,12 +7,22 @@ import { mailAudienceSchema } from "@choke/shared/mail"
 import { broadcastMail, listBatches, previewAudience } from "../admin-mail"
 import { isEffectiveAdmin, isSuperAdmin, requireAdmin, requireSuperAdmin, superAdminOsuIds } from "../auth/admin"
 import { db } from "../db/client"
+import { invalidateCardCache } from "../gacha/open"
+import { hidePlayer, listHiddenPlayers, unhidePlayer } from "../hidden-players"
+import { invalidatePublicCardsCache } from "./cards"
 import { users } from "../db/schema"
 import { guardAbort } from "../tx"
 
 const searchSchema = z.object({ q: z.string().trim().min(1).max(60) })
 const previewSchema = z.object({ audience: mailAudienceSchema })
 const setAdminSchema = z.object({ userId: z.string().min(1).max(64), isAdmin: z.boolean() })
+const osuIdSchema = z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER)
+const hideSchema = z.object({ osuId: osuIdSchema, reason: z.string().trim().max(200).default("") })
+
+const dropCardCaches = () => {
+  invalidateCardCache()
+  invalidatePublicCardsCache()
+}
 
 /** LIKE 里的 % _ \ 要转义，否则搜 "_" 会命中所有人 */
 const likePattern = (q: string) => `%${q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`
@@ -86,6 +96,34 @@ export async function adminRoutes(app: FastifyInstance) {
         batches: batches.map((batch) => ({ ...batch, createdAt: batch.createdAt.toISOString() })),
       },
     }
+  })
+
+  app.get("/admin/hidden-players", async (request, reply) => {
+    if (!(await requireAdmin(request, reply))) return
+    return { ok: true, data: { players: await listHiddenPlayers() } }
+  })
+
+  app.post("/admin/hidden-players", async (request, reply) => {
+    const adminId = await requireAdmin(request, reply)
+    if (!adminId) return
+    const { osuId, reason } = hideSchema.parse(request.body)
+    const result = await hidePlayer(osuId, reason, adminId)
+    dropCardCaches()
+    request.log.info({ adminId, osuId, ...result }, "player hidden")
+    return { ok: true, data: result }
+  })
+
+  app.delete("/admin/hidden-players/:osuId", async (request, reply) => {
+    const adminId = await requireAdmin(request, reply)
+    if (!adminId) return
+    const osuId = osuIdSchema.parse((request.params as { osuId: string }).osuId)
+    const result = await unhidePlayer(osuId)
+    if (!result) {
+      return reply.code(404).send({ ok: false, error: { code: "not_hidden", message: "这个玩家不在隐藏名单里" } })
+    }
+    dropCardCaches()
+    request.log.info({ adminId, osuId, ...result }, "player unhidden")
+    return { ok: true, data: result }
   })
 
   app.get("/admin/admins", async (request, reply) => {

@@ -57,7 +57,7 @@ async function idsFor(rarity: string): Promise<string[]> {
   const rows = await db
     .select({ id: cards.id })
     .from(cards)
-    .where(and(eq(cards.rarity, rarity), eq(cards.cardType, CARD_TYPES.pool)))
+    .where(and(eq(cards.rarity, rarity), eq(cards.cardType, CARD_TYPES.pool), eq(cards.hidden, false)))
   const ids = rows.map((row) => row.id)
   idCache.set(rarity, ids)
   return ids

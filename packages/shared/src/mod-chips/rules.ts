@@ -2,7 +2,7 @@ import { MOD_SYSTEM_ENABLED } from "../feature-flags"
 import type { Mod } from "../types"
 
 /**
- * MOD 芯片规则（Design/MOD 系统 v0.1.md §6、§8）。纯函数，前后端共用。
+ * MOD 芯片规则（Design/archive/MOD 系统 v0.1.md §6、§8）。纯函数，前后端共用。
  * 芯片的随机结果在掉落时一次性掷定，之后只随等级把既有数值拉满，不会再歪词条。
  */
 

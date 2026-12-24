@@ -134,11 +134,11 @@ function viewOf(loaded: Loaded, now: number): SupplyView {
   }
 }
 
-/** 已解锁箱子里能选的倾向资源（按资源 id 去重） */
+/** 已解锁箱子里能选的倾向资源（按资源 id 去重；关闭倾向的箱子不参与） */
 function focusOptions(loaded: Loaded): { id: string; label: string }[] {
   const out = new Map<string, string>()
   for (const [boxId, box] of BOXES) {
-    if (!loaded.states.has(boxId)) continue
+    if (!loaded.states.has(boxId) || box.allowFocus === false) continue
     for (const r of box.resources) out.set(r.id, r.name)
   }
   return [...out].map(([id, label]) => ({ id, label }))

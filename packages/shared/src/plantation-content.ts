@@ -5,7 +5,7 @@ import plantationRaw from "../../../content/plantation.json" with { type: "json"
 /**
  * 种植园的数值、作物表、鞭子台词、稀有度表：内容写在 content/plantation.json。
  * 这里只做校验；plantation.ts 从 PLANTATION 取值，前后端共用同一份。
- * 模组（HD / DT / NC / HR）的具体效果暂时还在 plantation.ts 里，见 Design/PP种植园数值配置 v0.1.md。
+ * 模组（HD / DT / NC / HR）的具体效果暂时还在 plantation.ts 里，见 Design/archive/PP种植园数值配置 v0.1.md。
  */
 
 const nonNegInt = z.number().int().min(0)

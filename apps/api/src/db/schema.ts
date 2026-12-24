@@ -55,6 +55,8 @@ export const cards = pgTable(
     originOsuId: bigint("origin_osu_id", { mode: "number" }),
     /** 已废弃：旧版本体卡个人加成，恒为 0；列保留只为兼容旧库 */
     heroBonus: integer("hero_bonus").notNull().default(0),
+    /** 后台隐藏的玩家卡：资料已换成占位，不再掉落、不进公共卡池 */
+    hidden: boolean("hidden").notNull().default(false),
     version: integer("version").notNull().default(1),
     /** 累计发行数；每发一张 +1，给新实例当序号，不随熔卡减少 */
     pulled: integer("pulled").notNull().default(0),
@@ -465,7 +467,52 @@ export const ledgerEntries = pgTable(
   ],
 )
 
+/** 后台隐藏的玩家；originals 按卡 id 备份被抹掉的资料，撤销时写回。见 migrations/0054 */
+export const hiddenPlayers = pgTable("hidden_players", {
+  osuId: bigint("osu_id", { mode: "number" }).primaryKey(),
+  reason: text("reason").notNull().default(""),
+  hiddenBy: text("hidden_by").notNull(),
+  originals: jsonb("originals").$type<Record<string, HiddenCardFields>>().notNull().default(sql`'{}'::jsonb`),
+  hiddenAt: timestamp("hidden_at", { withTimezone: true }).defaultNow().notNull(),
+})
+
+export interface HiddenCardFields {
+  name: string
+  art: string | null
+  banner: string | null
+  profileUrl: string | null
+  country: string | null
+  globalRank: number | null
+  pp: string | null
+}
+
 /** 远征：一次出征的全部进度。同一玩家最多一个未结束（active / suspended）的 */
+export interface ExpeditionSnapshotBattleRecord {
+  nodeId: string
+  status: BattleStatus
+  encounter: EncounterSpec
+  seed: string
+  apMax: number
+  hpRatioStart: number
+  lineup: number[]
+  bench: number[]
+  actions: BattleAction[]
+  retries: number
+  stars: number | null
+}
+
+export interface ExpeditionSnapshotRecord {
+  slot: 1 | 2 | 3
+  position: string
+  nodeDone: boolean
+  flags: string[]
+  hpRatio: number
+  threat: number
+  drops: { node: string; reward: Reward }[]
+  battles: ExpeditionSnapshotBattleRecord[]
+  savedAt: string
+}
+
 export const expeditions = pgTable(
   "expeditions",
   {
@@ -485,6 +532,7 @@ export const expeditions = pgTable(
     /** 威胁值：只在走进带威胁的格子、做事件选择时变；档位由它和地图的阈值算出，战斗中不变 */
     threat: integer("threat").notNull().default(0),
     drops: jsonb("drops").$type<{ node: string; reward: Reward }[]>().notNull().default(sql`'[]'::jsonb`),
+    snapshots: jsonb("snapshots").$type<ExpeditionSnapshotRecord[]>().notNull().default(sql`'[]'::jsonb`),
     /** 已弃用：体力系统已取消，列保留不用，日后统一清 */
     staminaCost: integer("stamina_cost").notNull().default(0),
     startedAt: timestamp("started_at", { withTimezone: true }).defaultNow().notNull(),
@@ -527,6 +575,33 @@ export const expeditionBattles = pgTable(
   (table) => [uniqueIndex("expedition_battles_node_idx").on(table.expeditionId, table.nodeId)],
 )
 
+/** 每打完一场远征战斗记一行；重试和放弃都不会覆盖，用来看玩家输了之后改了什么。见 migrations/0055 */
+export const battleAttempts = pgTable(
+  "battle_attempts",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: text("user_id").notNull(),
+    expeditionId: integer("expedition_id").notNull(),
+    mapId: text("map_id").notNull(),
+    nodeId: text("node_id").notNull(),
+    enemyId: text("enemy_id").notNull(),
+    won: boolean("won").notNull(),
+    stars: integer("stars"),
+    cards: jsonb("cards").$type<AttemptCard[]>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("battle_attempts_created_idx").on(table.createdAt)],
+)
+
+export interface AttemptCard {
+  userCardId: number
+  rarity: string
+  level: number
+  constellation: number
+  hero: boolean
+  skills: string[]
+}
+
 /** 离线补给箱存档：从 accrued_from 起继续攒，stock 是已结算还没领的数量（可带小数）；stock_hours 是 stock 折算的小时数 */
 export const supplyBoxes = pgTable(
   "supply_boxes",
@@ -560,6 +635,19 @@ export const mapClears = pgTable(
     lastClearedAt: timestamp("last_cleared_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [primaryKey({ columns: [table.userId, table.mapId] })],
+)
+
+/** 主线节点星级一次性领奖掩码（bit 0/1/2 对应 1/2/3 星）；经验可重复获得，其余按位去重 */
+export const expeditionNodeStars = pgTable(
+  "expedition_node_stars",
+  {
+    userId: text("user_id").notNull(),
+    mapId: text("map_id").notNull(),
+    nodeId: text("node_id").notNull(),
+    claimedMask: integer("claimed_mask").notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.mapId, table.nodeId] })],
 )
 
 /** 图鉴数据：每个敌人击败过几次、揭开过哪些隐藏弱点 */
