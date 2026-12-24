@@ -67,9 +67,7 @@ export function hasLegalAction(state: BattleState): boolean {
   }
   const maxTier = hasTankAlive(state.cards) ? 4 : 2
   if (state.ap >= 1 && state.defenseTier + 1 <= maxTier) return true
-  if (state.swapCooldown <= 0) {
-    const benchReady = state.bench.some((b) => !b.down)
-    if (benchReady && (!state.hasActedThisTurn || state.cards.some((c) => c.down))) return true
-  }
+  const benchReady = state.bench.some((b) => !b.down)
+  if (benchReady && state.cards.some((c) => c.down || !c.acted)) return true
   return false
 }

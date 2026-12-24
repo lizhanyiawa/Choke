@@ -27,19 +27,18 @@ check("战斗已结束时没有操作", !hasLegalAction(ended))
 const broke = structuredClone(start) as BattleState
 broke.ap = 0
 broke.hasActedThisTurn = true
-check("AP 为 0、已经行动过：没有操作", !hasLegalAction(broke))
+broke.cards.forEach((c) => {
+  c.acted = true
+})
+check("AP 为 0、全员已行动：没有操作", !hasLegalAction(broke))
 
-const noBenchSwap = structuredClone(broke) as BattleState
-noBenchSwap.hasActedThisTurn = false
-check("AP 为 0 但本回合还没行动：还能换人", hasLegalAction(noBenchSwap))
+const oneUnacted = structuredClone(broke) as BattleState
+oneUnacted.cards[0]!.acted = false
+check("AP 为 0、全队已行动过但仍有未行动卡：还能换人", hasLegalAction(oneUnacted))
 
 const downed = structuredClone(broke) as BattleState
 downed.cards[0]!.down = true
-check("AP 为 0 但场上有倒下的卡且有替补：还能换人", hasLegalAction(downed))
-
-const cooling = structuredClone(downed) as BattleState
-cooling.swapCooldown = 1
-check("换人冷却中：不能换", !hasLegalAction(cooling))
+check("AP 为 0、全员已行动但场上有倒下的卡且有替补：还能换人", hasLegalAction(downed))
 
 const noReserve = structuredClone(downed) as BattleState
 noReserve.bench = []
@@ -50,7 +49,7 @@ oneAp.ap = 1
 oneAp.defenseTier = 0
 check("还剩 1 AP：至少能升防御", hasLegalAction(oneAp))
 
-// 真实打一遍：不停出技能，回合内最终必然走到"没有操作"，此时结束回合能顺利进入下一回合
+// 真实打一遍：不停出技能 / 升防 / 换人，回合内最终必然走到"没有操作"，此时结束回合能顺利进入下一回合
 let state = fresh()
 let steps = 0
 while (hasLegalAction(state) && steps < 200) {
@@ -59,9 +58,15 @@ while (hasLegalAction(state) && steps < 200) {
   const pick = current.cards
     .flatMap((card, i) => card.skills.map((s) => ({ i, id: s.id })))
     .find(({ i, id }) => canUseSkillReason(current, i, id) === null)
+  const swapSlot = current.cards.findIndex((c) => c.down || !c.acted)
+  const benchCard = current.bench.find((b) => !b.down)
   const act = pick
     ? withAction(current, { type: "skill", card: pick.i, skill: pick.id })
-    : withAction(current, { type: "defend" })
+    : current.ap >= 1
+      ? withAction(current, { type: "defend" })
+      : swapSlot >= 0 && benchCard
+        ? withAction(current, { type: "swap", slot: swapSlot, benchUid: benchCard.uid })
+        : { error: "no-op", state: current }
   if (act.error) break
   state = act.state
 }

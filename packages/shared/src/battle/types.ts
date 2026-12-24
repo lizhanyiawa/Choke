@@ -397,6 +397,8 @@ export type RngStream = "player" | "enemy"
 export interface BattleState {
   /** content/encounters/ 里的遭遇 id */
   encounterId: string
+  /** 玩家显示名（战报提示用，缺省显示「我方」） */
+  playerName?: string
   /** 这场遭遇的三星条件 */
   starConditions: StarCondition[]
   /** 这场战斗的种子；同样的种子 + 同样的操作 = 同样的结果 */

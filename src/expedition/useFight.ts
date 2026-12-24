@@ -12,7 +12,7 @@ import type { ExpeditionView } from "@choke/shared/expedition/view"
 const RESYNC_CODES = new Set(["out_of_sync", "invalid_action", "too_many_actions", "no_battle", "pool_mismatch"])
 
 /** 按服务端确认的操作重放，恢复刷新或断线前的局面。 */
-function replayFrom(view: ExpeditionView): BattleState {
+function replayFrom(view: ExpeditionView, playerName?: string): BattleState {
   const battle = view.battle!
   const byId = new Map(view.pool.map((entry) => [entry.userCardId, entry.face]))
   const inputsOf = (ids: number[]): BattleInputCard[] => ids.flatMap((uid) => {
@@ -27,6 +27,7 @@ function replayFrom(view: ExpeditionView): BattleState {
       seed: battle.seed,
       apMax: battle.apMax,
       hpRatio: battle.hpRatioStart,
+      playerName,
     },
     battle.actions,
   ).state
@@ -39,9 +40,10 @@ export function useFight(
   onView: (next: ExpeditionView) => void,
   onExit: () => void,
   t: Translate,
+  playerName?: string,
 ) {
   const battleView = view.battle!
-  const [state, setState] = useState<BattleState>(() => replayFrom(view))
+  const [state, setState] = useState<BattleState>(() => replayFrom(view, playerName))
   const stateRef = useRef(state)
   const confirmed = useRef(battleView.actions.length)
   const queue = useRef<BattleAction[]>([])
@@ -66,7 +68,7 @@ export function useFight(
       if (!fresh?.battle) throw new Error(t("fight.resyncGone"))
       confirmed.current = fresh.battle.actions.length
       queue.current = []
-      const next = replayFrom(fresh)
+      const next = replayFrom(fresh, playerName)
       stateRef.current = next
       setState(next)
       setPending(0)
@@ -76,7 +78,7 @@ export function useFight(
     } finally {
       resyncing.current = false
     }
-  }, [userId, t])
+  }, [userId, t, playerName])
 
   const pump = useCallback((): Promise<void> => {
     if (inflight.current) return inflight.current

@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type CSSProperties } from "react"
 import { createPortal } from "react-dom"
 
+import { gaugePointAt } from "./BentGauge"
 import "./hp-drain-pillar.css"
 
 export const DRAIN_PILLAR_CONFIG = {
@@ -67,14 +68,11 @@ export const HpDrainPillar = forwardRef<HpDrainPillarHandle>(function HpDrainPil
         const p0 = clampPct(pctBefore)
         const p1 = clampPct(pctAfter)
 
-        // boss 左向右填充 (x = 4..448)；party 右向左填充 (x = 456..12)
-        const xAt = (pct: number) =>
-          side === "boss"
-            ? rect.left + rect.width * ((4 + (444 * pct) / 100) / 460)
-            : rect.left + rect.width * ((456 - (444 * pct) / 100) / 460)
-
-        const outerEdge = xAt(p0)
-        const innerEdge = xAt(p1)
+        // 与 BentGauge.FILL_MATRIX 严格同源：算扣血区间两端在血条上沿的精确像素坐标
+        const pt0 = gaugePointAt(side, p0)
+        const pt1 = gaugePointAt(side, p1)
+        const outerEdge = rect.left + rect.width * pt0.xTopNorm
+        const innerEdge = rect.left + rect.width * pt1.xTopNorm
         const dir: "rtl" | "ltr" = side === "boss" ? "rtl" : "ltr"
 
         const rawWidth = Math.abs(outerEdge - innerEdge)
@@ -86,9 +84,9 @@ export const HpDrainPillar = forwardRef<HpDrainPillarHandle>(function HpDrainPil
               ? innerEdge
               : innerEdge - widthPx
 
-        // 底端严格限制在血条中轴/上沿（不向下穿透血条延伸到 AP 槽区域）
-        const yRatio = side === "boss" ? (p1 > 58 ? 0.24 : 0.48) : p1 > 44 ? 0.24 : 0.48
-        const heightPx = Math.max(80, rect.top + rect.height * yRatio)
+        // 底端严格贴合血条上沿（随折坡线性贴合，绝不往下穿透到血条下沿/AP槽）
+        const yTopNorm = Math.min(pt0.yTopNorm, pt1.yTopNorm)
+        const heightPx = Math.max(80, rect.top + rect.height * (yTopNorm + 0.04))
         const id = nextIdRef.current++
 
         setPillars((prev) => [

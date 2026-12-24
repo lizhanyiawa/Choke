@@ -16,8 +16,8 @@
   pointer-events: none;
   contain: layout paint;
   background:
-    radial-gradient(52% 85% at 50% 44%, rgb(122 40 78 / 0.5), transparent 72%),
-    radial-gradient(90% 95% at 50% 60%, #2a1520, #0c0810);
+    radial-gradient(56% 85% at 50% 42%, rgb(26 62 128 / 0.44), transparent 72%),
+    radial-gradient(95% 95% at 50% 55%, #0c172b, #050914);
 }
 .choke-art[data-bleed="true"] {
   inset: -15px;
@@ -34,13 +34,13 @@
   -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%, #000 72%, transparent);
   mask-image: linear-gradient(180deg, transparent, #000 30%, #000 72%, transparent);
 }
-/* 极轻微四周暗角 + 微弱氛围色罩（保留曲绘主体清晰度和鲜艳度） */
+/* 深蓝科技暗底压暗遮罩（保留曲绘主体清晰度同时保证前景 UI/伤害字高对比） */
 .choke-art__vignette {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(130% 115% at 50% 42%, transparent 56%, rgb(6 4 10 / 0.42) 100%),
-    linear-gradient(125deg, rgb(255 58 92 / 0.05) 0%, transparent 40%, rgb(76 200 255 / 0.05) 100%);
+    radial-gradient(125% 110% at 50% 42%, rgb(6 14 32 / 0.28) 38%, rgb(4 8 20 / 0.72) 100%),
+    linear-gradient(180deg, rgb(6 12 28 / 0.34) 0%, rgb(6 12 28 / 0.18) 50%, rgb(4 8 20 / 0.58) 100%);
 }
 
 /* 主曲绘：edge-to-edge 全幅铺满容器，无窄框与左右羽化留白 */
@@ -65,12 +65,12 @@
   background: #fff;
   opacity: 0;
 }
-/* 预留约 3.5% 出血边距，保证待机呼吸与受击挤压均不露边 */
+/* 全幅 edge-to-edge 铺满容器，起始微放大确保呼吸/受击不露右边黑缝 */
 .choke-art__img {
   position: absolute;
-  inset: -3.5%;
-  width: 107%;
-  height: 107%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
   object-position: var(--art-pos, center 28%);
   display: block;
@@ -81,10 +81,10 @@
 }
 @keyframes choke-art-kb {
   from {
-    transform: scale(1);
+    transform: scale(1.04);
   }
   to {
-    transform: scale(1.045);
+    transform: scale(1.085);
   }
 }
 /* RGB 色差切片：平时不显示，受击时才闪一下 */
@@ -841,18 +841,18 @@
   paint-order: stroke fill;
 }
 .choke-vfx-text.is-normal {
-  --c: #fff6e0;
+  --c: #dc2626;
 }
 .choke-vfx-text.is-weak {
-  --c: #ffb340;
-  --tag: #ffd36b;
+  --c: #dc2626;
+  --tag: #fca5a5;
 }
 .choke-vfx-text.is-weak b {
   font-size: 5.6cqw;
 }
 .choke-vfx-text.is-crit {
-  --c: #ff66aa;
-  --tag: #ff9ccb;
+  --c: #dc2626;
+  --tag: #fca5a5;
 }
 .choke-vfx-text.is-crit b {
   font-size: 6.8cqw;

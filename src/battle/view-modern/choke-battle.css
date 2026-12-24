@@ -408,66 +408,79 @@
     0 1px 2px rgb(0 0 0 / 0.55);
 }
 
-/* 弱点：冷蓝渐变信息横带 + 高饱和属性标签 */
+/* 弱点属性行：开放式无底框排布，高对比文字 + 26~32px 立体发光元素球 */
 .choke-weakness-ribbon {
   display: flex;
   align-items: center;
-  gap: 0.42cqw;
-  padding: 0.16cqw 0.6cqw 0.16cqw 0.9cqw;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgb(14 165 233 / 0.22) 20%,
-    rgb(56 189 248 / 0.3) 80%,
-    transparent 100%
-  );
-  border-top: 1px solid rgb(125 211 252 / 0.28);
-  border-bottom: 1px solid rgb(125 211 252 / 0.28);
-  font-size: 0.68cqw;
-  font-weight: 900;
-  color: #e0f7ff;
-  text-shadow: 0 0 0.32cqw rgb(56 189 248 / 0.65);
+  gap: 0.55cqw;
+  padding: 0.15cqw 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: clamp(13px, 0.72cqw, 14px);
+  font-weight: 800;
+  color: #e2e8f0;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
 }
 .choke-weakness-icons {
   display: flex;
-  gap: 0.28cqw;
-}
-.choke-weak-el {
-  display: inline-flex;
   align-items: center;
-  gap: 0.16cqw;
-  padding: 0.06cqw 0.34cqw 0.06cqw 0.22cqw;
-  border-radius: 0.18cqw;
-  background: color-mix(in srgb, var(--el) 72%, #1a0b0e);
-  border: 0.08cqw solid color-mix(in srgb, var(--el) 72%, #fff);
-  color: #fff;
-  box-shadow: 0 0 0.36cqw color-mix(in srgb, var(--el) 48%, transparent);
+  gap: 0.45cqw;
+}
+.choke-weak-orb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: clamp(26px, 1.65vw, 32px);
+  height: clamp(26px, 1.65vw, 32px);
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--el) 82%, #fff);
+  background: radial-gradient(
+    circle at 30% 26%,
+    rgb(255 255 255 / 0.85) 0%,
+    color-mix(in srgb, var(--el) 90%, #fff) 24%,
+    var(--el) 58%,
+    color-mix(in srgb, var(--el) 36%, #050811) 100%
+  );
+  box-shadow:
+    0 0 12px color-mix(in srgb, var(--el) 64%, transparent),
+    0 4px 10px rgb(0 0 0 / 0.55),
+    inset 0 -3px 6px rgb(0 0 0 / 0.42);
+  color: #ffffff;
+  cursor: help;
   animation: choke-pop-in 0.24s cubic-bezier(0.3, 1.4, 0.5, 1) both;
 }
-.choke-weak-el svg {
-  width: 0.85cqw;
-  height: 0.85cqw;
+.choke-weak-orb svg {
+  width: 58%;
+  height: 58%;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.7));
 }
-.choke-weak-el em {
-  font-style: normal;
-  font-size: 0.64cqw;
-  font-weight: 900;
+.choke-weak-orb[data-variant="found"] {
+  box-shadow:
+    0 0 14px color-mix(in srgb, var(--el) 85%, #fff),
+    0 4px 10px rgb(0 0 0 / 0.55),
+    inset 0 -3px 6px rgb(0 0 0 / 0.42);
 }
-/* 已发现的隐藏弱点：加一圈亮边，和公开弱点区分开 */
-.choke-weak-el[data-variant="found"] {
-  box-shadow: 0 0 0.4cqw color-mix(in srgb, var(--el) 80%, #fff);
-}
-/* 窗口弱点（破绽）：只在对应回合出现，闪动提醒 */
-.choke-weak-el[data-variant="window"] {
-  box-shadow: 0 0 0.5cqw var(--el);
+.choke-weak-orb[data-variant="window"] {
+  box-shadow:
+    0 0 16px var(--el),
+    0 4px 10px rgb(0 0 0 / 0.55);
   animation: choke-weak-window 0.9s steps(10) infinite alternate;
 }
-/* 还没发现的隐藏弱点 */
-.choke-weak-el[data-variant="unknown"] {
-  padding: 0.05cqw 0.4cqw;
-  background: rgb(14 19 29 / 0.8);
-  border: 0.07cqw dashed #8a9099;
-  color: #b8c4d6;
+.choke-weak-orb--unknown {
+  width: clamp(24px, 1.35vw, 26px);
+  height: clamp(24px, 1.35vw, 26px);
+  border: 1.5px dashed rgb(226 232 240 / 0.46);
+  background: radial-gradient(circle at 32% 28%, rgb(51 65 85 / 0.65), rgb(15 23 42 / 0.85));
+  color: #cbd5e1;
+  box-shadow: inset 0 -2px 5px rgb(0 0 0 / 0.5);
+}
+.choke-weak-orb--unknown em {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
 }
 @keyframes choke-weak-window {
   from { filter: brightness(1); }
@@ -1609,24 +1622,23 @@
 }
 
 /* ---------- 8. 替补席、战报 ---------- */
-/* 替补席盖住敌人区和播报条，下面的 7 张卡留着：要点卡来选换下谁 */
+/* 替补席换人抽屉（深蓝科技玻璃 + 动态槽位 + 拖拽换人 + 全字号 ≥ 12px） */
 .choke-swap-drawer {
   position: absolute;
-  left: 0.85cqw;
-  right: 0.85cqw;
+  left: 1.2cqw;
+  right: 1.2cqw;
   top: 3.5cqw;
   bottom: 26.2cqw;
   z-index: 18;
   display: flex;
   flex-direction: column;
-  padding: 1cqw 1.2cqw;
-  border: 0;
-  border-radius: 0.6cqw;
-  background: rgb(43 33 38 / 0.98);
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgb(10 18 36 / 0.94) 0%, rgb(6 12 26 / 0.96) 100%);
+  backdrop-filter: blur(14px);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.1),
-    inset 0 0 0 1px var(--bk-line),
-    0 0.8cqw 2.4cqw rgb(0 0 0 / 0.88);
+    inset 0 0 0 1px rgb(125 211 252 / 0.26),
+    0 16px 44px rgb(0 0 0 / 0.82);
   animation: choke-drawer-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 @keyframes choke-drawer-in {
@@ -1636,83 +1648,134 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 0.7cqw;
-  border-bottom: 1px solid var(--bk-line);
-  margin-bottom: 0.7cqw;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgb(125 211 252 / 0.16);
+  margin-bottom: 12px;
 }
-.choke-swap-head b { display: inline-flex; align-items: center; gap: 0.35cqw; font-size: 1.15cqw; color: var(--bk-osu-text); margin-right: 0.8cqw; }
-.choke-swap-head span { font-size: 0.84cqw; color: var(--bk-dim); }
+.choke-swap-head b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: clamp(16px, 1.05cqw, 20px);
+  color: #f1f5f9;
+  margin-right: 12px;
+}
+.choke-swap-head span {
+  font-size: clamp(13px, 0.8cqw, 14px);
+  color: #cbd5e1;
+}
 .choke-swap-close {
-  padding: 0.34cqw 0.9cqw;
-  border: 0;
-  border-radius: 0.4cqw;
-  background: var(--bk-raised);
-  color: var(--bk-ink);
+  flex: none;
+  padding: 6px 14px;
+  border: 1px solid rgb(148 163 184 / 0.28);
+  border-radius: 8px;
+  background: rgb(30 41 59 / 0.85);
+  color: #e2e8f0;
   font: inherit;
-  font-size: 0.8cqw;
+  font-size: 13px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 0.14cqw 0 var(--bk-edge);
+}
+.choke-swap-close:hover {
+  background: rgb(51 65 85 / 0.95);
+  border-color: rgb(125 211 252 / 0.5);
 }
 .choke-swap-targets {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 0.45cqw;
-  margin-bottom: 0.7cqw;
+  grid-template-columns: repeat(var(--swap-cols, 4), minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
 }
 .choke-swap-slot-pill {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  padding: 0.28cqw 0.38cqw;
+  gap: 10px;
+  padding: 8px 10px;
   border: 0;
-  border-radius: 0.35cqw;
-  background: var(--bk-well);
-  color: var(--bk-ink);
+  border-radius: 8px;
+  background: rgb(15 27 52 / 0.78);
+  color: #f1f5f9;
   font: inherit;
+  text-align: left;
   cursor: pointer;
-  box-shadow: inset 0 0 0 1px var(--bk-line);
+  box-shadow: inset 0 0 0 1px rgb(148 163 184 / 0.22);
+  transition: transform 150ms ease, box-shadow 150ms ease;
 }
-.choke-swap-slot-pill span { font-size: 0.6cqw; color: var(--bk-faint); }
-.choke-swap-slot-pill b { font-size: 0.74cqw; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.choke-swap-slot-pill small { font-size: 0.58cqw; color: var(--bk-dim); }
-.choke-swap-slot-pill[data-active="true"] { background: var(--bk-osu-soft); box-shadow: inset 0 0 0 0.1cqw var(--bk-osu); }
-.choke-swap-slot-pill[data-active="true"] small { color: var(--bk-osu-text); }
-.choke-swap-slot-pill[data-down="true"] { box-shadow: inset 0 0 0 0.1cqw #e04848; }
+.choke-swap-slot-thumb {
+  flex: none;
+  width: 38px;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.choke-swap-slot-copy {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.choke-swap-slot-copy span { font-size: 12px; font-weight: 700; color: #94a3b8; }
+.choke-swap-slot-copy b { font-size: 14px; font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.choke-swap-slot-copy small { font-size: 12px; font-weight: 700; color: #38bdf8; }
+.choke-swap-slot-pill[data-active="true"] {
+  background: rgb(24 44 82 / 0.92);
+  box-shadow: inset 0 0 0 2px #38bdf8, 0 0 14px rgb(56 189 248 / 0.3);
+}
+.choke-swap-slot-pill[data-locked="true"] .choke-swap-slot-copy small { color: #94a3b8; }
+.choke-swap-slot-pill[data-down="true"] { box-shadow: inset 0 0 0 1.5px #e04848; }
+.choke-swap-slot-pill[data-down="true"] .choke-swap-slot-copy small { color: #fda4af; }
+.choke-swap-slot-pill[data-drop-target="true"] {
+  transform: translateY(-2px);
+  box-shadow: inset 0 0 0 2px var(--bk-osu), 0 0 18px color-mix(in srgb, var(--bk-osu) 55%, transparent);
+}
+.choke-swap-warn {
+  margin-bottom: 10px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  border: 1px solid rgb(251 191 36 / 0.35);
+  background: rgb(120 53 15 / 0.28);
+  color: #fde68a;
+  font-size: 13px;
+  font-weight: 700;
+}
 .choke-swap-grid {
   flex: 1 1 0;
-  display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  gap: 0.85cqw;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   overflow-y: auto;
   align-content: start;
   scrollbar-width: thin;
-  scrollbar-color: var(--bk-raised) transparent;
+  scrollbar-color: rgb(100 116 139 / 0.5) transparent;
 }
 .choke-bench-item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.28cqw;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--bk-ink);
+  gap: 6px;
+  width: clamp(104px, 7cqw, 136px);
+  padding: 6px;
+  border: 1px solid rgb(148 163 184 / 0.2);
+  border-radius: 8px;
+  background: rgb(15 27 52 / 0.65);
+  color: #e2e8f0;
   font: inherit;
-  cursor: pointer;
+  cursor: grab;
   animation: choke-rise-in 0.22s ease-out both;
+  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 .choke-bench-item:nth-child(2) { animation-delay: 30ms; }
 .choke-bench-item:nth-child(3) { animation-delay: 60ms; }
 .choke-bench-item:nth-child(4) { animation-delay: 90ms; }
 .choke-bench-item:nth-child(n + 5) { animation-delay: 120ms; }
-.choke-bench-item:hover:not(:disabled) .choke-bench-card {
-  transform: translateY(-0.22cqw);
-  box-shadow: 0 0 0 0.16cqw var(--bk-osu);
+.choke-bench-item:hover:not(:disabled) {
+  transform: translateY(-3px);
+  border-color: #38bdf8;
+  box-shadow: 0 0 14px rgb(56 189 248 / 0.32);
 }
 .choke-bench-item:disabled { opacity: 0.42; cursor: not-allowed; }
-.choke-bench-card { position: relative; width: 100%; border-radius: 4.5% / 3%; transition: transform 0.15s ease; }
-.choke-bench-meta { font-size: 0.72cqw; color: var(--bk-dim); }
+.choke-bench-card { position: relative; width: 100%; border-radius: 5px; overflow: hidden; }
+.choke-bench-meta { font-size: 12px; font-weight: 800; color: #cbd5e1; }
 
 /* ---------- 9. 命中反馈：都在打击区里 ---------- */
 .choke-hit-flash {

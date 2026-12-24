@@ -158,7 +158,7 @@
   position: fixed; z-index: 100; pointer-events: none; width: max-content; max-width: min(30ch, calc(100vw - 12px));
   display: grid; gap: .22em; padding: .55em .8em; border: 1px solid var(--bk-line); border-radius: 6px;
   background: var(--bk-paper); color: var(--bk-ink); box-shadow: 0 3px 14px #0005;
-  font-size: clamp(12px, .86vw, 16px); line-height: 1.4;
+  font-size: clamp(13px, .86vw, 16px); line-height: 1.4;
   animation: battle-tip-in .1s .18s both;
 }
 .battle-readout-tip > span { white-space: pre-line; }

@@ -17,11 +17,54 @@ interface Props {
 
 const TRACK_X = 4
 const TRACK_W = 444
+const FILL_SCALE_X = (444 - 20 / 3) / 444
 
 // 端盖每高 24 格横移 8 格（boss `/` 斜角，party `\` 斜角），满血时平行封口不留缝。
 const FILL_MATRIX = {
-  boss: `matrix(${(444 - 20 / 3) / 444} 0 ${-1 / 3} 1 ${4 + 26 / 3 - 4 * (444 - 20 / 3) / 444} 0)`,
-  party: `matrix(${(444 - 20 / 3) / 444} 0 ${1 / 3} 1 ${4 - 6 / 3 - 4 * (444 - 20 / 3) / 444} 0)`,
+  boss: `matrix(${FILL_SCALE_X} 0 ${-1 / 3} 1 ${4 + 26 / 3 - 4 * FILL_SCALE_X} 0)`,
+  party: `matrix(${FILL_SCALE_X} 0 ${1 / 3} 1 ${4 - 6 / 3 - 4 * FILL_SCALE_X} 0)`,
+}
+
+/**
+ * 与 BentGauge 填充矩阵完全同源的坐标映射：
+ * 给定阵营、血量百分比 (0~100) 与可选折角区间，返回该百分比在 SVG (460×54) 内的归一化坐标：
+ * - `xTopNorm` / `xMidNorm`: 填充条在上沿 / 中轴处的精确水平比例 (0~1)
+ * - `yTopNorm` / `yMidNorm`: 该位置所在台阶/斜坡的上沿与中轴垂直比例 (0~1)
+ */
+export function gaugePointAt(
+  side: "boss" | "party",
+  pct: number,
+  bend?: readonly [number, number],
+): { xTopNorm: number; xMidNorm: number; yTopNorm: number; yMidNorm: number } {
+  const clamped = Math.max(0, Math.min(100, pct))
+  const [b0, b1] = bend ?? (side === "boss" ? DEFAULT_BOSS_BEND : DEFAULT_PARTY_BEND)
+  const u = side === "boss" ? TRACK_X + (TRACK_W * clamped) / 100 : TRACK_X + (TRACK_W * (100 - clamped)) / 100
+
+  // 先用水平粗定位算当前台阶上沿 y，再代入斜切矩阵求精确 x（与 FILL_MATRIX 完全一致）
+  const rawX = side === "boss" ? TRACK_X + (u - TRACK_X) * FILL_SCALE_X : TRACK_X + (u - TRACK_X) * FILL_SCALE_X
+  let yTop: number
+  if (side === "boss") {
+    if (rawX <= b0) yTop = 26
+    else if (rawX >= b1) yTop = 6
+    else yTop = 26 - ((rawX - b0) / (b1 - b0)) * 20
+  } else {
+    if (rawX <= b0) yTop = 6
+    else if (rawX >= b1) yTop = 26
+    else yTop = 6 + ((rawX - b0) / (b1 - b0)) * 20
+  }
+
+  const xAtY = (y: number) =>
+    side === "boss"
+      ? TRACK_X + (u - TRACK_X) * FILL_SCALE_X + (26 - y) / 3
+      : TRACK_X + (u - TRACK_X) * FILL_SCALE_X + (y - 6) / 3
+
+  const yMid = yTop + 12
+  return {
+    xTopNorm: Math.max(0, Math.min(1, xAtY(yTop) / 460)),
+    xMidNorm: Math.max(0, Math.min(1, xAtY(yMid) / 460)),
+    yTopNorm: yTop / 54,
+    yMidNorm: yMid / 54,
+  }
 }
 
 const PALETTE = {

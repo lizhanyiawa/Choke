@@ -31,7 +31,7 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
   const {
     state, serverStatus, synced, won, missingPoolCards, working, pending,
     actionError, syncError, confirmLeave, setConfirmLeave, leave, act, play, pump, guard,
-  } = useFight(userId, view, onView, onExit, t)
+  } = useFight(userId, view, onView, onExit, t, userName)
   const isFreshFight =
     serverStatus !== "won" &&
     serverStatus !== "lost" &&
@@ -39,6 +39,17 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
     state.turn === 1 &&
     state.defenseTier === 0 &&
     !state.cards.some((c) => c.acted || c.thisTurnSkills.length > 0)
+  const rematch = () =>
+    void guard(async () => {
+      const fresh = await retryBattle(userId)
+      if (fresh.battle && fresh.battle.lineup.length === 0) {
+        const fallback = view.pool.slice(0, view.allocation.slots).map((c) => c.userCardId)
+        const lineup = battleView.lineup.length === view.allocation.slots ? battleView.lineup : fallback
+        onView(await submitLineup(userId, lineup))
+        return
+      }
+      onView(fresh)
+    })
   const battleSeed = String(battleView.seed ?? "")
   const [startedSeed, setStartedSeed] = useState<string | null>(() => (isFreshFight ? null : battleSeed))
   const showPrepare = isFreshFight && startedSeed !== battleSeed
@@ -70,7 +81,8 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
     resultActions: won ? (
       <>
         {syncError && <button type="button" onClick={() => void pump()} data-sfx="none">{t("fight.retryUpload")}</button>}
-        <button type="button" disabled={serverStatus !== "won" || !synced} onClick={onExit} data-sfx="none">{t("fight.continue")}</button>
+        <button type="button" disabled={working || serverStatus !== "won" || !synced} onClick={rematch} data-sfx="none">重打本战</button>
+        <button type="button" className="xp-fight-btn--primary" disabled={serverStatus !== "won" || !synced} onClick={onExit} data-sfx="none">{t("fight.continue")}</button>
       </>
     ) : (
       <>
@@ -79,18 +91,7 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
           type="button"
           className="xp-fight-btn--primary"
           disabled={working || serverStatus !== "lost" || !synced}
-          onClick={() =>
-            void guard(async () => {
-              const fresh = await retryBattle(userId)
-              if (fresh.battle && fresh.battle.lineup.length === 0) {
-                const fallback = view.pool.slice(0, view.allocation.slots).map((c) => c.userCardId)
-                const lineup = battleView.lineup.length === view.allocation.slots ? battleView.lineup : fallback
-                onView(await submitLineup(userId, lineup))
-                return
-              }
-              onView(fresh)
-            })
-          }
+          onClick={rematch}
           data-sfx="none"
         >
           {t("fight.retrySeed")}
@@ -131,6 +132,9 @@ export function Fight({ userId, userName, view, onView, onExit, onSettle, onAban
           battle={showPrepare ? null : state}
           playerName={userName}
           deck={prepareDeck}
+          bench={state.bench}
+          partyHp={{ current: state.teamHp, max: state.teamHpMax }}
+          apMax={state.apMax}
           encounter={battleView.encounter}
           encounters={[]}
           tutorial={expeditionIsTutorial(view.mapId)}

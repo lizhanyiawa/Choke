@@ -35,9 +35,19 @@ export const HIT_VFX_CONFIG = {
   sparksLifeMs: 440,
   /** 伤害数字总生命周期 (ms)：0~120ms 砸落，120~950ms 稳稳停留读数，950~1380ms 柔和上浮淡出 */
   damageLifeMs: 1380,
-  /** 队列中有待播项时单次紧凑总时长 (ms)，既绝不重叠又不拖沓 */
-  queuedDamageLifeMs: 1020,
+  /** 同屏并发命中实例上限，防止 4× 速连击堆爆 DOM */
+  maxConcurrentHits: 12,
 } as const
+
+/** 并发命中时未指定坐标的轻微错位表（百分比偏移），避免多个伤害数字完全叠在一起 */
+const CONCURRENT_OFFSETS: ReadonlyArray<readonly [number, number]> = [
+  [0, 0],
+  [-6, -4],
+  [6, 3],
+  [-9, 4],
+  [8, -5],
+  [0, -7],
+]
 
 export interface HitPalette {
   core: string
@@ -145,8 +155,8 @@ export const BattleHitVfx = forwardRef<
   const lastFrameRef = useRef<number>(0)
   const nextIdRef = useRef(1)
   const timersRef = useRef(new Set<number>())
-  const queueRef = useRef<BattleHitInput[]>([])
-  const playingRef = useRef(false)
+  const offsetIndexRef = useRef(0)
+  const activeCountRef = useRef(0)
   const shakeAnimRef = useRef<Animation | null>(null)
   const [hits, setHits] = useState<HitInstance[]>([])
 
@@ -241,24 +251,22 @@ export const BattleHitVfx = forwardRef<
   useImperativeHandle(
     ref,
     () => {
-      const playNext = () => {
-        if (playingRef.current) return
-        const input = queueRef.current.shift()
-        if (!input) return
-
-        playingRef.current = true
+      const spawnHit = (input: BattleHitInput) => {
         const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
         const kind: HitKind = input.kind ?? "melee"
         const palette = resolveHitPalette(input.element)
-        const xPct = input.xPct ?? 50
-        const yPct = input.yPct ?? 45
+        // 并发命中且未显式指定落点时，按预设偏移散开，防止数字完全重叠
+        const slotIdx = activeCountRef.current === 0 ? 0 : offsetIndexRef.current++ % CONCURRENT_OFFSETS.length
+        const [dx, dy] = activeCountRef.current === 0 ? [0, 0] : CONCURRENT_OFFSETS[slotIdx]!
+        if (activeCountRef.current === 0) offsetIndexRef.current = 1
+        const xPct = input.xPct ?? 50 + dx
+        const yPct = input.yPct ?? 45 + dy
         const id = nextIdRef.current++
         const isWeak = Boolean(input.isWeak)
         const isCrit = Boolean(input.isCrit)
         const big = isWeak || isCrit || input.damage >= 8000
         const combo = input.combo ?? 0
-        const lifeMs =
-          queueRef.current.length > 0 ? HIT_VFX_CONFIG.queuedDamageLifeMs : HIT_VFX_CONFIG.damageLifeMs
+        const lifeMs = HIT_VFX_CONFIG.damageLifeMs
 
         const instance: HitInstance = {
           id,
@@ -274,13 +282,13 @@ export const BattleHitVfx = forwardRef<
           lifeMs,
         }
 
-        setHits([instance])
+        activeCountRef.current += 1
+        setHits((prev) => [...prev.slice(-(HIT_VFX_CONFIG.maxConcurrentHits - 1)), instance])
 
         const cleanupTimer = window.setTimeout(() => {
           timersRef.current.delete(cleanupTimer)
-          setHits([])
-          playingRef.current = false
-          playNext()
+          activeCountRef.current = Math.max(0, activeCountRef.current - 1)
+          setHits((prev) => prev.filter((item) => item.id !== id))
         }, lifeMs + 30)
         timersRef.current.add(cleanupTimer)
 
@@ -341,15 +349,14 @@ export const BattleHitVfx = forwardRef<
 
       return {
         trigger(input: BattleHitInput) {
-          queueRef.current.push(input)
-          playNext()
+          spawnHit(input)
         },
 
         clear() {
           timersRef.current.forEach((id) => window.clearTimeout(id))
           timersRef.current.clear()
-          queueRef.current = []
-          playingRef.current = false
+          activeCountRef.current = 0
+          offsetIndexRef.current = 0
           sparksRef.current = []
           shakeAnimRef.current?.cancel()
           setHits([])
@@ -384,13 +391,9 @@ export const BattleHitVfx = forwardRef<
       {hits.map((hit) => {
         const gradId = `bhv-grad-${hit.id}`
         const formatted = hit.damage.toLocaleString("en-US")
-        const dmgMid = hit.isCrit ? "#fde68a" : hit.isWeak ? "#7dd3fc" : "#ff4d8d"
-        const dmgBot = hit.isCrit ? "#fbbf24" : hit.isWeak ? "#38bdf8" : "#e11d48"
-        const dmgGlow = hit.isCrit
-          ? "rgb(251 191 36 / 0.38)"
-          : hit.isWeak
-            ? "rgb(56 189 248 / 0.36)"
-            : "rgb(255 77 141 / 0.34)"
+        const dmgMid = "#dc2626"
+        const dmgBot = "#7f1d1d"
+        const dmgGlow = "rgb(185 28 28 / 0.42)"
         return (
           <div
             key={hit.id}
@@ -407,20 +410,31 @@ export const BattleHitVfx = forwardRef<
               } as CSSProperties
             }
           >
-            {/* 受击闪白 */}
+            {/* 受击闪白 + 实心高能爆心（告别空心细圈） */}
             <div className="bhv-flash" />
+            <div className="bhv-core-burst" />
 
-            {/* === 1. 近战：斜向锐利刀光 + 双层冲天光柱 + 星芒 + 冲击波 === */}
+            {/* === 1. 近战：双道交叉锐利刀光 + 双层冲天光柱 + 星芒 + 厚壁双环冲击波 === */}
             {hit.kind === "melee" && (
               <>
                 <svg className="bhv-slash" viewBox="-140 -140 280 280">
                   <path
                     className="bhv-slash__glow"
-                    d="M -125,95 Q -10,-15 125,-105 Q 5,-25 -125,95 Z"
+                    d="M -130,98 Q -10,-15 130,-108 Q 5,-25 -130,98 Z"
                   />
                   <path
                     className="bhv-slash__core"
-                    d="M -118,90 Q -8,-12 118,-98 Q 4,-20 -118,90 Z"
+                    d="M -122,92 Q -8,-12 122,-100 Q 4,-20 -122,92 Z"
+                  />
+                </svg>
+                <svg className="bhv-slash bhv-slash--cross" viewBox="-140 -140 280 280">
+                  <path
+                    className="bhv-slash__glow"
+                    d="M -118,-88 Q 12,10 118,92 Q -6,18 -118,-88 Z"
+                  />
+                  <path
+                    className="bhv-slash__core"
+                    d="M -110,-82 Q 10,8 110,85 Q -4,14 -110,-82 Z"
                   />
                 </svg>
                 <div className="bhv-pillar">
@@ -438,44 +452,61 @@ export const BattleHitVfx = forwardRef<
                   />
                 </svg>
                 <div className="bhv-ring" />
+                <div className="bhv-ring-outer" />
               </>
             )}
 
-            {/* === 2. 远程：高速发光弹道/箭光 + 命中十字穿刺闪光 + 小号扩散环 === */}
+            {/* === 2. 远程：双道高速贯通光束残影 + 命中十字穿刺闪光 + 厚壁双环 === */}
             {hit.kind === "ranged" && (
               <>
                 <div className="bhv-bolt">
                   <i className="bhv-bolt__tail" />
                   <i className="bhv-bolt__head" />
                 </div>
+                <div className="bhv-bolt bhv-bolt--after">
+                  <i className="bhv-bolt__tail" />
+                  <i className="bhv-bolt__head" />
+                </div>
                 <svg className="bhv-pierce" viewBox="-100 -100 200 200">
                   <polygon
                     className="bhv-starburst__spikes"
-                    points="0,-84 7,-9 84,0 7,9 0,84 -7,9 -84,0 -7,-9"
+                    points="0,-92 9,-12 92,0 9,12 0,92 -9,12 -92,0 -9,-12"
                   />
                   <polygon
                     className="bhv-starburst__core"
-                    points="0,-54 4,-6 54,0 4,6 0,54 -4,6 -54,0 -4,-6"
+                    points="0,-62 5,-7 62,0 5,7 0,62 -5,7 -62,0 -5,-7"
                   />
                 </svg>
                 <div className="bhv-ring bhv-ring--compact" />
+                <div className="bhv-ring-outer" />
               </>
             )}
 
-            {/* === 3. 魔法：旋转几何魔法阵/音游刻度环 + 元素能量光柱 + 扩散光环 === */}
+            {/* === 3. 魔法：双层反向旋转发光几何法阵 + 元素能量光柱 + 厚壁双环 === */}
             {hit.kind === "magic" && (
               <>
                 <svg className="bhv-magic-circle" viewBox="-120 -120 240 240">
-                  <circle className="bhv-magic__outer" cx="0" cy="0" r="102" />
-                  <circle className="bhv-magic__inner" cx="0" cy="0" r="74" strokeDasharray="10 8" />
-                  <polygon className="bhv-magic__hex" points="0,-92 80,46 -80,46" />
-                  <polygon className="bhv-magic__hex" points="0,92 80,-46 -80,-46" />
+                  <circle className="bhv-magic__outer" cx="0" cy="0" r="106" />
+                  <circle className="bhv-magic__inner" cx="0" cy="0" r="78" strokeDasharray="10 8" />
+                  <polygon className="bhv-magic__hex" points="0,-96 83,48 -83,48" />
+                  <polygon className="bhv-magic__hex" points="0,96 83,-48 -83,-48" />
+                </svg>
+                <svg className="bhv-magic-circle bhv-magic-circle--inner" viewBox="-120 -120 240 240">
+                  <circle className="bhv-magic__outer" cx="0" cy="0" r="62" strokeDasharray="14 6" />
+                  <polygon className="bhv-magic__hex" points="0,-54 54,0 0,54 -54,0" />
                 </svg>
                 <div className="bhv-pillar bhv-pillar--magic">
                   <i className="bhv-pillar__glow" />
                   <i className="bhv-pillar__core" />
                 </div>
+                <svg className="bhv-starburst" viewBox="-100 -100 200 200">
+                  <polygon
+                    className="bhv-starburst__core"
+                    points="0,-72 7,-9 72,0 7,9 0,72 -7,9 -72,0 -7,-9"
+                  />
+                </svg>
                 <div className="bhv-ring" />
+                <div className="bhv-ring-outer" />
               </>
             )}
 

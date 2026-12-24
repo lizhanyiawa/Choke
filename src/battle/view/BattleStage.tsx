@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import gsap from "gsap"
 import { DECK_SIZE } from "@choke/shared/config"
-import { FiChevronLeft, FiRefreshCw, FiRepeat } from "react-icons/fi"
+import { FiRefreshCw, FiRepeat } from "react-icons/fi"
 import {
   GiCycle,
   GiHourglass,
@@ -18,7 +18,7 @@ import { GameCardFace } from "@/card/GameCardFace"
 import { BattleLog, LethalRiskBadge, SkillHint, StatusPill, SupportReadout, TriggerReadout } from "../BattleReadouts"
 import { estimateEnemyThreat } from "../forecast"
 import { Tip } from "../BattleTip"
-import { JOB_LABEL, battlePower } from "@/card/data"
+import { battlePower } from "@/card/data"
 import { pointerCommand, useSkillRows } from "../useSkillRows"
 import { usePlaybackSpeed } from "../usePlaybackSpeed"
 import { useAutoEndTurn } from "../useAutoEndTurn"
@@ -43,6 +43,7 @@ import { BentGauge } from "./BentGauge"
 import { playHit, playLose, playPlayerHurt, playSfx, playTurn, playWin } from "../sfx"
 import { TestEnemyPicker } from "./TestEnemyPicker"
 import { IntentIcon, SupportKindIcon, TutorialTip, elementColor, elementLabel } from "../stageShared"
+import { BattleSwapDrawer, type SwapBenchSlot } from "../BattleSwapDrawer"
 import { BattleBackdrop } from "../BattleBackdrop"
 import { BattleVfxLayer, type VfxHandle } from "../BattleVfxLayer"
 import { BattleHitVfx, resolveHitKind, type BattleHitVfxHandle, type HitKind } from "./BattleHitVfx"
@@ -60,6 +61,8 @@ interface Props {
   battle: BattleState | null
   playerName: string
   deck: CardFaceData[]
+  /** 战前准备阶段可选替补列表（传入则准备阶段「更换人员」常亮可用） */
+  bench?: readonly SwapBenchSlot[]
   /** 当前选中的遭遇（战前画面展示用） */
   encounter: EncounterSpec
   /** 可选的讨伐目标 */
@@ -77,6 +80,10 @@ interface Props {
   onEndTurn: () => void
   onRestart: () => void
   onSwitchUi?: () => void
+  /** 战前准备界面展示的当前队伍血量（远征带入，不传则按满血 100% 显示） */
+  partyHp?: { current: number; max: number }
+  /** 战前准备界面展示的 AP 上限（7 或 10，缺省 7） */
+  apMax?: number
   /** 进入战斗时自动播一次开战鼓点与「战斗开始」横扫（不经准备页） */
   autoIntro?: boolean
   /** 嵌在别的流程里时由宿主接管退出和结算按钮；不传是独立战斗页 */
@@ -102,13 +109,13 @@ function WeaknessRibbon({
   const chip = (el: Element, title: string, variant?: "found" | "window") => (
     <Tip key={`${variant ?? "open"}-${el}`} text={title}>
       <span
-        className="choke-weak-el"
+        className="choke-weak-orb"
         data-variant={variant}
         tabIndex={0}
+        aria-label={title}
         style={{ "--el": elementColor(el) } as CSSProperties}
       >
         <ElementGlyph element={el} />
-        <em>{variant === "window" ? `${elementLabel(el)} 破绽` : elementLabel(el)}</em>
       </span>
     </Tip>
   )
@@ -121,7 +128,7 @@ function WeaknessRibbon({
         {exposed.map((el) => chip(el, `本回合露出破绽：${elementLabel(el)}（只在这一回合有效）`, "window"))}
         {Array.from({ length: unknown }, (_, i) => (
           <Tip key={`unknown-${i}`} text="还有一个隐藏弱点：用对应属性打中一次就能揭开">
-            <span className="choke-weak-el" data-variant="unknown" tabIndex={0}>
+            <span className="choke-weak-orb choke-weak-orb--unknown" tabIndex={0} aria-label="未知隐藏弱点">
               <em>？</em>
             </span>
           </Tip>
@@ -163,6 +170,7 @@ export function BattleStage({
   battle,
   playerName,
   deck,
+  bench: propBench = [],
   encounter,
   encounters,
   tutorial,
@@ -177,6 +185,8 @@ export function BattleStage({
   onEndTurn,
   onRestart,
   onSwitchUi,
+  partyHp,
+  apMax: propApMax,
   autoIntro = false,
   host,
   exit = DESK_BATTLE_EXIT,
@@ -213,6 +223,17 @@ export function BattleStage({
   /** 胜负已定后，等最后一击演完才亮结算层 */
   const [resultShown, setResultShown] = useState(battle?.phase === "won" || battle?.phase === "lost")
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [starting, setStarting] = useState(false)
+  const startTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (startTimerRef.current !== null) {
+        window.clearTimeout(startTimerRef.current)
+        startTimerRef.current = null
+      }
+    }
+  }, [])
 
   // 实时打击与扣血演出状态
   const [slashKey, setSlashKey] = useState(0)
@@ -230,6 +251,7 @@ export function BattleStage({
   const comboRef = useRef<HTMLDivElement | null>(null)
   const vfxRef = useRef<VfxHandle | null>(null)
   const hitVfxRef = useRef<BattleHitVfxHandle | null>(null)
+  const partyHitVfxRef = useRef<BattleHitVfxHandle | null>(null)
   const drainPillarRef = useRef<HpDrainPillarHandle | null>(null)
   const testHitIdxRef = useRef(0)
   const cardRefs = useRef<(HTMLDivElement | null)[]>([])
@@ -353,6 +375,7 @@ export function BattleStage({
       clearPlayback()
       vfxRef.current?.clear()
       hitVfxRef.current?.clear()
+      partyHitVfxRef.current?.clear()
       drainPillarRef.current?.clear()
       battleIdentity.current = ""
       lastSeq.current = 0
@@ -506,9 +529,30 @@ export function BattleStage({
               setHpView((prev) => ({ ...prev, party: event.hpAfter }))
             }
             const targetNode = cardRefs.current[event.cardIndex ?? -1] ?? stageRef.current
-            popup(targetNode, `-${event.amount.toLocaleString("en-US")}`, "card", event.source)
+            if (event.blocked) {
+              popup(targetNode, "格挡", "card", event.source)
+            } else if (event.amount > 0) {
+              const cardCount = Math.max(1, battle.cards.length)
+              const xPct = event.cardIndex != null ? ((event.cardIndex + 0.5) / cardCount) * 62 + 19 : 50
+              partyHitVfxRef.current?.trigger({
+                damage: event.amount,
+                kind: resolveHitKind(undefined, event.element),
+                element: event.element,
+                isWeak: false,
+                isCrit: false,
+                combo: 0,
+                xPct,
+                yPct: 48,
+              })
+            }
             const heavy = ratio >= 0.1
-            hurt(cardRefs.current[event.cardIndex ?? -1] ?? undefined, ratio)
+            if (event.cardIndex != null) {
+              hurt(cardRefs.current[event.cardIndex] ?? undefined, ratio)
+            } else {
+              cardRefs.current.forEach((node) => {
+                if (node) hurt(node, ratio)
+              })
+            }
             // 挨打和打人不是一个声音：被挡下是柔亮护盾音，吃满是闷实低沉的压迫鼓击
             if (event.blocked) playSfx("guard", { rate: 1.15 })
             else playPlayerHurt(heavy)
@@ -658,9 +702,10 @@ export function BattleStage({
   }, [autoIntro, battle, sweepBanner])
 
   /** 开战 / 重开：鼓点 + 横扫的 BATTLE START；run 是页面给的 onStart 或 onRestart */
-  const begin = (run: () => void) => {
+  const begin = (run: () => void, quiet?: boolean) => {
     clearPlayback()
-    playSfx("start")
+    if (!quiet) playSfx("start")
+    setStarting(false)
     setTurnAnimating(false)
     setResultShown(false)
     setSwapOpen(false)
@@ -668,24 +713,118 @@ export function BattleStage({
     // 等战斗画面挂上去再扫字
     laterPlayback(() => sweepBanner("战斗开始", "start"), 30)
   }
-  const startBattle = () => begin(onStart)
+  const startBattle = () => {
+    if (starting) return
+    if (reducedImpactMotion()) {
+      begin(onStart)
+      return
+    }
+    setStarting(true)
+    setPickerOpen(false)
+    setSwapOpen(false)
+    playSfx("start")
+    startTimerRef.current = window.setTimeout(() => {
+      startTimerRef.current = null
+      begin(onStart, true)
+    }, 580)
+  }
 
-  // ==================== 1. 战前准备画面 ====================
-  if (!battle) {
-    const foe = encounter.enemy
-    const enemyName = foe.name
-    const enemyHp = foe.stats.hp
-    const weaknesses = foe.weaknesses
-    const totalBp = deck.reduce((sum, card) => sum + battlePower(card), 0)
+  // ==================== 统一舞台树（prepare -> starting -> battle 共享外框与底图，切阶段不重载照片） ====================
+  const foe = encounter.enemy
+  const enemyName = foe.name
+  const enemyHp = foe.stats.hp
+  const weaknesses = foe.weaknesses
+  const totalBp = deck.reduce((sum, card) => sum + battlePower(card), 0)
+  const prepPartyPct =
+    partyHp && partyHp.max > 0 ? Math.max(0, Math.min(100, (partyHp.current / partyHp.max) * 100)) : 100
+  const prepApMax = propApMax ?? 7
 
-    return (
-      <div className="choke-viewport">
-        <style>{stageCss}</style>
-        <style>{fxCss}</style>
-        <div className="choke-stage" data-phase="prepare" data-production="true">
-          <section className="choke-boss-zone">
-            <BattleBackdrop background={encounter.background} tier={encounter.enemy.tier} />
-            <div className="choke-boss-backdrop" aria-hidden />
+  const team = battle ? teamHpOf(battle) : null
+  const healEff = battle ? healEfficiency(battle) : 1
+  // 演出投影：血条与数字跟随「已播放到的事件」推进，而不是直接读引擎的终值
+  const shownEnemyHp = battle ? (hpView.enemy ?? battle.enemy.hp) : enemyHp
+  const shownPartyHp = battle ? (hpView.party ?? team!.hp) : (partyHp ? partyHp.current : totalBp)
+  const hasMarathon = battle ? battle.cards.some((c) => !c.down && c.trait === "marathon_runner") : false
+  const enemyThreat = battle ? estimateEnemyThreat(battle, shownPartyHp) : null
+  const bossPct = battle
+    ? Math.max(0, Math.min(100, (shownEnemyHp / Math.max(1, battle.enemy.hpMax)) * 100))
+    : 100
+  const partyPct = battle
+    ? Math.max(0, Math.min(100, (shownPartyHp / Math.max(1, team!.max)) * 100))
+    : prepPartyPct
+  const tankPresent = battle ? hasTankAlive(battle.cards) : false
+  const maxDefenseTier = tankPresent ? 4 : 2
+  const canRaiseDefense =
+    Boolean(battle) &&
+    battle!.phase === "player" &&
+    battle!.defenseTier < maxDefenseTier &&
+    battle!.ap >= 1
+  const playerTurn = battle?.phase === "player"
+  const apMax = battle ? battle.apMax : prepApMax
+  const comboPct = battle ? Math.round((comboMultiplier(battle.combo) - 1) * 100) : 0
+  const stars = battle ? evaluateStars(battle) : null
+  // 教学短句和战况播报分开：短句单独一条，战斗日志照常显示；演出播放中不提示、不描边
+  const tutorialHint = battle && tutorial && !turnAnimating ? tutorialBattleHint(battle) : null
+  const glow = (focus: TutorialFocus) => (tutorialHint?.focus.includes(focus) ? "true" : undefined)
+  const ticker = !battle
+    ? tutorial
+      ? "教学战：熟悉连击 Combo、AP 继承与右侧【防御】侧面支援；弱点条上的“？”是隐藏弱点。"
+      : testMode
+        ? "战斗测试：不发奖励、不记弱点发现。"
+        : "确认讨伐目标与编队后，点击中央【战斗开始】。"
+    : actionError
+      ? `⚠️ ${actionError}`
+      : (battle.log[0] ?? "战斗开始")
+
+  const skillHint = !battle || swapOpen || (skillRows.hint?.inline && skillView.openUid === null) ? null : skillRows.hint
+  const shownApCost = battle ? (skillHint?.ap ?? previewAp) : 0
+  const bossFillWidth = (444 * bossPct) / 100
+  const partyFillWidth = (444 * partyPct) / 100
+  const partyFillX = 4 + (444 - partyFillWidth)
+  const stagePhase = !battle
+    ? starting
+      ? "starting"
+      : "prepare"
+    : battle.phase === "player"
+      ? "battle"
+      : battle.phase
+
+  return (
+    <div className="choke-viewport">
+      <style>{stageCss}</style>
+      <style>{fxCss}</style>
+      <div
+        className="choke-stage"
+        data-phase={stagePhase}
+        data-danger={battle && partyPct > 0 && partyPct <= 25 ? "true" : undefined}
+        data-production="true"
+        ref={stageRef}
+      >
+        <div className="choke-hurt-vignette" ref={hurtTintRef} aria-hidden />
+        {battle && host?.syncNote && (
+          <div className="choke-sync-note" role="alert">
+            {host.syncNote}
+          </div>
+        )}
+        {/* ================= 1. 上半区：BOSS 舞台（共享底图，prepare -> starting -> battle 无缝过渡） ================= */}
+        <section className="choke-boss-zone" ref={bossRef}>
+          <BattleBackdrop
+            background={encounter.background}
+            tier={encounter.enemy.tier}
+            ambush={battle ? encounter.ambush?.label : undefined}
+            fleeTurns={battle && battle.fleeTriggered && !battle.enemyFled ? (battle.fleeTurnsLeft ?? 0) : null}
+            vulnerable={battle ? battle.enemy.statuses.some((s) => s.id === "vulnerable") : false}
+            dead={battle ? battle.enemy.hp <= 0 : false}
+          />
+          <div
+            className="choke-boss-backdrop"
+            key={slashKey}
+            data-slashed={battle && slashKey > 0 ? "true" : undefined}
+            data-dead={battle && battle.enemy.hp <= 0 ? "true" : undefined}
+            aria-hidden
+          />
+          {!battle ? (
+            <>
             {/* 左侧构图：大号衬线 VS 在后，深红敌名斜带跨过 VS 右下延伸至上沿 */}
             <div className="choke-vs-giant" aria-hidden>
               VS
@@ -697,17 +836,23 @@ export function BattleStage({
               </small>
             </div>
 
-            {/* 右侧构图：两条平行斜向 WARNING 警戒带夹着中空描边「准备战斗」 */}
+            {/* 右侧构图：两条平行斜向 WARNING 警戒带（对向无缝滚动）夹着中空描边「准备战斗」 */}
             <div className="choke-prep-warn" aria-hidden>
-              <span className="choke-prep-warn__tape">
-                WARNING &nbsp; WARNING &nbsp; WARNING &nbsp; WARNING &nbsp; WARNING
-              </span>
+              <div className="choke-prep-warn__tape choke-prep-warn__tape--top">
+                <div className="choke-prep-warn__track">
+                  <span>WARNING &nbsp; WARNING &nbsp; WARNING &nbsp; WARNING &nbsp; WARNING &nbsp;</span>
+                  <span aria-hidden="true">WARNING &nbsp; WARNING &nbsp; WARNING &nbsp; WARNING &nbsp; WARNING &nbsp;</span>
+                </div>
+              </div>
               <b className="choke-prep-warn__stamp">
                 {tutorial ? "教学战斗" : testMode ? "战斗测试" : "准备战斗"}
               </b>
-              <span className="choke-prep-warn__tape">
-                WARNING &nbsp; WARNING &nbsp; WARNING &nbsp; WARNING &nbsp; WARNING
-              </span>
+              <div className="choke-prep-warn__tape choke-prep-warn__tape--bot">
+                <div className="choke-prep-warn__track">
+                  <span>WARNING &nbsp; WARNING &nbsp; WARNING &nbsp; WARNING &nbsp; WARNING &nbsp;</span>
+                  <span aria-hidden="true">WARNING &nbsp; WARNING &nbsp; WARNING &nbsp; WARNING &nbsp; WARNING &nbsp;</span>
+                </div>
+              </div>
             </div>
 
             <div className="choke-top-tools">
@@ -719,13 +864,9 @@ export function BattleStage({
                   </button>
                 </Tip>
               )}
-              <ExitLink host={host} exit={exit} className="choke-tool-btn" sfx="close">
-                <FiChevronLeft aria-hidden />
-                <span>{exit.label}</span>
-              </ExitLink>
             </div>
 
-            {!tutorial && (
+            {!tutorial && (encounters.length > 1 || Boolean(onToggleTest)) && (
               <div
                 className="choke-stage-selector"
                 data-open={pickerOpen || testMode ? "true" : undefined}
@@ -822,64 +963,324 @@ export function BattleStage({
                 )
               })}
             </div>
-          </section>
+            </>
+          ) : (
+            <>
+              <BattleVfxLayer ref={vfxRef} />
+              <BattleHitVfx ref={hitVfxRef} shakeTargetRef={stageRef} />
+              <HpDrainPillar ref={drainPillarRef} />
 
-          {/* 准备画面同样采用阶梯折线双血条 */}
-          <section className="choke-hud-band">
-            <div className="choke-hud-upper">
-              <div className="choke-side-info choke-side-info--boss">
-                <div className="choke-side-name">{enemyName}</div>
-                <div className="choke-hp-num">
-                  <i>Hp</i>
-                  <b>{enemyHp.toLocaleString("en-US")}</b>
+              {battle.enemy.hardControl && (
+                <div className="choke-boss-cc-banner">
+                  {battle.enemy.hardControl === "sleep" ? <GiSleepy /> : <GiStunGrenade />}
+                  <div>
+                    <b>{battle.enemy.hardControl === "sleep" ? "眠咒催眠中" : "粉碎击晕中"}</b>
+                    <small>敌方行动全部作废 · 任何攻击命中将立刻将其【打醒】！</small>
+                  </div>
                 </div>
+              )}
+
+              {/* 右上角快捷工具 */}
+              <div className="choke-top-tools">
+                <button
+                  type="button"
+                  className="choke-tool-btn bhv-test-btn"
+                  onClick={() => {
+                    const kinds: HitKind[] = ["melee", "ranged", "magic"]
+                    const elements = ["物", "火", "冰", "雷", "光", "暗"] as const
+                    const idx = testHitIdxRef.current++
+                    const kind = kinds[idx % kinds.length]!
+                    const el = elements[Math.floor(Math.random() * elements.length)]!
+                    const isWeak = idx % 2 === 1
+                    const isCrit = idx % 3 === 0
+                    const curHp = hpView.enemy ?? battle.enemy.hp
+                    const baseHp = curHp <= 0 ? battle.enemy.hpMax : curHp
+                    const chunkPct = idx % 2 === 0 ? 0.08 : 0.26
+                    const dmg = Math.max(1200, Math.round(battle.enemy.hpMax * chunkPct))
+                    const nextHp = Math.max(0, baseHp - dmg)
+                    const pctBefore = (baseHp / Math.max(1, battle.enemy.hpMax)) * 100
+                    const pctAfter = (nextHp / Math.max(1, battle.enemy.hpMax)) * 100
+
+                    setHpView((prev) => ({ ...prev, enemy: nextHp }))
+                    drainPillarRef.current?.spawn({
+                      side: "boss",
+                      pctBefore,
+                      pctAfter,
+                      gaugeEl: stageRef.current?.querySelector(".choke-bent-svg--boss"),
+                    })
+                    hitVfxRef.current?.trigger({
+                      damage: Math.round(12000 + Math.random() * 86000),
+                      kind,
+                      element: el,
+                      isWeak,
+                      isCrit,
+                      combo: (idx % 12) + 1,
+                      xPct: 50 + (Math.random() - 0.5) * 10,
+                      yPct: 44 + (Math.random() - 0.5) * 8,
+                    })
+                  }}
+                >
+                  测试特效
+                </button>
+                {onSwitchUi && (
+                  <Tip text="切换到新版五段式战斗界面">
+                    <button type="button" className="choke-tool-btn" onClick={onSwitchUi}>
+                      <FiRepeat aria-hidden />
+                      <span>新版界面</span>
+                    </button>
+                  </Tip>
+                )}
+                {host?.canRestart !== false && (
+                  <Tip text="重新开始本场战斗">
+                    <button type="button" className="choke-tool-btn" onClick={() => begin(onRestart)}>
+                      <FiRefreshCw aria-hidden />
+                      <span>重开</span>
+                    </button>
+                  </Tip>
+                )}
               </div>
 
-              <div className="choke-shelf-left">
-                <WeaknessRibbon open={weaknesses} found={[]} exposed={[]} unknown={foe.hiddenWeaknesses.length} />
-              </div>
-
-              <div className="choke-shelf-right" />
-
-              <div className="choke-side-info choke-side-info--party">
-                <div className="choke-side-name">{playerName}</div>
-                <div className="choke-hp-num">
-                  <i>BP</i>
-                  <b>{totalBp.toLocaleString("en-US")}</b>
-                </div>
-              </div>
-            </div>
-
-            <div className="choke-bent-gauges">
-              <BentGauge side="boss" pct={100} fillX={4} fillWidth={444} />
-
-              <button type="button" className="choke-center-orb" onClick={startBattle}>
-                <span className="choke-orb-start">战斗开始</span>
-              </button>
-
-              <BentGauge side="party" pct={100} fillX={4} fillWidth={444} />
-
-              <div className="choke-ap-pocket">
-                <span className="choke-ap-label">Ap</span>
-                <div className="choke-ap-gems">
-                  {Array.from({ length: 7 }, (_, i) => (
-                    <span className="choke-ap-gem" data-active={i < 2 ? "true" : undefined} key={i}>
-                      {i + 1}
-                    </span>
+              <div className="choke-classic-readouts">
+                <div className="choke-battle-supports choke-battle-supports--enemy">
+                  {battle.enemySupports.map((unit) => (
+                    <SupportReadout
+                      key={unit.id}
+                      side="enemy"
+                      unit={unit}
+                      description={encounter.supports.find((s) => s.id === unit.id)?.roleText}
+                      icon={<SupportKindIcon unit={unit} />}
+                    />
                   ))}
                 </div>
               </div>
+              <div className="choke-battle-supports choke-battle-supports--party">
+                {battle.playerSupports.map((unit) => (
+                  <SupportReadout key={unit.id} side="party" unit={unit} icon={<SupportKindIcon unit={unit} />} />
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+
+        {/* ================= 2. 中轴区：阶梯折线双血条 + 弱点/意图台阶 + COMBO 台阶 + 底部内嵌 AP ================= */}
+        <section className="choke-hud-band">
+          <div className="choke-hud-upper">
+            <div className="choke-side-info choke-side-info--boss">
+              <div className="choke-side-name">{battle ? battle.enemy.name : enemyName}</div>
+              <div className="choke-hp-num">
+                <i>Hp</i>
+                <b>{shownEnemyHp.toLocaleString("en-US")}</b>
+              </div>
             </div>
-          </section>
+
+            <div className="choke-shelf-left">
+              {battle && battle.enemy.statuses.length > 0 && (
+                <div className="choke-mini-statuses">
+                  {battle.enemy.statuses.map((status) => (
+                    <StatusPill
+                      key={`${status.id}-${status.stacks ?? 1}`}
+                      status={status}
+                      bad={status.isDebuff !== false}
+                      dotTarget={{ hp: shownEnemyHp, hpMax: battle.enemy.hpMax, side: "enemy" }}
+                    />
+                  ))}
+                </div>
+              )}
+              {battle && (
+                <div className="choke-intents" data-tutorial-id="battle-intents">
+                  <LethalRiskBadge threat={enemyThreat!} />
+                  {battle.enemy.intents.map((intent, idx) => {
+                    const tierLabel = enemyDamageTier(intent)
+                    const threat = tierLabel === "高" || tierLabel === "特大" ? "high" : tierLabel === "中" ? "mid" : "low"
+                    const stacked = intent.hits > 1 || Boolean(intent.isChargedUltimate)
+                    const disabledByCC = Boolean(battle.enemy.hardControl)
+                    const showBang = threat === "high" || Boolean(intent.hardToInterrupt)
+                    return (
+                      <div
+                        key={intent.id}
+                        className="choke-intent-box"
+                        data-threat={threat}
+                        data-stacked={stacked ? "true" : undefined}
+                        data-interrupted={intent.interrupted ? "true" : undefined}
+                        data-hard-to-interrupt={intent.hardToInterrupt ? "true" : undefined}
+                        data-cc={disabledByCC ? "true" : undefined}
+                        data-down={intent.causesDown ? "true" : undefined}
+                        style={{ "--el": elementColor(intent.element) } as CSSProperties}
+                        onMouseEnter={() => setHoveredIntent(intent)}
+                        onMouseLeave={() => setHoveredIntent(null)}
+                      >
+                        <span className="choke-intent-box__icon">
+                          <IntentIcon kind={intent.kind} />
+                        </span>
+                        <i className="choke-intent-box__order">{idx + 1}</i>
+                        {threat === "mid" && <em className="choke-intent-box__tier">{tierLabel}</em>}
+                        {showBang && (
+                          <span
+                            className="choke-intent-box__bang"
+                            data-hard={intent.hardToInterrupt ? "true" : undefined}
+                            aria-label={intent.hardToInterrupt ? "高危 · 难以打断" : "高威胁攻击"}
+                          >
+                            <b>!</b>
+                          </span>
+                        )}
+                        {intent.interrupted && <span className="choke-intent-box__break">✕</span>}
+                      </div>
+                    )
+                  })}
+
+                  {hoveredIntent && (
+                    <div className="choke-tooltip choke-tooltip--intent">
+                      <div className="choke-tooltip-title">
+                        {hoveredIntent.label}
+                        {hoveredIntent.interrupted && "（已打断取消）"}
+                      </div>
+                      <div className="choke-tooltip-sub">
+                        {elementLabel(hoveredIntent.element)}属性 · 伤害档位：{enemyDamageTier(hoveredIntent)}
+                        {hoveredIntent.causesDown ? " · ⚠️ 附带 DOWN" : ""}
+                        {hoveredIntent.hardToInterrupt ? " · 🔒 难以打断（打断、硬控成功率 ×0.4）" : " · 可被刺客打断"}
+                      </div>
+                      <div className="choke-tooltip-desc">{hoveredIntent.desc}</div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <WeaknessRibbon
+                open={battle ? battle.enemy.weaknesses : weaknesses}
+                found={battle ? battle.hiddenFound : []}
+                exposed={battle ? battle.enemy.exposed : []}
+                unknown={
+                  battle
+                    ? battle.enemy.hiddenWeaknesses.length - battle.hiddenFound.length
+                    : foe.hiddenWeaknesses.length
+                }
+              />
+            </div>
+
+            <div className="choke-shelf-right">
+              {battle && battle.combo > 0 && (
+                <div className="choke-combo-counter" ref={comboRef}>
+                  <b>{battle.combo}</b>
+                  <div className="choke-combo-meta">
+                    <span>COMBO!</span>
+                    {comboPct > 0 && <em>+{comboPct}%</em>}
+                  </div>
+                </div>
+              )}
+              {battle && battle.teamStatuses.length > 0 && (
+                <div className="choke-mini-statuses choke-mini-statuses--party">
+                  {battle.teamStatuses.map((status) => (
+                    <StatusPill
+                      key={`${status.id}-${status.stacks ?? 1}`}
+                      status={status}
+                      bad={Boolean(status.isDebuff)}
+                      dotTarget={{ hp: shownPartyHp, hpMax: team!.max, side: "party", marathon: hasMarathon }}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="choke-side-info choke-side-info--party">
+              <div className="choke-side-name">{playerName}</div>
+              <div className="choke-hp-num">
+                <i>{battle ? "Hp" : partyHp ? "Hp" : "BP"}</i>
+                <b>{shownPartyHp.toLocaleString("en-US")}</b>
+              </div>
+              {battle && (
+                <Tip
+                  text="本场回血越多，之后每次治疗越弱（回过软上限那么多血时减半）"
+                  className="battle-tip--block"
+                >
+                  <div className="choke-heal-left" data-empty={healEff < 0.5 ? "true" : undefined} tabIndex={0}>
+                    <i>治疗效率</i>
+                    <b>{battle.healSoftCap === null ? "100%" : `${Math.round(healEff * 100)}%`}</b>
+                  </div>
+                </Tip>
+              )}
+            </div>
+          </div>
+
+          <div className="choke-bent-gauges">
+            <BentGauge side="boss" pct={bossPct} fillX={4} fillWidth={bossFillWidth} />
+            {battle && (battle.enemy.shieldMax ?? 0) > 0 && (
+              <div
+                className="choke-shield-bar--classic"
+                role="img"
+                aria-label={`弱点护盾 ${battle.enemy.shield ?? 0} / ${battle.enemy.shieldMax}`}
+              >
+                {Array.from({ length: battle.enemy.shieldMax ?? 0 }, (_, i) => (
+                  <span
+                    key={i}
+                    className="choke-shield-seg"
+                    data-active={i < (battle.enemy.shield ?? 0) ? "true" : undefined}
+                  />
+                ))}
+              </div>
+            )}
+
+            {!battle ? (
+              <button type="button" className="choke-center-orb" onClick={startBattle} disabled={starting}>
+                <span className="choke-orb-start">战斗开始</span>
+              </button>
+            ) : (
+              <button type="button" className="choke-center-orb" disabled>
+                <i className="choke-orb-round">Round</i>
+                <b className="choke-orb-num" key={battle.turn}>
+                  {battle.turn}
+                </b>
+                <span className="choke-orb-vs">VS</span>
+              </button>
+            )}
+
+            <BentGauge side="party" pct={partyPct} fillX={partyFillX} fillWidth={partyFillWidth} />
+
+            <div className="choke-ap-pocket" data-tutorial-id={battle ? "battle-ap" : undefined}>
+              <span className="choke-ap-label">Ap</span>
+              <div className="choke-ap-gems">
+                {Array.from({ length: AP_SLOTS }, (_, i) => {
+                  const n = i + 1
+                  const active = battle ? n <= battle.ap : n <= 2
+                  const locked = n > apMax
+                  const previewConsume = battle ? active && shownApCost > 0 && n > battle.ap - shownApCost : false
+                  return (
+                    <span
+                      key={n}
+                      className="choke-ap-gem"
+                      data-active={active ? "true" : undefined}
+                      data-locked={locked ? "true" : undefined}
+                      data-preview={previewConsume ? "true" : undefined}
+                    >
+                      {n}
+                    </span>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {!battle ? (
+          <>
 
           <section className="choke-deck">
             <aside className="choke-wing choke-wing--left">
-              <button type="button" className="choke-btn-panel" disabled>
+              <button
+                type="button"
+                className="choke-btn-panel"
+                disabled={propBench.length === 0}
+                onClick={() => {
+                  playSfx(swapOpen ? "close" : "open")
+                  setSwapOpen((v) => !v)
+                }}
+              >
                 <div className="choke-btn-panel__top">
                   <GiCycle />
-                  <span>{tutorial ? "教学编队" : "出战编队"}</span>
+                  <span>{swapOpen ? "关闭替补" : "更换人员"}</span>
                 </div>
-                <div className="choke-btn-panel__pill">{deck.length} / {DECK_SIZE} 张</div>
+                <div className="choke-btn-panel__pill">
+                  {propBench.length > 0 ? `替补 ${propBench.length} 张` : `${deck.length} / ${DECK_SIZE} 张`}
+                </div>
               </button>
               <div className="choke-wing-toggles">
                 <Tip text={hint} className="battle-tip--grow">
@@ -888,6 +1289,14 @@ export function BattleStage({
                     <span>{label}</span>
                   </button>
                 </Tip>
+                <button type="button" className="choke-btn-mini" disabled>
+                  <span>{skillView.label}</span>
+                </button>
+                {autoEnd.allowed && (
+                  <button type="button" className="choke-btn-mini" disabled>
+                    <span>自动结束</span>
+                  </button>
+                )}
               </div>
               <ExitLink host={host} exit={exit} className="choke-btn-menu">
                 {exit.label}
@@ -908,370 +1317,37 @@ export function BattleStage({
                   <GiShield />
                   <b>防御</b>
                 </div>
-                <span className="choke-defend-ap">1 Ap</span>
+                <span className="choke-defend-ap">1 AP</span>
+              </button>
+              <button type="button" className="choke-btn-end" disabled>
+                结束回合
               </button>
             </aside>
           </section>
 
-          <footer className="choke-footer">
-            <span className="choke-ticker">
-              {tutorial
-                ? "教学战：熟悉连击 Combo、AP 继承与右侧【防御】侧面支援；弱点条上的“？”是隐藏弱点。"
-                : testMode
-                  ? "战斗测试：不发奖励、不记弱点发现。"
-                  : "确认讨伐目标与编队后，点击中央【战斗开始】。"}
-            </span>
-          </footer>
-        </div>
-      </div>
-    )
-  }
-
-  // ==================== 2. 正式战斗画面（阶梯折线血条 + 垂直红白扣血光柱） ====================
-  const team = teamHpOf(battle)
-  const healEff = healEfficiency(battle)
-  // 演出投影：血条与数字跟随「已播放到的事件」推进，而不是直接读引擎的终值
-  const shownEnemyHp = hpView.enemy ?? battle.enemy.hp
-  const shownPartyHp = hpView.party ?? team.hp
-  const hasMarathon = battle.cards.some((c) => !c.down && c.trait === "marathon_runner")
-  const enemyThreat = estimateEnemyThreat(battle, shownPartyHp)
-  const bossPct = Math.max(0, Math.min(100, (shownEnemyHp / Math.max(1, battle.enemy.hpMax)) * 100))
-  const partyPct = Math.max(0, Math.min(100, (shownPartyHp / Math.max(1, team.max)) * 100))
-  const tankPresent = hasTankAlive(battle.cards)
-  const maxDefenseTier = tankPresent ? 4 : 2
-  const canRaiseDefense =
-    battle.phase === "player" &&
-    battle.defenseTier < maxDefenseTier &&
-    battle.ap >= 1
-  const playerTurn = battle.phase === "player"
-  const apMax = battle.apMax
-  const comboPct = Math.round((comboMultiplier(battle.combo) - 1) * 100)
-  const stars = evaluateStars(battle)
-  // 教学短句和战况播报分开：短句单独一条，战斗日志照常显示；演出播放中不提示、不描边
-  const tutorialHint = tutorial && !turnAnimating ? tutorialBattleHint(battle) : null
-  const glow = (focus: TutorialFocus) => (tutorialHint?.focus.includes(focus) ? "true" : undefined)
-  const ticker = actionError ? `⚠️ ${actionError}` : (battle.log[0] ?? "战斗开始")
-
-  const skillHint = swapOpen || (skillRows.hint?.inline && skillView.openUid === null) ? null : skillRows.hint
-  const shownApCost = skillHint?.ap ?? previewAp
-  const bossFillWidth = (444 * bossPct) / 100
-  const partyFillWidth = (444 * partyPct) / 100
-  const partyFillX = 4 + (444 - partyFillWidth)
-
-  return (
-    <div className="choke-viewport">
-      <style>{stageCss}</style>
-      <style>{fxCss}</style>
-      <div
-        className="choke-stage"
-        data-phase={battle.phase === "player" ? "battle" : battle.phase}
-        data-danger={partyPct > 0 && partyPct <= 25 ? "true" : undefined}
-        data-production="true"
-        ref={stageRef}
-      >
-        <div className="choke-hurt-vignette" ref={hurtTintRef} aria-hidden />
-        {host?.syncNote && (
-          <div className="choke-sync-note" role="alert">
-            {host.syncNote}
-          </div>
-        )}
-        {/* ================= 1. 上半区：BOSS 舞台 + 梯形侧面支援铭牌（仅在有支援时显示，无空表框） ================= */}
-        <section className="choke-boss-zone" ref={bossRef}>
-          <BattleBackdrop
-            background={encounter.background}
-            tier={encounter.enemy.tier}
-            ambush={encounter.ambush?.label}
-            fleeTurns={battle.fleeTriggered && !battle.enemyFled ? (battle.fleeTurnsLeft ?? 0) : null}
-            vulnerable={battle.enemy.statuses.some(s => s.id === "vulnerable")}
-            dead={battle.enemy.hp <= 0}
-          />
-          <div
-            className="choke-boss-backdrop"
-            key={slashKey}
-            data-slashed={slashKey > 0 ? "true" : undefined}
-            data-dead={battle.enemy.hp <= 0 ? "true" : undefined}
-            aria-hidden
-          />
-          <BattleVfxLayer ref={vfxRef} />
-          <BattleHitVfx ref={hitVfxRef} shakeTargetRef={stageRef} />
-          <HpDrainPillar ref={drainPillarRef} />
-
-          {battle.enemy.hardControl && (
-            <div className="choke-boss-cc-banner">
-              {battle.enemy.hardControl === "sleep" ? <GiSleepy /> : <GiStunGrenade />}
-              <div>
-                <b>{battle.enemy.hardControl === "sleep" ? "眠咒催眠中" : "粉碎击晕中"}</b>
-                <small>敌方行动全部作废 · 任何攻击命中将立刻将其【打醒】！</small>
-              </div>
-            </div>
+          {swapOpen && propBench.length > 0 && (
+            <BattleSwapDrawer
+              cards={deck.map((face, i) => ({ uid: i, name: face.name, job: face.job, face }))}
+              bench={propBench}
+              selectedIdx={swapOutIdx}
+              onSelectIdx={setSwapOutIdx}
+              onSwap={onSwap}
+              onClose={() => setSwapOpen(false)}
+            />
           )}
 
-          {/* 右上角快捷工具 */}
-          <div className="choke-top-tools">
-            <button
-              type="button"
-              className="choke-tool-btn bhv-test-btn"
-              onClick={() => {
-                const kinds: HitKind[] = ["melee", "ranged", "magic"]
-                const elements = ["物", "火", "冰", "雷", "光", "暗"] as const
-                const idx = testHitIdxRef.current++
-                const kind = kinds[idx % kinds.length]!
-                const el = elements[Math.floor(Math.random() * elements.length)]!
-                const isWeak = idx % 2 === 1
-                const isCrit = idx % 3 === 0
-                const curHp = hpView.enemy ?? battle.enemy.hp
-                const baseHp = curHp <= 0 ? battle.enemy.hpMax : curHp
-                const chunkPct = idx % 2 === 0 ? 0.08 : 0.26
-                const dmg = Math.max(1200, Math.round(battle.enemy.hpMax * chunkPct))
-                const nextHp = Math.max(0, baseHp - dmg)
-                const pctBefore = (baseHp / Math.max(1, battle.enemy.hpMax)) * 100
-                const pctAfter = (nextHp / Math.max(1, battle.enemy.hpMax)) * 100
-
-                setHpView((prev) => ({ ...prev, enemy: nextHp }))
-                drainPillarRef.current?.spawn({
-                  side: "boss",
-                  pctBefore,
-                  pctAfter,
-                  gaugeEl: stageRef.current?.querySelector(".choke-bent-svg--boss"),
-                })
-                hitVfxRef.current?.trigger({
-                  damage: Math.round(12000 + Math.random() * 86000),
-                  kind,
-                  element: el,
-                  isWeak,
-                  isCrit,
-                  combo: (idx % 12) + 1,
-                  xPct: 50 + (Math.random() - 0.5) * 10,
-                  yPct: 44 + (Math.random() - 0.5) * 8,
-                })
-              }}
-            >
-              测试特效
-            </button>
-            {onSwitchUi && (
-              <Tip text="切换到新版五段式战斗界面">
-                <button type="button" className="choke-tool-btn" onClick={onSwitchUi}>
-                  <FiRepeat aria-hidden />
-                  <span>新版界面</span>
-                </button>
-              </Tip>
-            )}
-            {host?.canRestart !== false && (
-              <Tip text="重新开始本场战斗">
-                <button type="button" className="choke-tool-btn" onClick={() => begin(onRestart)}>
-                  <FiRefreshCw aria-hidden />
-                  <span>重开</span>
-                </button>
-              </Tip>
-            )}
-          </div>
-
-          <div className="choke-classic-readouts">
-            <div className="choke-battle-supports choke-battle-supports--enemy">
-              {battle.enemySupports.map(unit => <SupportReadout key={unit.id} side="enemy" unit={unit} description={encounter.supports.find(s => s.id === unit.id)?.roleText} icon={<SupportKindIcon unit={unit} />} />)}
-            </div>
-          </div>
-          <div className="choke-battle-supports choke-battle-supports--party">
-            {battle.playerSupports.map(unit => <SupportReadout key={unit.id} side="party" unit={unit} icon={<SupportKindIcon unit={unit} />} />)}
-          </div>
-
-        </section>
-
-        {/* ================= 2. 中轴区：阶梯折线双血条 + 弱点/意图台阶 + COMBO 台阶 + 底部内嵌 AP ================= */}
-        <section className="choke-hud-band">
-          {/* 折线血条上方的四段信息区：左外(BOSS名+HP) | 左内高台(意图+弱点) | 右内高台(COMBO!) | 右外(讨伐队名+HP) */}
-          <div className="choke-hud-upper">
-            {/* 左外低段上方：红军剪影 + 敌方名 + 大号衬线 HP */}
-            <div className="choke-side-info choke-side-info--boss">
-              <div className="choke-side-name">{battle.enemy.name}</div>
-              <div className="choke-hp-num">
-                <i>Hp</i>
-                <b>{shownEnemyHp.toLocaleString("en-US")}</b>
-              </div>
-              {battle.enemy.statuses.length > 0 && (
-                <div className="choke-mini-statuses">
-                  {battle.enemy.statuses.map((status) => (
-                    <StatusPill
-                      key={status.id}
-                      status={status}
-                      bad={status.isDebuff !== false}
-                      dotTarget={{ hp: shownEnemyHp, hpMax: battle.enemy.hpMax, side: "enemy" }}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* 左内高台上方（紧贴折线抬高段）：上层是黄色方框敌方意图，下层是蓝色弱点属性条 */}
-            <div className="choke-shelf-left">
-              <div className="choke-intents" data-tutorial-id="battle-intents">
-                <LethalRiskBadge threat={enemyThreat} />
-                {battle.enemy.intents.map((intent, idx) => {
-                  const tierLabel = enemyDamageTier(intent)
-                  const threat = tierLabel === "高" || tierLabel === "特大" ? "high" : tierLabel === "中" ? "mid" : "low"
-                  const stacked = intent.hits > 1 || Boolean(intent.isChargedUltimate)
-                  const disabledByCC = Boolean(battle.enemy.hardControl)
-                  const showBang = threat === "high" || Boolean(intent.hardToInterrupt)
-                  return (
-                    <div
-                      key={intent.id}
-                      className="choke-intent-box"
-                      data-threat={threat}
-                      data-stacked={stacked ? "true" : undefined}
-                      data-interrupted={intent.interrupted ? "true" : undefined}
-                      data-hard-to-interrupt={intent.hardToInterrupt ? "true" : undefined}
-                      data-cc={disabledByCC ? "true" : undefined}
-                      data-down={intent.causesDown ? "true" : undefined}
-                      style={{ "--el": elementColor(intent.element) } as CSSProperties}
-                      onMouseEnter={() => setHoveredIntent(intent)}
-                      onMouseLeave={() => setHoveredIntent(null)}
-                    >
-                      <span className="choke-intent-box__icon">
-                        <IntentIcon kind={intent.kind} />
-                      </span>
-                      <i className="choke-intent-box__order">{idx + 1}</i>
-                      {threat === "mid" && <em className="choke-intent-box__tier">{tierLabel}</em>}
-                      {showBang && (
-                        <span
-                          className="choke-intent-box__bang"
-                          data-hard={intent.hardToInterrupt ? "true" : undefined}
-                          aria-label={intent.hardToInterrupt ? "高危 · 难以打断" : "高威胁攻击"}
-                        >
-                          <b>!</b>
-                        </span>
-                      )}
-                      {intent.interrupted && <span className="choke-intent-box__break">✕</span>}
-                    </div>
-                  )
-                })}
-
-                {hoveredIntent && (
-                  <div className="choke-tooltip choke-tooltip--intent">
-                    <div className="choke-tooltip-title">
-                      {hoveredIntent.label}
-                      {hoveredIntent.interrupted && "（已打断取消）"}
-                    </div>
-                    <div className="choke-tooltip-sub">
-                      {elementLabel(hoveredIntent.element)}属性 · 伤害档位：{enemyDamageTier(hoveredIntent)}
-                      {hoveredIntent.causesDown ? " · ⚠️ 附带 DOWN" : ""}
-                      {hoveredIntent.hardToInterrupt ? " · 🔒 难以打断（打断、硬控成功率 ×0.4）" : " · 可被刺客打断"}
-                    </div>
-                    <div className="choke-tooltip-desc">{hoveredIntent.desc}</div>
-                  </div>
-                )}
-              </div>
-
-              <WeaknessRibbon
-                open={battle.enemy.weaknesses}
-                found={battle.hiddenFound}
-                exposed={battle.enemy.exposed}
-                unknown={battle.enemy.hiddenWeaknesses.length - battle.hiddenFound.length}
-              />
-            </div>
-
-            {/* 右内高台上方（紧贴右折线抬高段）：大号斜体 1 COMBO! */}
-            <div className="choke-shelf-right">
-              {battle.combo > 0 && (
-                <div className="choke-combo-counter" ref={comboRef}>
-                  <b>{battle.combo}</b>
-                  <div className="choke-combo-meta">
-                    <span>COMBO!</span>
-                    {comboPct > 0 && <em>+{comboPct}%</em>}
-                  </div>
-                </div>
-              )}
-              {battle.teamStatuses.length > 0 && (
-                <div className="choke-mini-statuses choke-mini-statuses--party">
-                  {battle.teamStatuses.map((status) => (
-                    <StatusPill
-                      key={status.id}
-                      status={status}
-                      bad={Boolean(status.isDebuff)}
-                      dotTarget={{ hp: shownPartyHp, hpMax: team.max, side: "party", marathon: hasMarathon }}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* 右外低段上方：讨伐队 + 大号衬线 HP */}
-            <div className="choke-side-info choke-side-info--party">
-              <div className="choke-side-name">{playerName}</div>
-              <div className="choke-hp-num">
-                <i>Hp</i>
-                <b>{shownPartyHp.toLocaleString("en-US")}</b>
-              </div>
-              <Tip
-                text="本场回血越多，之后每次治疗越弱（回过软上限那么多血时减半）"
-                className="battle-tip--block"
-              >
-                <div className="choke-heal-left" data-empty={healEff < 0.5 ? "true" : undefined} tabIndex={0}>
-                  <i>治疗效率</i>
-                  <b>{battle.healSoftCap === null ? "100%" : `${Math.round(healEff * 100)}%`}</b>
-                </div>
-              </Tip>
-            </div>
-          </div>
-
-          {/* 阶梯折线双血条 + 中央盾形 Round/VS + 折线凹槽下的 AP 齿轮宝石栏 */}
-          <div className="choke-bent-gauges">
-            {/* 左：BOSS 阶梯折线血条 */}
-            <BentGauge side="boss" pct={bossPct} fillX={4} fillWidth={bossFillWidth} />
-            {(battle.enemy.shieldMax ?? 0) > 0 && (
-              <div
-                className="choke-shield-bar--classic"
-                role="img"
-                aria-label={`弱点护盾 ${battle.enemy.shield ?? 0} / ${battle.enemy.shieldMax}`}
-              >
-                {Array.from({ length: battle.enemy.shieldMax ?? 0 }, (_, i) => (
-                  <span
-                    key={i}
-                    className="choke-shield-seg"
-                    data-active={i < (battle.enemy.shield ?? 0) ? "true" : undefined}
-                  />
-                ))}
-              </div>
-            )}
-
-            <button type="button" className="choke-center-orb" disabled>
-              <i className="choke-orb-round">Round</i>
-              <b className="choke-orb-num" key={battle.turn}>
-                {battle.turn}
-              </b>
-              <span className="choke-orb-vs">VS</span>
-            </button>
-
-            <BentGauge side="party" pct={partyPct} fillX={partyFillX} fillWidth={partyFillWidth} />
-
-            <div className="choke-ap-pocket" data-tutorial-id="battle-ap">
-              <span className="choke-ap-label">Ap</span>
-              <div className="choke-ap-gems">
-                {Array.from({ length: AP_SLOTS }, (_, i) => {
-                  const n = i + 1
-                  const active = n <= battle.ap
-                  const locked = n > apMax
-                  const previewConsume = active && shownApCost > 0 && n > battle.ap - shownApCost
-                  return (
-                    <span
-                      key={n}
-                      className="choke-ap-gem"
-                      data-active={active ? "true" : undefined}
-                      data-locked={locked ? "true" : undefined}
-                      data-preview={previewConsume ? "true" : undefined}
-                    >
-                      {n}
-                    </span>
-                  )
-                })}
-              </div>
-            </div>
-          </div>
-        </section>
+          <footer className="choke-footer">
+            <span className="choke-ticker">{ticker}</span>
+          </footer>
+          </>
+        ) : (
+          <>
 
         {/* ================= 3. 下半区：7 卡指令台（左右翼 + 卡面中央 BOOST/行动完毕 + 主动被动同款技能条） ================= */}
         {/* 教学短句：手机竖屏放在手牌上方（电脑上隐藏） */}
         {tutorial && <TutorialTip text={tutorialHint?.text ?? null} place="deck" />}
         <section className="choke-deck">
+          <BattleHitVfx ref={partyHitVfxRef} shakeTargetRef={stageRef} />
           <aside className="choke-wing choke-wing--left">
             <Tip text="从替补席更换场上人员" className="battle-tip--grow battle-tip--col">
               <button
@@ -1291,9 +1367,7 @@ export function BattleStage({
                   <span>{swapOpen ? "关闭替补" : "更换人员"}</span>
                 </div>
                 <div className="choke-btn-panel__pill">
-                  {battle.swapCooldown > 0
-                    ? `${battle.swapCooldown} Round后`
-                    : `替补 ${battle.bench.filter((b) => !b.down).length} 张`}
+                  替补 {battle.bench.filter((b) => !b.down).length} 张
                 </div>
               </button>
             </Tip>
@@ -1396,8 +1470,8 @@ export function BattleStage({
                     {/* 单卡异常/增益状态角标 */}
                     {!card.down && card.statuses.length > 0 && (
                       <div className="choke-card-statuses">
-                        {card.statuses.map((status) => (
-                          <StatusPill key={status.id} status={status} bad={status.isDebuff !== false} compact />
+                        {card.statuses.map((status, idx) => (
+                          <StatusPill key={`${status.id}-${idx}`} status={status} bad={status.isDebuff !== false} compact />
                         ))}
                       </div>
                     )}
@@ -1490,76 +1564,15 @@ export function BattleStage({
 
         {/* ================= 4. 战中替补席换人抽屉 ================= */}
         {swapOpen && playerTurn && (
-          <div className="choke-swap-drawer">
-            <div className="choke-swap-head">
-              <div>
-                <b>
-                  <GiCycle /> 部队替补席换人
-                </b>
-                <span>
-                  点击下方备战卡牌，替换当前选中槽位 #{swapOutIdx + 1} 【{battle.cards[swapOutIdx]?.name}
-                  {battle.cards[swapOutIdx]?.down ? " (DOWN 救援)" : ""}】
-                </span>
-              </div>
-              <button
-                {...pointerCommand}
-                type="button"
-                className="choke-swap-close"
-                onClick={() => {
-                  playSfx("close")
-                  setSwapOpen(false)
-                }}
-              >
-                返回战斗 ✕
-              </button>
-            </div>
-
-            <div className="choke-swap-targets">
-              {battle.cards.map((c, idx) => (
-                <button
-                  {...pointerCommand}
-                  key={c.uid}
-                  type="button"
-                  className="choke-swap-slot-pill"
-                  data-active={swapOutIdx === idx ? "true" : undefined}
-                  data-down={c.down ? "true" : undefined}
-                  onClick={() => setSwapOutIdx(idx)}
-                >
-                  <span>#{idx + 1}</span>
-                  <b>{c.name}</b>
-                  <small>{c.down ? "DOWN" : JOB_LABEL[c.job]}</small>
-                </button>
-              ))}
-            </div>
-
-            <div className="choke-swap-grid">
-              {battle.bench.map((b) => (
-                <button
-                  {...pointerCommand}
-                  key={b.uid}
-                  type="button"
-                  className="choke-bench-item"
-                  disabled={
-                    b.down ||
-                    battle.swapCooldown > 0 ||
-                    (battle.hasActedThisTurn && !battle.cards[swapOutIdx]?.down)
-                  }
-                  onClick={() => {
-                    playSfx("whoosh")
-                    onSwap(swapOutIdx, b.uid)
-                    setSwapOpen(false)
-                  }}
-                >
-                  <div className="choke-bench-card">
-                    <GameCardFace card={b.face} />
-                  </div>
-                  <span className="choke-bench-meta">
-                    {JOB_LABEL[b.job]} · LV{b.level}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
+          <BattleSwapDrawer
+            cards={battle.cards}
+            bench={battle.bench}
+            selectedIdx={swapOutIdx}
+            onSelectIdx={setSwapOutIdx}
+            onSwap={onSwap}
+            onClose={() => setSwapOpen(false)}
+            pointerCommand={pointerCommand}
+          />
         )}
 
         {/* 贴底向上展开的战报抽屉（彻底移除左上角旧浮窗） */}
@@ -1595,7 +1608,7 @@ export function BattleStage({
         {(battle.phase === "won" || battle.phase === "lost") && resultShown && (
           <div className="choke-result-layer" data-outcome={battle.phase}>
             <div className="choke-result-card">
-              {battle.phase === "won" ? (
+              {battle.phase === "won" && stars ? (
                 <div className="choke-result-stars-hero" aria-label={`★ ${stars.stars.filter((s) => s.met).length} / 3`}>
                   {stars.stars.map(({ condition, met }, i) => (
                     <span
@@ -1620,7 +1633,7 @@ export function BattleStage({
                   : `${playerName} 的队伍在第 ${battle.turn} 回合生命归零。`}
               </p>
 
-              {battle.phase === "won" && (
+              {battle.phase === "won" && stars && (
                 <div className="choke-stars-grid">
                   {stars.stars.map(({ condition, met }, i) => (
                     <div
@@ -1652,6 +1665,8 @@ export function BattleStage({
               </div>
             </div>
           </div>
+        )}
+          </>
         )}
       </div>
     </div>

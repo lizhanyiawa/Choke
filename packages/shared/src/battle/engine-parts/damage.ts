@@ -296,9 +296,18 @@ export function applyDamageToEnemy(
       source: card.name,
       enemyHpAfter: state.enemy.hp,
     })
+    const triggerTag =
+      triggerUsed === "critical_art"
+        ? "【必杀 3.0×】"
+        : triggerUsed === "boost"
+          ? "【BOOST 1.5×】"
+          : triggerUsed === "double_cast"
+            ? "【二连】"
+            : ""
+    const weakTag = isWeak ? "【弱点】" : ""
     log(
       state,
-      `${card.name}「${skill.name}」${crit ? "暴击 " : ""}${damage.toLocaleString("en-US")}（Combo ${state.combo}）`,
+      `${card.name}「${skill.name}」${triggerTag}${weakTag}${crit ? "暴击 " : ""}${damage.toLocaleString("en-US")}（Combo ${state.combo}）`,
     )
     noteWeaknessHit(state, element)
 

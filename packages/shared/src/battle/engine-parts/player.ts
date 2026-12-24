@@ -83,6 +83,14 @@ export function playSkill(state: BattleState, cardIndex: number, skillId: string
     trigger: consumedTrigger,
   })
 
+  const triggerTag =
+    consumedTrigger === "critical_art"
+      ? "【必杀 3.0×】"
+      : consumedTrigger === "boost"
+        ? "【BOOST 1.5×】"
+        : consumedTrigger === "double_cast"
+          ? "【二连】"
+          : ""
   const attack = statOf(state, card, skillAttackStat(skill))
 
   for (let castIdx = 0; castIdx < execTimes; castIdx += 1) {
@@ -265,7 +273,7 @@ export function playSkill(state: BattleState, cardIndex: number, skillId: string
           healBonus += 0.05
         }
         const amount = Math.round(state.teamHpMax * (skill.healPct ?? 0) * (1 + healBonus))
-        healParty(state, amount, `${card.name}「${skill.name}」`)
+        healParty(state, amount, `${card.name}「${skill.name}」${triggerTag}`)
         break
       }
 
@@ -277,7 +285,7 @@ export function playSkill(state: BattleState, cardIndex: number, skillId: string
         syncDefenseSupportSlot(state)
         const redPct = Math.round(defenseReductionOf(nextTier, tankPresent) * 100)
         emit(state, { type: "guard", tier: nextTier, reductionPct: redPct })
-        log(state, `${card.name} 追加侧面支援【防御 Lv${nextTier}】（−${redPct}%）`)
+        log(state, `${card.name}${triggerTag} 追加侧面支援【防御 Lv${nextTier}】（−${redPct}%）`)
         break
       }
 
@@ -431,7 +439,7 @@ export function raiseDefense(state: BattleState, targetTier?: number): string | 
 /**
  * 战中替补席换人（§7.3）：
  * - 若被替换卡处于 DOWN 状态，可随时换上替补救援
- * - 否则须在本回合尚未出牌且换人冷却为 0 时更换
+ * - 否则只要该卡本回合尚未行动即可自由上下换人；换上来的卡标记为已行动
  */
 export function swapBattleCard(
   state: BattleState,
@@ -444,15 +452,14 @@ export function swapBattleCard(
   if (!outCard || benchIndex < 0) return "找不到对应替补卡牌"
   const inCard = state.bench[benchIndex]!
   if (inCard.down) return "该替补卡已处于 DOWN 状态"
-  if (state.swapCooldown > 0) return `换人冷却中（还需 ${state.swapCooldown} 回合）`
-  if (state.hasActedThisTurn && !outCard.down) {
-    return "本回合已开始行动，仅允许替换处于 DOWN 状态的卡片"
+  if (outCard.acted && !outCard.down) {
+    return "该卡本回合已行动，无法换人"
   }
 
   beginAction(state)
   // 替补席上的卡只保留基础面板；换上场时重新套用小词条（§8.1 第 6 条）
   const incoming: BattleCard = inCard.baseStats ? { ...inCard, stats: withChipStats(inCard.baseStats, inCard.modFx) } : inCard
-  // 顶替 DOWN 卡可立即行动；HD+EZ 的卡换上场后本回合仍可行动 1 次，其余常规换人本回合待机
+  // 顶替 DOWN 卡或 HD+EZ 时可立即行动；其余常规换人标记为本回合已行动
   incoming.acted = outCard.down || hasSynergy(incoming, "hd-ez") ? false : true
   if (incoming.trait === "mindblock_retry" || incoming.trait === "skip_song_fast") {
     incoming.traitFirstActionPending = true
@@ -462,7 +469,7 @@ export function swapBattleCard(
   }
   state.cards[activeSlotIndex] = incoming
   state.bench[benchIndex] = benchedCard(outCard)
-  state.swapCooldown = 1
+  state.swapCooldown = 0
 
   // 战斗中换人：队伍血量保留绝对值，血量差距不重算；超过新上限的部分截断
   state.teamHpMax = calcTeamHpMax(state.cards, state.bench)

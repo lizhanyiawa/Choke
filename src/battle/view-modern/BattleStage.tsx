@@ -17,7 +17,7 @@ import { GameCardFace } from "@/card/GameCardFace"
 import { BattleLog, LethalRiskBadge, ReadoutTip, SkillHint, StatusPill, SupportReadout, TriggerReadout } from "../BattleReadouts"
 import { estimateEnemyThreat } from "../forecast"
 import { Tip } from "../BattleTip"
-import { JOB_LABEL, battlePower } from "@/card/data"
+import { battlePower } from "@/card/data"
 import { pointerCommand, useSkillRows } from "../useSkillRows"
 import { usePlaybackSpeed } from "../usePlaybackSpeed"
 import { useAutoEndTurn } from "../useAutoEndTurn"
@@ -42,6 +42,7 @@ import { HpBar, type HpFlash } from "./HpBar"
 import { playHit, playLose, playPlayerHurt, playSfx, playTurn, playWin } from "../sfx"
 import { TestEnemyPicker } from "../view/TestEnemyPicker"
 import { IntentIcon, SupportKindIcon, TutorialTip, elementColor, elementLabel } from "../stageShared"
+import { BattleSwapDrawer, type SwapBenchSlot } from "../BattleSwapDrawer"
 import { BattleBackdrop } from "../BattleBackdrop"
 import { BattleVfxLayer, type VfxHandle } from "../BattleVfxLayer"
 import type { BattleState } from "@choke/shared/battle/types"
@@ -57,6 +58,8 @@ interface Props {
   battle: BattleState | null
   playerName: string
   deck: CardFaceData[]
+  /** 战前准备阶段可选替补列表 */
+  bench?: readonly SwapBenchSlot[]
   /** 当前选中的遭遇（战前画面展示用） */
   encounter: EncounterSpec
   /** 可选的讨伐目标 */
@@ -74,6 +77,10 @@ interface Props {
   onEndTurn: () => void
   onRestart: () => void
   onSwitchUi?: () => void
+  /** 战前准备界面展示的当前队伍血量（远征带入，不传则按满血 100% 显示） */
+  partyHp?: { current: number; max: number }
+  /** 战前准备界面展示的 AP 上限（7 或 10，缺省 7） */
+  apMax?: number
   /** 进入战斗时自动播一次开战鼓点与「战斗开始」横扫（不经准备页） */
   autoIntro?: boolean
   /** 嵌在别的流程里时由宿主接管退出和结算按钮；不传是独立战斗页 */
@@ -99,26 +106,26 @@ function WeaknessRibbon({
   const chip = (el: Element, title: string, variant?: "found" | "window") => (
     <Tip key={`${variant ?? "open"}-${el}`} text={title}>
       <span
-        className="choke-weak-el"
+        className="choke-weak-orb"
         data-variant={variant}
         tabIndex={0}
+        aria-label={title}
         style={{ "--el": elementColor(el) } as CSSProperties}
       >
         <ElementGlyph element={el} />
-        <em>{variant === "window" ? `${elementLabel(el)} 破绽` : elementLabel(el)}</em>
       </span>
     </Tip>
   )
   return (
     <div className="choke-weakness-ribbon" data-tutorial-id="battle-weakness">
-      <span>弱点</span>
+      <span>弱点属性 ▶▶</span>
       <div className="choke-weakness-icons">
         {open.map((el) => chip(el, `弱点：${elementLabel(el)} (+${Math.round(WEAKNESS_BONUS * 100)}% 伤害)`))}
         {found.map((el) => chip(el, `已发现的隐藏弱点：${elementLabel(el)}`, "found"))}
         {exposed.map((el) => chip(el, `本回合露出破绽：${elementLabel(el)}（只在这一回合有效）`, "window"))}
         {Array.from({ length: unknown }, (_, i) => (
           <Tip key={`unknown-${i}`} text="还有一个隐藏弱点：用对应属性打中一次就能揭开">
-            <span className="choke-weak-el" data-variant="unknown" tabIndex={0}>
+            <span className="choke-weak-orb choke-weak-orb--unknown" tabIndex={0} aria-label="未知隐藏弱点">
               <em>？</em>
             </span>
           </Tip>
@@ -132,6 +139,7 @@ export function BattleStage({
   battle,
   playerName,
   deck,
+  bench: propBench = [],
   encounter,
   encounters,
   tutorial,
@@ -146,6 +154,7 @@ export function BattleStage({
   onEndTurn,
   onRestart,
   onSwitchUi,
+  partyHp,
   autoIntro = false,
   host,
   exit = DESK_BATTLE_EXIT,
@@ -200,6 +209,7 @@ export function BattleStage({
   const partyRef = useRef<HTMLDivElement | null>(null)
   const comboRef = useRef<HTMLDivElement | null>(null)
   const vfxRef = useRef<VfxHandle | null>(null)
+  const partyVfxRef = useRef<VfxHandle | null>(null)
   const cardRefs = useRef<(HTMLDivElement | null)[]>([])
   const battleIdentity = useRef("")
   const lastSeq = useRef(battle?.actionSeq ?? 0)
@@ -342,6 +352,7 @@ export function BattleStage({
     if (!battle) {
       clearPlayback()
       vfxRef.current?.clear()
+      partyVfxRef.current?.clear()
       battleIdentity.current = ""
       lastSeq.current = 0
       hpTruth.current = {}
@@ -511,9 +522,23 @@ export function BattleStage({
               setHpView((prev) => ({ ...prev, party: event.hpAfter }))
             }
             const targetNode = cardRefs.current[event.cardIndex ?? -1] ?? partyRef.current
-            popup(targetNode, `-${event.amount.toLocaleString("en-US")}`, "card", event.source)
+            if (event.blocked) {
+              popup(targetNode, "格挡", "card", event.source)
+            } else if (event.amount > 0) {
+              partyVfxRef.current?.hit({
+                element: event.element,
+                amount: event.amount,
+                ratio,
+              })
+            }
             const heavy = ratio >= 0.1
-            hurt(cardRefs.current[event.cardIndex ?? -1] ?? undefined, ratio)
+            if (event.cardIndex != null) {
+              hurt(cardRefs.current[event.cardIndex] ?? undefined, ratio)
+            } else {
+              cardRefs.current.forEach((node) => {
+                if (node) hurt(node, ratio)
+              })
+            }
             // 挨打和打人不是一个声音：被挡下是柔亮护盾音，吃满是闷实低沉的压迫鼓击
             if (event.blocked) playSfx("guard", { rate: 1.15 })
             else playPlayerHurt(heavy)
@@ -824,8 +849,8 @@ export function BattleStage({
               <div className="choke-hud__line">
                 <b className="choke-side-name">{playerName}</b>
                 <div className="choke-hp-num">
-                  <i>队伍 BP</i>
-                  <b>{totalBp.toLocaleString("en-US")}</b>
+                  <i>{partyHp ? "HP" : "队伍 BP"}</i>
+                  <b>{(partyHp ? partyHp.current : totalBp).toLocaleString("en-US")}</b>
                 </div>
               </div>
             </div>
@@ -847,11 +872,34 @@ export function BattleStage({
                   {deck.length} <i>/ {DECK_SIZE} 张</i>
                 </b>
               </div>
+              {propBench.length > 0 && (
+                <button
+                  type="button"
+                  className="choke-btn-panel"
+                  onClick={() => {
+                    playSfx(swapOpen ? "close" : "open")
+                    setSwapOpen((v) => !v)
+                  }}
+                >
+                  <span>{swapOpen ? "关闭替补" : `更换人员 (${propBench.length})`}</span>
+                </button>
+              )}
               <button type="button" className="choke-btn-start" onClick={startBattle} data-sfx="none">
                 战斗开始
               </button>
             </aside>
           </section>
+
+          {swapOpen && propBench.length > 0 && (
+            <BattleSwapDrawer
+              cards={deck.map((face, i) => ({ uid: i, name: face.name, job: face.job, face }))}
+              bench={propBench}
+              selectedIdx={swapOutIdx}
+              onSelectIdx={setSwapOutIdx}
+              onSwap={onSwap}
+              onClose={() => setSwapOpen(false)}
+            />
+          )}
 
         </div>
       </div>
@@ -1041,9 +1089,9 @@ export function BattleStage({
               />
               {battle.enemy.statuses.length > 0 && (
                 <div className="choke-mini-statuses">
-                  {battle.enemy.statuses.map((status) => (
+                  {battle.enemy.statuses.map((status, idx) => (
                     <StatusPill
-                      key={status.id}
+                      key={`${status.id}-${idx}`}
                       status={status}
                       bad={status.isDebuff !== false}
                       dotTarget={{ hp: shownEnemyHp, hpMax: battle.enemy.hpMax, side: "enemy" }}
@@ -1207,9 +1255,9 @@ export function BattleStage({
           </div>
 
           <div className="choke-hud__state">
-            {battle.teamStatuses.map((status) => (
+            {battle.teamStatuses.map((status, idx) => (
               <StatusPill
-                key={status.id}
+                key={`${status.id}-${idx}`}
                 status={status}
                 bad={Boolean(status.isDebuff)}
                 dotTarget={{ hp: shownPartyHp, hpMax: team.max, side: "party", marathon: hasMarathon }}
@@ -1233,6 +1281,7 @@ export function BattleStage({
         {/* 教学短句：手机竖屏放在手牌上方（电脑上隐藏） */}
         {tutorial && <TutorialTip text={tutorialHint?.text ?? null} place="deck" />}
         <section className="choke-deck">
+          <BattleVfxLayer ref={partyVfxRef} />
           <div className="choke-party-grid" data-tutorial-id="battle-party">
             {battle.cards.map((card, index) => {
               const row = skillRows.cards[index]
@@ -1292,8 +1341,8 @@ export function BattleStage({
                     {/* 单卡异常/增益状态角标 */}
                     {!card.down && card.statuses.length > 0 && (
                       <div className="choke-card-statuses">
-                        {card.statuses.map((status) => (
-                          <StatusPill key={status.id} status={status} bad={status.isDebuff !== false} compact />
+                        {card.statuses.map((status, idx) => (
+                          <StatusPill key={`${status.id}-${idx}`} status={status} bad={status.isDebuff !== false} compact />
                         ))}
                       </div>
                     )}
@@ -1345,9 +1394,7 @@ export function BattleStage({
                   <span>{swapOpen ? "关闭替补" : "更换人员"}</span>
                 </div>
                 <div className="choke-btn-panel__pill">
-                  {battle.swapCooldown > 0
-                    ? `${battle.swapCooldown} 回合后可换`
-                    : `替补 ${battle.bench.filter((b) => !b.down).length} 张`}
+                  替补 {battle.bench.filter((b) => !b.down).length} 张
                 </div>
               </button>
             </Tip>
@@ -1432,76 +1479,15 @@ export function BattleStage({
 
         {/* ================= 替补席换人抽屉 ================= */}
         {swapOpen && playerTurn && (
-          <div className="choke-swap-drawer">
-            <div className="choke-swap-head">
-              <div>
-                <b>
-                  <GiCycle /> 部队替补席换人
-                </b>
-                <span>
-                  点击下方备战卡牌，替换当前选中槽位 #{swapOutIdx + 1} 【{battle.cards[swapOutIdx]?.name}
-                  {battle.cards[swapOutIdx]?.down ? " (DOWN 救援)" : ""}】
-                </span>
-              </div>
-              <button
-                {...pointerCommand}
-                type="button"
-                className="choke-swap-close"
-                onClick={() => {
-                  playSfx("close")
-                  setSwapOpen(false)
-                }}
-              >
-                返回战斗 ✕
-              </button>
-            </div>
-
-            <div className="choke-swap-targets">
-              {battle.cards.map((c, idx) => (
-                <button
-                  {...pointerCommand}
-                  key={c.uid}
-                  type="button"
-                  className="choke-swap-slot-pill"
-                  data-active={swapOutIdx === idx ? "true" : undefined}
-                  data-down={c.down ? "true" : undefined}
-                  onClick={() => setSwapOutIdx(idx)}
-                >
-                  <span>#{idx + 1}</span>
-                  <b>{c.name}</b>
-                  <small>{c.down ? "DOWN" : JOB_LABEL[c.job]}</small>
-                </button>
-              ))}
-            </div>
-
-            <div className="choke-swap-grid">
-              {battle.bench.map((b) => (
-                <button
-                  {...pointerCommand}
-                  key={b.uid}
-                  type="button"
-                  className="choke-bench-item"
-                  disabled={
-                    b.down ||
-                    battle.swapCooldown > 0 ||
-                    (battle.hasActedThisTurn && !battle.cards[swapOutIdx]?.down)
-                  }
-                  onClick={() => {
-                    playSfx("whoosh")
-                    onSwap(swapOutIdx, b.uid)
-                    setSwapOpen(false)
-                  }}
-                >
-                  <div className="choke-bench-card">
-                    <GameCardFace card={b.face} />
-                  </div>
-                  <span className="choke-bench-meta">
-                    {JOB_LABEL[b.job]} · LV{b.level}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
+          <BattleSwapDrawer
+            cards={battle.cards}
+            bench={battle.bench}
+            selectedIdx={swapOutIdx}
+            onSelectIdx={setSwapOutIdx}
+            onSwap={onSwap}
+            onClose={() => setSwapOpen(false)}
+            pointerCommand={pointerCommand}
+          />
         )}
 
         <SkillHint hint={skillHint} />

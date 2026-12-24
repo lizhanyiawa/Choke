@@ -438,17 +438,18 @@ function executeEnemyIntent(state: BattleState, intent: EnemyIntent) {
   const living = aliveCards(state.cards)
   if (living.length === 0) return
 
-  // 选定受击目标：嘲讽者优先；带 Down 威胁的技能按 §6.8 优先落在坦克身上。HD 单件降低被点名的权重
+  // 仅当有嘲讽或带 Down 威胁时才需要选定特定卡牌；普通伤害攻击直接命中我方全队（共享血条）
   const pickTarget = (list: BattleCard[]) =>
     list.some((c) => hasMod(c, "HD"))
       ? pickWeighted(state, "enemy", list, (c) => (hasMod(c, "HD") ? HD_TAUNT_WEIGHT : 1))
       : pickOne(state, "enemy", list)
   const taunter = living.find((c) => c.taunt)
+  const taunterIdx = taunter ? state.cards.indexOf(taunter) : -1
   const tanks = living.filter((c) => c.job === "tank")
-  const primaryTarget =
-    taunter ??
-    (intent.causesDown && tanks.length > 0 ? pickTarget(tanks) : pickTarget(living))
-  const targetSlotIdx = state.cards.indexOf(primaryTarget)
+  const downTarget = intent.causesDown
+    ? (taunter ?? (tanks.length > 0 ? pickTarget(tanks) : pickTarget(living)))
+    : undefined
+  const downSlotIdx = downTarget ? state.cards.indexOf(downTarget) : -1
 
   const magic = intent.element !== "physical"
   const enemyWeaken = state.enemy.statuses.some((s) => s.id === "weaken") ? -0.2 : 0
@@ -461,20 +462,25 @@ function executeEnemyIntent(state: BattleState, intent: EnemyIntent) {
     (magic ? state.enemy.int : state.enemy.atk) *
     Math.max(0.3, 1 + state.enemy.buff + enemyAura + enemyWeaken + enemyEnrage + chargeBoost)
 
-  const targetDef = playerResist(state, primaryTarget, magic)
-  // SD 单件：本卡无法享受手动防御的个人减伤
+  const avgResist = Math.round(
+    living.reduce((sum, c) => sum + playerResist(state, c, magic), 0) / living.length,
+  )
+  const targetDef = taunter ? playerResist(state, taunter, magic) : avgResist
+  // SD 单件：本卡无法享受手动防御的个人减伤（仅嘲讽单吃时按该卡算；全队受击按队伍平均）
   const incoming = incomingDamageFactor(
     state,
     targetDef,
     magic ? state.enemy.int : state.enemy.atk,
-    hasMod(primaryTarget, "SD"),
-    primaryTarget,
+    taunter ? hasMod(taunter, "SD") : false,
+    taunter,
   )
-  // HR 单件：承受直接伤害 +10%；HR+SD 再 +15%；开 HR 找虐：被锁定时伤害 +2%
-  const takenMult =
-    (hasMod(primaryTarget, "HR") ? 1 + HR_DAMAGE_TAKEN : 1) *
-    (hasSynergy(primaryTarget, "hr-sd") ? 1 + HR_SD_DAMAGE_TAKEN : 1) *
-    (primaryTarget.trait === "hr_masochist" ? 1.02 : 1)
+  const cardTakenMult = (c: BattleCard) =>
+    (hasMod(c, "HR") ? 1 + HR_DAMAGE_TAKEN : 1) *
+    (hasSynergy(c, "hr-sd") ? 1 + HR_SD_DAMAGE_TAKEN : 1) *
+    (c.trait === "hr_masochist" ? 1.02 : 1)
+  const takenMult = taunter
+    ? cardTakenMult(taunter)
+    : living.reduce((sum, c) => sum + cardTakenMult(c), 0) / living.length
   const manualTier = manualDefenseTier(state)
   const armorTier = armorSupportTier(state)
   const defTier = Math.max(manualTier, armorTier)
@@ -487,11 +493,13 @@ function executeEnemyIntent(state: BattleState, intent: EnemyIntent) {
     subtitle: `施放「${intent.label}」！`,
     element: intent.element,
   })
-  emit(state, {
-    type: "laser",
-    targetSlots: [targetSlotIdx],
-    guardedSlot: taunter ? targetSlotIdx : undefined,
-  })
+  if (taunter) {
+    emit(state, {
+      type: "laser",
+      targetSlots: [taunterIdx],
+      guardedSlot: taunterIdx,
+    })
+  }
 
   let total = 0
   const hits = Math.max(1, intent.hits)
@@ -516,14 +524,14 @@ function executeEnemyIntent(state: BattleState, intent: EnemyIntent) {
       type: "damage",
       target: "party",
       amount: damage,
-      cardIndex: targetSlotIdx,
+      cardIndex: taunter ? taunterIdx : undefined,
       element: intent.element,
       source: intent.label,
       hpAfter: state.teamHp,
     })
 
     // 我方【荆棘】反伤（单卡荆棘或右侧支援栏荆棘藤阵 §11.1）
-    if (reflectedTimes < 3 && applyPartyThorns(state, primaryTarget)) {
+    if (reflectedTimes < 3 && applyPartyThorns(state, taunter ?? living[0]!)) {
       reflectedTimes += 1
     }
 
@@ -532,43 +540,43 @@ function executeEnemyIntent(state: BattleState, intent: EnemyIntent) {
 
   log(
     state,
-    `${state.enemy.name}「${intent.label}」命中 ${primaryTarget.name}，队伍承受 ${total.toLocaleString("en-US")} 伤害${manualTier > 0 || armorTier > 0 ? `（防御合计减免约 ${Math.round(totalRed * 100)}%）` : ""}`,
+    `${state.enemy.name}「${intent.label}」${taunter ? `被 ${taunter.name} 嘲讽挡下` : `命中 ${state.playerName ?? "我方"}`}，队伍承受 ${total.toLocaleString("en-US")} 伤害${manualTier > 0 || armorTier > 0 ? `（防御合计减免约 ${Math.round(totalRed * 100)}%）` : ""}`,
   )
 
   if (intent.statusId) {
-    applyEnemyInflictedStatus(state, intent.statusId, primaryTarget)
+    applyEnemyInflictedStatus(state, intent.statusId, taunter)
   }
 
   // 高额攻击附带 Down 判定（§7.3 & §6.8：坦克开高档防御时可抵御 Down）
-  if (intent.causesDown && state.teamHp > 0 && !primaryTarget.down) {
+  if (intent.causesDown && downTarget && state.teamHp > 0 && !downTarget.down) {
     const resistChance =
-      primaryTarget.job === "tank"
+      downTarget.job === "tank"
         ? DOWN_RESIST_CONFIG.tankBase + defTier * DOWN_RESIST_CONFIG.tankPerDefTier
         : defTier * DOWN_RESIST_CONFIG.otherPerDefTier
-    if (roll(state, "enemy") > resistChance && !takeNfCharge(primaryTarget) && !takeTeamNfShield(state, primaryTarget)) {
-      primaryTarget.down = true
-      primaryTarget.traitMindblockCheck = undefined
+    if (roll(state, "enemy") > resistChance && !takeNfCharge(downTarget) && !takeTeamNfShield(state, downTarget)) {
+      downTarget.down = true
+      downTarget.traitMindblockCheck = undefined
       // EZ 单件、HR+SD 合计最多少等 1 回合
-      primaryTarget.downTurns = Math.max(1, 3 - (primaryTarget.modFx?.downTurnsCut ?? 0) - (hasSynergy(primaryTarget, "hr-sd") ? 1 : 0))
-      primaryTarget.taunt = false
+      downTarget.downTurns = Math.max(1, 3 - (downTarget.modFx?.downTurnsCut ?? 0) - (hasSynergy(downTarget, "hr-sd") ? 1 : 0))
+      downTarget.taunt = false
       state.downCount += 1
-      if (primaryTarget.modFx?.sdApOnDown && takeTeamTurnOnce(state, "sd:down-ap")) {
-        state.ap = Math.min(state.apMax, state.ap + primaryTarget.modFx.sdApOnDown)
+      if (downTarget.modFx?.sdApOnDown && takeTeamTurnOnce(state, "sd:down-ap")) {
+        state.ap = Math.min(state.apMax, state.ap + downTarget.modFx.sdApOnDown)
       }
-      if (hasSynergy(primaryTarget, "hr-sd") && takeTeamTurnOnce(state, "hr-sd:down-ap")) {
+      if (hasSynergy(downTarget, "hr-sd") && takeTeamTurnOnce(state, "hr-sd:down-ap")) {
         state.ap = Math.min(state.apMax, state.ap + 1)
       }
       emit(state, {
         type: "down",
-        cardIndex: targetSlotIdx,
-        cardName: primaryTarget.name,
+        cardIndex: downSlotIdx,
+        cardName: downTarget.name,
       })
       log(
         state,
-        `💀 【${primaryTarget.name}】被「${intent.label}」击倒（DOWN）！（3 回合后自动苏醒，或用治疗抬人/左翼更换替补）`,
+        `💀 【${downTarget.name}】被「${intent.label}」击倒（DOWN）！（3 回合后自动苏醒，或用治疗抬人/左翼更换替补）`,
       )
     } else {
-      log(state, `🛡️ 【${primaryTarget.name}】凭借坚韧防御扛住了「${intent.label}」的击倒威胁！`)
+      log(state, `🛡️ 【${downTarget.name}】凭借坚韧防御扛住了「${intent.label}」的击倒威胁！`)
     }
   }
 
@@ -651,8 +659,16 @@ export function endTurn(state: BattleState): string | null {
 
   // 2. 敌方回合走完：敌我支援持续回合 -1，归零即褪除（防御同为 1 回合，减伤档位本回合结束清零）。
   // 本回合中途新增的敌方支援不计入本次倒计时，从下一个敌方回合开始算
-  ageSupports(state.playerSupports)
-  ageSupports(state.enemySupports, (unit) => agedEnemy.has(unit))
+  const expiredPlayer = ageSupports(state.playerSupports)
+  for (const unit of expiredPlayer) {
+    if (unit.kind !== "defense") {
+      log(state, `⌛ 我方侧面支援【${unit.name}】持续时间结束，退场`)
+    }
+  }
+  const expiredEnemy = ageSupports(state.enemySupports, (unit) => agedEnemy.has(unit))
+  for (const unit of expiredEnemy) {
+    log(state, `⌛ 敌方侧面支援【${unit.name}】持续时间结束，退场`)
+  }
   // EZ 单件：本回合手动防御后，下一个敌方回合仍留一点小幅减伤
   if (state.modRuntime) state.modRuntime.ezCarry = state.defenseTier > 0 && teamHasMod(state.cards, "EZ") ? EZ_DEFENSE_CARRY : 0
   state.defenseTier = 0

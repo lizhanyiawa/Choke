@@ -63,6 +63,8 @@ export interface ReplayInput {
   apMax: number
   /** 开场队伍血量比例，缺省满血 */
   hpRatio?: number
+  /** 玩家显示名（战报提示用） */
+  playerName?: string
 }
 
 export interface ReplayResult {
@@ -79,6 +81,7 @@ export function replayBattle(input: ReplayInput, actions: BattleAction[]): Repla
     apMax: input.apMax,
     bench: input.bench,
     hpRatio: input.hpRatio,
+    playerName: input.playerName,
   })
   for (let i = 0; i < actions.length; i += 1) {
     const error = applyAction(state, actions[i]!)
