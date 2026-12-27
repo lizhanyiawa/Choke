@@ -17,6 +17,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core"
 
+import type { OsuDailyMod, OsuDailyScore } from "@choke/shared/osu-daily"
 import type { MailAttachment, MailAudience } from "@choke/shared/mail"
 import type { ChatCardSnapshot, ReportEvidenceLine } from "@choke/shared/chat"
 import type { BattleAction } from "@choke/shared/battle/actions"
@@ -74,6 +75,14 @@ export const cards = pgTable(
     index("cards_pp_idx").on(table.pp.desc().nullsLast()),
     index("cards_type_rarity_idx").on(table.cardType, table.rarity),
     index("cards_type_rarity_pp_idx").on(table.cardType, table.rarity, table.pp.desc().nullsLast(), table.id),
+    index("cards_codex_order_idx").on(
+      table.cardType,
+      sql`(case ${table.rarity} when 'C' then 0 when 'UC' then 1 when 'R' then 2
+        when 'E' then 3 when 'L' then 4 when 'Mythic' then 5
+        when 'Prismatic' then 6 else -1 end) desc`,
+      table.pp.desc().nullsLast(),
+      table.id,
+    ),
   ],
 )
 
@@ -688,6 +697,35 @@ export const osuScoreClaims = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [index("osu_score_claims_user_day_idx").on(table.userId, table.dayKey)],
+)
+
+/** 每位玩家每天的最好成绩，beatmapId 是实际打过的难度。 */
+export const osuDailyScores = pgTable(
+  "osu_daily_scores",
+  {
+    dayKey: text("day_key").notNull(),
+    userId: text("user_id").notNull(),
+    scoreId: bigint("score_id", { mode: "number" }).notNull().unique(),
+    beatmapId: integer("beatmap_id").notNull(),
+    version: text("version"),
+    stars: doublePrecision("stars"),
+    accuracy: doublePrecision("accuracy").notNull(),
+    rank: text("rank").notNull(),
+    pp: doublePrecision("pp"),
+    maxCombo: integer("max_combo"),
+    totalScore: bigint("total_score", { mode: "number" }),
+    statistics: jsonb("statistics").$type<NonNullable<OsuDailyScore["statistics"]>>(),
+    perfectCombo: boolean("perfect_combo"),
+    mods: jsonb("mods").$type<OsuDailyMod[]>().notNull(),
+    endedAt: timestamp("ended_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.dayKey, table.userId] }),
+    index("osu_daily_scores_rank_idx").on(
+      table.dayKey, table.pp.desc().nullsLast(), table.accuracy.desc(), table.endedAt, table.scoreId,
+    ),
+  ],
 )
 
 /** 本体卡吞噬镜像卡获得的共鸣属性（每个 mirror-<osuId> 只能吃 1 次，最多 8 条） */

@@ -13,11 +13,11 @@ import type { SectionDict } from "./types"
  *    7. line.*  战前选阵
  *    8. run.*  远征途中
  *    9. banner.*  进行中的远征横幅
- *   10. cardexp.*  出征卡牌经验
- *   11. drawer.*  出征阵容抽屉
- *   12. page.*  远征页确认弹窗
- *   13. settle.*  远征结算
- *   14. chat.*  远征群聊
+ *   10. drawer.*  出征阵容抽屉
+ *   11. page.*  远征页确认弹窗
+ *   12. settle.*  远征结算
+ *   13. chat.*  远征群聊
+ *   14. clearTeams.*  通关配队弹窗
  *
  * 每条是 "key": { zh, en }，中英文紧挨着改；{name} 是插值占位符，两种语言必须写同样的占位符。
  */
@@ -72,8 +72,8 @@ export const expedition = {
     en: "No cards match the current filters. Try different conditions.",
   },
   "prep.notify.partial": {
-    zh: "只找到 {found} 张符合条件的卡（需要 {want} 张），已先配上这些",
-    en: "Only found {found} matching cards (need {want}), lined up those first",
+    zh: "只找到 {found} 张符合条件的卡（最多带 {want} 张），已先配上这些",
+    en: "Only found {found} matching cards (up to {want} allowed), lined up those first",
   },
   "prep.notify.filled": {
     zh: "已按当前条件配好 {n} 张出战卡",
@@ -92,6 +92,14 @@ export const expedition = {
     en: "Applied {valid} deck cards ({reasons})",
   },
   "prep.notify.deckFull": { zh: "已套用当前卡组 {valid} 张", en: "Applied {valid} cards from the current deck" },
+  "prep.notify.poolRemoved": {
+    zh: "已将 {cards} 移出编队，这些卡暂不可用。",
+    en: "Removed {cards} from the lineup because they’re unavailable.",
+  },
+  "prep.notify.poolRefreshFailed": {
+    zh: "卡池刷新失败，已保留当前编队。",
+    en: "Couldn’t refresh the card pool. Your lineup is unchanged.",
+  },
   "prep.reason.rarity": { zh: "{n} 张超出稀有度权限", en: "{n} above rarity limit" },
   "prep.reason.busy": { zh: "{n} 张已上架或出征中", en: "{n} listed or on expedition" },
   "prep.reason.skipRarity": { zh: "跳过 {n} 张超稀有度权限卡牌", en: "skipped {n} cards above rarity limit" },
@@ -100,6 +108,7 @@ export const expedition = {
   "prep.clauseSep": { zh: "，", en: "; " },
   "prep.go.start": { zh: "开始出征", en: "Start expedition" },
   "prep.go.need": { zh: "还差 {n} 张首发", en: "Need {n} more starter(s)" },
+  "prep.go.over": { zh: "点数超出 {n}", en: "{n} points over" },
   "prep.lineup.title": { zh: "出战配队", en: "Battle lineup" },
   "prep.lineup.picked": { zh: "已选", en: "Selected" },
   "prep.lineup.hint": {
@@ -190,12 +199,9 @@ export const expedition = {
   },
   "prep.slider.apTitle": { zh: "AP 上限 {n} · 共需 {cost} 点", en: "AP cap {n} · costs {cost} points in total" },
   "prep.slider.rarityTitle": { zh: "{name} · 共需 {cost} 点", en: "{name} · costs {cost} points in total" },
-  "prep.budget.heroNote": {
-    zh: "本体卡不受稀有度权限限制，滑块悬停可查看点数花费。",
-    en: "Your Body Card is not limited by rarity. Hover the sliders to see point costs.",
-  },
+  "prep.budget.heroNote": { zh: "本体卡除外", en: "Body Card exempt" },
   "prep.stats.title": { zh: "队伍实时数据", en: "Live team stats" },
-  "prep.kpi.totalPower": { zh: "队伍总战力", en: "Team total BP" },
+  "prep.kpi.totalPower": { zh: "队伍战力", en: "Team power" },
   "prep.kpi.avgLevel": { zh: "平均等级", en: "Average level" },
   "prep.kpi.skillSum": { zh: "技能总强度", en: "Total skill strength" },
   "prep.stats.battle": { zh: "核心四维（主力 + 替补）", en: "Core stats (Main + Bench)" },
@@ -253,6 +259,9 @@ export const expedition = {
   },
   "prep.check.noFix.short": { zh: "无可换", en: "No swap" },
   "prep.check.fixed": { zh: "已按体检建议换人", en: "Swapped as the checkup suggested" },
+  "prep.check.benchShort": { zh: "替补未带满 {n}/{max}", en: "Bench not full {n}/{max}" },
+  "prep.check.more": { zh: "另有 {n} 条提醒", en: "{n} more reminder(s)" },
+  "prep.check.roles": { zh: "职能 {n}/{total}", en: "Roles {n}/{total}" },
   "prep.members.empty": {
     zh: "尚未选择卡牌，点击或拖拽左侧卡牌加入编队。",
     en: "No cards selected yet. Click or drag cards from the left to form a team.",
@@ -281,11 +290,11 @@ export const expedition = {
     en: "Less than 1 hour left in this period. If unfinished, it settles automatically and rewards are sent by mail.",
   },
   "prep.act.aria": { zh: "快捷配队", en: "Quick lineup" },
-  "prep.act.applyDeck": { zh: "套用主卡组", en: "Apply main deck" },
+  "prep.act.applyDeck": { zh: "套用主卡组", en: "Use deck" },
   "prep.act.noDeck": { zh: "当前尚未配置主卡组", en: "No main deck set yet" },
   "prep.act.applyDeckTitle": { zh: "套用当前主卡组（{n} 张）", en: "Apply the current main deck ({n} cards)" },
-  "prep.act.oneClick": { zh: "一键配队", en: "Auto lineup" },
-  "prep.act.autoPick": { zh: "自动选最强", en: "Pick strongest" },
+  "prep.act.oneClick": { zh: "一键配队", en: "Auto" },
+  "prep.act.autoPick": { zh: "自动选最强", en: "Pick best" },
   "prep.act.clear": { zh: "清空", en: "Clear" },
   "prep.confirm.title": { zh: "确认出征？", en: "Start expedition?" },
   "prep.confirm.map": { zh: "地图", en: "Map" },
@@ -301,6 +310,13 @@ export const expedition = {
   "prep.drag.toStarter": { zh: "放入 首发 {n}", en: "Place in starter {n}" },
   "prep.drag.toBench": { zh: "加入 替补阵容", en: "Add to bench" },
   "prep.drag.toPool": { zh: "松手下场", en: "Release to bench" },
+  "prep.tag.fights": { zh: "{n} 场战斗", en: "{n} battles" },
+  "prep.tag.deck": { zh: "带 {deck} 张，首发 {slots}", en: "{deck} cards, {slots} starters" },
+  "prep.intro.more": { zh: "展开", en: "More" },
+  "prep.intro.less": { zh: "收起", en: "Less" },
+  "prep.power.starter": { zh: "首发", en: "Starters" },
+  "prep.fact.difficulty": { zh: "难度建议", en: "Suggested difficulty" },
+  "prep.fact.squad": { zh: "配队推荐", en: "Recommended team" },
 
   // ───── 2. 远征大厅与地图列表（exp.*）─────
   "exp.kind.main": { zh: "主线", en: "Main" },
@@ -601,13 +617,7 @@ export const expedition = {
   "banner.step": { zh: "第 {n} 步", en: "Step {n}" },
   "banner.settleClear": { zh: "通关结算", en: "Clear & settle" },
 
-  // ───── 10. 出征卡牌经验（cardexp.*）─────
-  "cardexp.head": { zh: "出征卡牌经验成长", en: "Expedition card XP growth" },
-  "cardexp.each": { zh: "每张 +{n} EXP", en: "+{n} EXP each" },
-  "cardexp.canUpgrade": { zh: "可升至 Lv.{lv}（+{n} 级）", en: "Can reach Lv.{lv} (+{n} levels)" },
-  "cardexp.barAria": { zh: "{name} 经验进度 {pct}%", en: "{name} XP {pct}%" },
-
-  // ───── 11. 出征阵容抽屉（drawer.*）─────
+  // ───── 10. 出征阵容抽屉（drawer.*）─────
   "drawer.main": { zh: "主力", en: "Main" },
   "drawer.bench": { zh: "备选", en: "Bench" },
   "drawer.lootNote": {
@@ -622,7 +632,7 @@ export const expedition = {
   "drawer.objMet": { zh: "已达成 ✓", en: "Done ✓" },
   "drawer.objPending": { zh: "进行中", en: "In progress" },
 
-  // ───── 12. 远征页确认弹窗（page.*）─────
+  // ───── 11. 远征页确认弹窗（page.*）─────
   "page.abandonTitle": { zh: "确认放弃？", en: "Abandon expedition?" },
   "page.abandonBody": {
     zh: "放弃「{name}」后不会得到任何奖励，已攒下的途中战利品也会清空，锁定卡牌将立即解除锁定。",
@@ -634,25 +644,36 @@ export const expedition = {
   "page.opFailed": { zh: "远征操作未完成", en: "Expedition action failed" },
   "page.gotIt": { zh: "知道了", en: "Got it" },
 
-  // ───── 13. 远征结算（settle.*）─────
-  "settle.eyebrow": { zh: "远征结束", en: "Expedition over" },
-  "settle.end.cleared": { zh: "通关结算", en: "Cleared" },
-  "settle.end.early": { zh: "到此结算", en: "Settled early" },
-  "settle.end.abandoned": { zh: "已放弃", en: "Abandoned" },
-  "settle.end.expired": { zh: "到期结算", en: "Expired" },
-  "settle.stars": { zh: "{got} / {max} 星", en: "{got} / {max} stars" },
+  // ───── 12. 远征结算（settle.*）─────
   "settle.threat": { zh: "威胁 {tier} 档", en: "Threat tier {tier}" },
-  "settle.noTier": { zh: "未达档位", en: "No tier reached" },
   "settle.objectives": { zh: "通关目标", en: "Objectives" },
   "settle.met": { zh: "达成", en: "Met" },
   "settle.unmet": { zh: "未达成", en: "Not met" },
-  "settle.rewards": { zh: "获得奖励", en: "Rewards" },
-  "settle.noReward": { zh: "这次没有拿到奖励。", en: "No rewards this time." },
-  "settle.viaMail": { zh: "奖励已通过邮件发放。", en: "Rewards were sent by mail." },
-  "settle.cardExp": { zh: "出征卡牌经验成长", en: "Card EXP gained" },
-  "settle.back": { zh: "回到远征大厅", en: "Back to expedition lobby" },
+  "settle.title.cleared": { zh: "远征通关", en: "Cleared!" },
+  "settle.title.early": { zh: "提前结算", en: "Settled early" },
+  "settle.title.abandoned": { zh: "远征放弃", en: "Abandoned" },
+  "settle.title.expired": { zh: "远征到期", en: "Time’s up" },
+  "settle.battleStars": { zh: "战斗星 {got} / {max}", en: "Battle stars {got} / {max}" },
+  "settle.time": { zh: "用时 {time}", en: "Time {time}" },
+  "settle.time.m": { zh: "{m} 分", en: "{m} min" },
+  "settle.time.hm": { zh: "{h} 小时 {m} 分", en: "{h} h {m} min" },
+  "settle.time.dh": { zh: "{d} 天 {h} 小时", en: "{d} d {h} h" },
+  "settle.loot": { zh: "带走的奖励", en: "Rewards you keep" },
+  "settle.mailed": { zh: "已寄到邮箱", en: "Sent to your mailbox" },
+  "settle.playerExp": { zh: "玩家经验", en: "Player EXP" },
+  "settle.empty.cleared": { zh: "这张地图没有通关奖励。", en: "This map has no clear reward." },
+  "settle.empty.early": { zh: "出发后还没攒下战利品。", en: "No loot was collected after departing." },
+  "settle.empty.abandoned": { zh: "放弃不发奖励，出征的卡已经解锁。", en: "Abandoning gives no rewards. Your squad cards are unlocked." },
+  "settle.empty.expired": { zh: "到期时还没攒下战利品。", en: "No loot had been collected by the deadline." },
+  "settle.cards": { zh: "卡牌经验", en: "Card EXP" },
+  "settle.cardsEach": { zh: "每张 +{n}", en: "+{n} each" },
+  "settle.cardsReady": { zh: "每张 +{n} · {cards} 张可升级", en: "+{n} each · {cards} can level up" },
+  "settle.upTo": { zh: "可升到 Lv.{lv}", en: "Up to Lv.{lv}" },
+  "settle.again": { zh: "再来一次", en: "Run again" },
+  "settle.collect": { zh: "收下", en: "Collect" },
+  "settle.leave": { zh: "返回", en: "Back" },
 
-  // ───── 14. 远征群聊（chat.*）─────
+  // ───── 13. 远征群聊（chat.*）─────
   "chat.joined": { zh: "⚠ {name} 加入了群聊", en: "⚠ {name} joined the chat" },
   "chat.yourReply": { zh: "你的回答", en: "Your reply" },
   "chat.continue": { zh: "继续", en: "Continue" },
@@ -685,4 +706,34 @@ export const expedition = {
     zh: "这次远征已经结束，请刷新页面查看结算",
     en: "This expedition has ended. Refresh to see the results.",
   },
+
+  // ───── 14. 通关配队弹窗（clearTeams.*）─────
+  "clearTeams.title": { zh: "通关配队", en: "Winning lineups" },
+  "clearTeams.open": { zh: "通关配队", en: "Clears" },
+  "clearTeams.tab.mine": { zh: "我的", en: "Mine" },
+  "clearTeams.tab.others": { zh: "其他玩家", en: "Other players" },
+  "clearTeams.loading": { zh: "正在读取通关配队", en: "Loading winning lineups" },
+  "clearTeams.empty.mine": { zh: "还没有你的通关配队", en: "You have no winning lineups here yet" },
+  "clearTeams.empty.others": { zh: "还没有其他玩家的通关配队", en: "No winning lineups from other players yet" },
+  "clearTeams.outdated": { zh: "旧版本", en: "Old version" },
+  "clearTeams.order": { zh: "上场顺序", en: "Battle order" },
+  "clearTeams.apply": { zh: "套用", en: "Apply" },
+  "clearTeams.applied": { zh: "已套用 {name} 的通关配队", en: "Applied {name}’s winning lineup" },
+  "clearTeams.badge.missing": { zh: "缺", en: "Missing" },
+  "clearTeams.badge.unusable": { zh: "不可用", en: "Blocked" },
+  "clearTeams.reason.missing": { zh: "缺 {n} 张", en: "{n} missing" },
+  "clearTeams.reason.absent": { zh: "{n} 张不在当前卡册", en: "{n} not in your current album" },
+  "clearTeams.reason.listed": { zh: "{n} 张已上架", en: "{n} listed on the market" },
+  "clearTeams.reason.busy": { zh: "{n} 张出征中", en: "{n} on expedition" },
+  "clearTeams.reason.points": {
+    zh: "点数不够：需要 {cost}，当前 {points}",
+    en: "Not enough points: need {cost}, have {points}",
+  },
+  "clearTeams.replace.title": { zh: "替换现在的阵容？", en: "Replace your current lineup?" },
+  "clearTeams.replace.body": {
+    zh: "阵容和点数分配会换成 {name} 的这一套。",
+    en: "Your lineup and point allocation will change to {name}’s setup.",
+  },
+  "clearTeams.replace.cancel": { zh: "取消", en: "Cancel" },
+  "clearTeams.replace.ok": { zh: "替换", en: "Replace" },
 } satisfies SectionDict
