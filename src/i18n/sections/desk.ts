@@ -796,83 +796,6 @@ export const desk = {
     zh: "清空筛选",
     en: "Clear filters",
   },
-  // expedition/Settlement.tsx
-  "desk.expedition.endCleared": {
-    zh: "通关结算",
-    en: "Cleared",
-  },
-  "desk.expedition.endEarly": {
-    zh: "中途结算",
-    en: "Settled early",
-  },
-  "desk.expedition.endAbandoned": {
-    zh: "已放弃",
-    en: "Abandoned",
-  },
-  "desk.expedition.endExpired": {
-    zh: "到期结算",
-    en: "Expired",
-  },
-  "desk.expedition.emptyCleared": {
-    zh: "这张地图没有通关奖励。",
-    en: "This map has no clear reward.",
-  },
-  "desk.expedition.emptyEarly": {
-    zh: "出发后还没攒下战利品。",
-    en: "No loot was collected after departing.",
-  },
-  "desk.expedition.emptyAbandoned": {
-    zh: "放弃不发奖励，出征的卡已经解锁。",
-    en: "Abandoning gives no rewards. Your squad cards are unlocked.",
-  },
-  "desk.expedition.emptyExpired": {
-    zh: "到期时还没攒下战利品。",
-    en: "No loot had been collected by the deadline.",
-  },
-  "desk.expedition.settleAria": {
-    zh: "远征结算",
-    en: "Expedition settlement",
-  },
-  "desk.expedition.eyebrow": {
-    zh: "远征结束",
-    en: "Expedition over",
-  },
-  "desk.expedition.starsThreat": {
-    zh: "{stars} / {maxStars} 星 · 威胁 {tier}",
-    en: "{stars} / {maxStars} stars · Threat {tier}",
-  },
-  "desk.expedition.objectives2": {
-    zh: "通关目标",
-    en: "Objectives",
-  },
-  "desk.expedition.met": {
-    zh: "达成",
-    en: "Met",
-  },
-  "desk.expedition.unmet": {
-    zh: "未达成",
-    en: "Not met",
-  },
-  "desk.expedition.rewards": {
-    zh: "获得奖励",
-    en: "Rewards",
-  },
-  "desk.expedition.viaMailNote": {
-    zh: "奖励已经寄到邮箱，在账号面板的邮箱里领取。",
-    en: "Rewards have been sent to your mailbox. Claim them from the mailbox in the Account panel.",
-  },
-  "desk.expedition.cardExpAria": {
-    zh: "出征卡牌经验成长",
-    en: "Card EXP gained",
-  },
-  "desk.expedition.collectBack": {
-    zh: "收下，回到地图台",
-    en: "Collect and return to the map table",
-  },
-  "desk.expedition.backToMapTable": {
-    zh: "回到地图台",
-    en: "Back to the map table",
-  },
   // expedition/cards.ts
   "desk.expedition.albumCountChanged": {
     zh: "卡册数量已变化，请重新读取",
@@ -940,11 +863,6 @@ export const desk = {
   "desk.expedition.cardSlot": {
     zh: "，在第 {id} 格",
     en: ", slot {id}",
-  },
-  // expedition/Settlement.tsx
-  "desk.expedition.tierNone": {
-    zh: "未达档位",
-    en: "none",
   },
 
   // ───── 6. 卡册、卡组、背包、图鉴、卡牌详情（desk.cards.*）─────
@@ -1552,12 +1470,12 @@ export const desk = {
     en: "Universal currency",
   },
   "desk.cards.coinFrom": {
-    zh: "任务、补给箱、远征、在市场卖卡",
-    en: "Quests, supply crates, expeditions, selling cards on the market",
+    zh: "任务、补给箱、远征",
+    en: "Quests, supply crates, expeditions",
   },
   "desk.cards.coinUse": {
-    zh: "洗技能、在市场买卡、商店",
-    en: "Rerolling skills, buying cards on the market, the shop",
+    zh: "洗技能、商店",
+    en: "Rerolling skills, the shop",
   },
   "desk.cards.essenceWhat": {
     zh: "镀闪用的材料",
@@ -4271,12 +4189,12 @@ export const desk = {
     en: "osu! account",
   },
   "desk.player.osuConnectedNote": {
-    zh: "已连接，市场可以买卖",
-    en: "Connected. You can trade on the market.",
+    zh: "已连接，可以聊天发言",
+    en: "Connected. You can post in chat.",
   },
   "desk.player.osuLinkNote": {
-    zh: "绑定后可用市场，并领取本体卡",
-    en: "Link to use the market and claim your signature card",
+    zh: "绑定后可以聊天发言，并领取本体卡",
+    en: "Link to post in chat and claim your signature card",
   },
   "desk.player.connected": {
     zh: "已连接",
@@ -4526,8 +4444,8 @@ export const desk = {
     en: "No records yet",
   },
   "desk.player.emptyHint": {
-    zh: "开包、战斗、市场买卖之后会记在这里。",
-    en: "Packs, battles and market trades will be logged here.",
+    zh: "开包、战斗之后会记在这里。",
+    en: "Packs and battles will be logged here.",
   },
   "desk.player.listAria": {
     zh: "流水列表",

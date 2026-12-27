@@ -658,6 +658,9 @@ export function TutorialOverlay({
   const [inviteOpen, setInviteOpen] = useState(
     () => typeof document !== "undefined" && !!document.querySelector(".invite-modal")
   )
+  const [battleResultOpen, setBattleResultOpen] = useState(
+    () => typeof document !== "undefined" && !!document.querySelector(".st-in.br")
+  )
   const [suspendedSkipOpen, setSuspendedSkipOpen] = useState(false)
   const [rawUsername, setRawUsername] = useState<string | null>(null)
   useEffect(() => {
@@ -771,10 +774,11 @@ export function TutorialOverlay({
       count: starterPackCount ?? 0,
     })
   }, [activeRawScript, detailOpen, t, displayUsername, starterPackCount])
-  // 开包动画 / 拆邀请函弹窗 / 远征局内或战前准备阶段已看完引导期间先收起引导层
+  // 开包动画 / 拆邀请函弹窗 / 战斗结算 / 远征局内或战前准备阶段已看完引导期间先收起引导层
   const layerHidden =
     suspended ||
     inviteOpen ||
+    battleResultOpen ||
     (activeStep === "prologue" && (runMounted || fightScreenMounted) && !inPrologueFlatSub)
   const visible = !!userId && !!script
   const waitingExternal = visible && !layerHidden && script.advanceOn === "external"
@@ -789,6 +793,8 @@ export function TutorialOverlay({
     step: "idle",
     line: 0,
   })
+  // 战斗结算会卸载对话框，记下战斗讲解的行号，重打时接着讲
+  const [savedFightLine, setSavedFightLine] = useState(0)
   const [targetMissing, setTargetMissing] = useState(false)
   const [levelFlash, setLevelFlash] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
@@ -812,18 +818,21 @@ export function TutorialOverlay({
   const initialLineIndex =
     activeStep === "card-train" && detailOpen && savedTrainLine.step === "card-train"
       ? savedTrainLine.line
-      : 0
+      : inFightSubGuide
+        ? savedFightLine
+        : 0
   const effectiveLineIndex =
     lineState.key === dialogueKey ? lineState.index : initialLineIndex
 
   const handleLineChange = useCallback(
     (index: number) => {
       setLineState({ key: dialogueKey, index })
+      if (inFightSubGuide) setSavedFightLine(index)
       if (activeStep === "card-train" && detailOpen) {
         setSavedTrainLine({ step: activeStep, line: index })
       }
     },
-    [dialogueKey, activeStep, detailOpen]
+    [dialogueKey, activeStep, detailOpen, inFightSubGuide]
   )
 
   const activeLine =
@@ -984,6 +993,7 @@ export function TutorialOverlay({
     const syncDetailDom = () => {
       setCardDetailOpen(!!document.querySelector(".card-detail:not(.is-closing)"))
       setInviteOpen(!!document.querySelector(".invite-modal"))
+      setBattleResultOpen(!!document.querySelector(".st-in.br"))
       setPrepMounted(!!document.querySelector('[data-tutorial-id="prep-lineup"]'))
       setRunMounted(!!document.querySelector(".xp-run"))
       setChatModalOpen(!!document.querySelector(".xp-chat-modal, .xp-lineup-dialog"))
@@ -1105,8 +1115,7 @@ export function TutorialOverlay({
     let frame = 0
     let last = 0
     let missingSince = 0
-    const update = (now: number) => {
-      frame = window.requestAnimationFrame(update)
+    const measure = (now: number) => {
       if (now - last < 120) return
       last = now
       const id = resolveTargetId()
@@ -1138,9 +1147,20 @@ export function TutorialOverlay({
         return next
       })
     }
+    const update = (now: number) => {
+      frame = window.requestAnimationFrame(update)
+      measure(now)
+    }
     frame = window.requestAnimationFrame(update)
-    return () => window.cancelAnimationFrame(frame)
-  }, [script, layerHidden, deferTarget, resolveTargetId])
+    // 结算切换讲解目标时先量一次，标签页暂停出帧也能拿到新目标。
+    const firstMeasure = inSettleSubGuide || inSettleWait
+      ? window.setTimeout(() => measure(performance.now()), 0)
+      : null
+    return () => {
+      window.cancelAnimationFrame(frame)
+      if (firstMeasure !== null) window.clearTimeout(firstMeasure)
+    }
+  }, [script, layerHidden, deferTarget, resolveTargetId, inSettleSubGuide, inSettleWait])
 
   const asideNode = aside
     ? createPortal(
@@ -1161,7 +1181,7 @@ export function TutorialOverlay({
   }
 
   if (!visible || !script || layerHidden) {
-    if (layerHidden && userId && rawScript) {
+    if (layerHidden && !battleResultOpen && userId && rawScript) {
       return (
         <>
           {asideNode}

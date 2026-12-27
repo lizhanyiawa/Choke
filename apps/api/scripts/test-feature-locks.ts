@@ -198,7 +198,7 @@ await test("出征：没完成引导时主线被拒，日常和周常不设限�
   const body = (mapId: string) => ({
     mapId,
     cardIds: [1],
-    allocation: { slots: 4, apUpgrade: false, maxRarity: "L" },
+    allocation: { slots: 4, apUpgrade: false, swapUnlockTurn: 8 },
   })
   const main = await call(user, "POST", base, body("test-trial"))
   assert.ok(isLocked(main), JSON.stringify(main.body))
@@ -265,7 +265,7 @@ await test("地图列表：主线按 order 排序，通关上一章后才解锁�
   const body = (mapId: string) => ({
     mapId,
     cardIds: [1],
-    allocation: { slots: 4, apUpgrade: false, maxRarity: "L" },
+    allocation: { slots: 4, apUpgrade: false, swapUnlockTurn: 8 },
   })
   const rejected = await call(user, "POST", `/users/${user}/expeditions`, body("story-ch1"))
   assert.equal(rejected.status, 409, JSON.stringify(rejected.body))

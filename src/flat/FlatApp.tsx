@@ -9,22 +9,14 @@ import {
   useRef,
   useState,
   type ComponentType,
-  type CSSProperties,
 } from "react"
 import { LuHouse, LuLock } from "react-icons/lu"
 
-import { MARKET_CLOSED_MESSAGE, MARKET_ENABLED } from "@choke/shared/feature-flags"
+import { MARKET_ENABLED } from "@choke/shared/feature-flags"
 import { playSfx } from "@/audio/sfx"
 import { PageLoading } from "@/components/PageLoading"
 import { useDeskSession } from "@/desk/session/useDeskSession"
 import { useT } from "@/i18n/messages"
-import {
-  TRIANGLE_AMBIENT,
-  TRIANGLE_OPACITY,
-  TRIANGLE_SIZE,
-  usePercent,
-  useTriangleCount,
-} from "@/quality"
 import {
   refreshProgress,
   useProgressSynced,
@@ -35,7 +27,7 @@ import { useUnlockToasts } from "@/tutorial/unlock-toast"
 import { featureLockHint, featureLockTag } from "@/tutorial/unlocks"
 
 import { CardPageTabs } from "./cards/CardPages"
-import { RAIL_GROUPS } from "./nav-items"
+import { CARD_PAGES, RAIL_GROUPS } from "./nav-items"
 import { FlatContext, type FlatContextValue, type Notify } from "./context"
 import { Link } from "./Link"
 import { BottomDock, ChatLauncher, TabBar } from "./Nav"
@@ -51,8 +43,8 @@ import {
   type FlatRouteId,
 } from "./router"
 import { useAmbientColor } from "./ui/ambient"
+import { BackgroundTriangles } from "./ui/BackgroundTriangles"
 import { LobbyBackdrop } from "./ui/LobbyBackdrop"
-import { pickTriangles } from "./ui/bgTriangles"
 import { clearWorkbenchTint, WorkbenchAmbient } from "./ui/WorkbenchAmbient"
 import { isWorkbenchRoute, WB_EXIT_MS } from "./ui/workbenchThemes"
 import { Topbar } from "./Topbar"
@@ -68,7 +60,7 @@ import "./pages/arcade-lobby.css"
 import "./arcade-ui.css"
 // 手机固定底栏（照导航球的样子），排在大厅样式之后
 import "./tab-bar.css"
-// 七个子页（商店 / 市场 / 背包 / 补给 / 任务 / 成就 / 更多）的「远征工作台」底座，全是 opt-in 的 .wb-* 新类
+// 子页（商店 / 市场 / 聊天 / 补给 / 任务 / 推歌 / 成就 / 更多）的「远征工作台」底座，全是 opt-in 的 .wb-* 新类
 import "./ui/workbench.css"
 
 // 页面按路由拆成单独的 chunk：进首页不用下载远征、市集等页面的代码；切页时利用退场动画预取目标页面
@@ -90,6 +82,8 @@ const pageLoaders = {
     import("./packs/BackpackPage").then((m) => ({ default: m.BackpackPage })),
   quests: () =>
     import("./quests/QuestsPage").then((m) => ({ default: m.QuestsPage })),
+  daily: () =>
+    import("./quests/OsuDailyPage").then((m) => ({ default: m.OsuDailyPage })),
   achievements: () =>
     import("./quests/AchievementsPage").then((m) => ({
       default: m.AchievementsPage,
@@ -114,24 +108,14 @@ const LOBBY_BG_ROUTES = new Set<FlatRouteId>([
   "codex",
   "supply",
   "quests",
+  "daily",
   "achievements",
   "market",
+  "modChips",
   "shop",
   "chat",
   "account",
 ])
-
-/** 个数越多，三角形整体越大：16 个起放大到 1.7 倍，28 个起放大到 2.6 倍，50 个时能大面积盖住背景 */
-function triangleScale(count: number) {
-  return count >= 28 ? 2.6 : count >= 16 ? 1.7 : 1
-}
-
-/** 把 percent% 的位置均匀地标成氛围色，而不是挤在前面 */
-function isAmbientSlot(idx: number, percent: number) {
-  return (
-    Math.floor(((idx + 1) * percent) / 100) > Math.floor((idx * percent) / 100)
-  )
-}
 
 const ChatPage = lazy(pageLoaders.chat)
 const PAGES: Record<FlatRouteId, ComponentType> = {
@@ -144,16 +128,20 @@ const PAGES: Record<FlatRouteId, ComponentType> = {
   codex: lazy(pageLoaders.codex),
   backpack: lazy(pageLoaders.backpack),
   quests: lazy(pageLoaders.quests),
+  daily: lazy(pageLoaders.daily),
   achievements: lazy(pageLoaders.achievements),
   shop: lazy(pageLoaders.shop),
   market: lazy(pageLoaders.market),
+  // 永远显示「暂未开放」，走不到这里
+  modChips: () => null,
   chat: ChatPage,
   expedition: lazy(pageLoaders.expedition),
   account: lazy(pageLoaders.account),
 }
 
 const CardInspectPage = lazy(pageLoaders.cardInspect)
-const PAGE_ITEMS = RAIL_GROUPS.flat()
+// 图鉴和预设队不在导航组里，直接输地址也要守同一套锁
+const PAGE_ITEMS = [...RAIL_GROUPS.flat(), ...CARD_PAGES]
 
 /** 进度多久取不回来就给「重试」 */
 const SLOW_MS = 8000
@@ -206,6 +194,10 @@ export function FlatApp() {
     },
     [userId, setPackState]
   )
+  const isActive = useCallback(
+    () => userId !== null && activeUserId.current === userId,
+    [userId]
+  )
   const reloadPacks = useCallback(() => {
     if (userId && activeUserId.current === userId) refreshPacks()
   }, [userId, refreshPacks])
@@ -247,6 +239,7 @@ export function FlatApp() {
         refreshUser={refreshUser}
         refreshPacks={reloadPacks}
         setPacks={setPacks}
+        isActive={isActive}
         logout={logout}
       />
     )
@@ -304,6 +297,7 @@ type ShellProps = Pick<
   | "refreshUser"
   | "refreshPacks"
   | "setPacks"
+  | "isActive"
   | "logout"
 >
 
@@ -316,6 +310,7 @@ function FlatShell({
   refreshUser,
   refreshPacks,
   setPacks,
+  isActive,
   logout,
 }: ShellProps) {
   const route = useRoute()
@@ -326,11 +321,18 @@ function FlatShell({
     onOpen: (feature) =>
       navigate(FLAT_ROUTES[FEATURE_ROUTE[feature] ?? "home"]),
   })
-  const triangleCount = useTriangleCount()
-  const sizePercent = usePercent(TRIANGLE_SIZE)
-  const opacityPercent = usePercent(TRIANGLE_OPACITY)
-  const ambientPercent = usePercent(TRIANGLE_AMBIENT)
   useAmbientColor()
+
+  useEffect(() => {
+    const root = document.documentElement
+    const sync = () => root.toggleAttribute("data-flat-tab-hidden", document.hidden)
+    sync()
+    document.addEventListener("visibilitychange", sync)
+    return () => {
+      document.removeEventListener("visibilitychange", sync)
+      root.removeAttribute("data-flat-tab-hidden")
+    }
+  }, [])
 
   const [initialEnter, setInitialEnter] = useState(true)
   useEffect(() => {
@@ -521,6 +523,7 @@ function FlatShell({
       refreshUser,
       refreshPacks,
       setPacks,
+      isActive,
       routePhase,
       logout,
     }),
@@ -535,6 +538,7 @@ function FlatShell({
       refreshUser,
       refreshPacks,
       setPacks,
+      isActive,
       routePhase,
       logout,
     ]
@@ -542,19 +546,28 @@ function FlatShell({
 
   const Page = PAGES[renderedRoute]
   const t = useT()
-  const item = PAGE_ITEMS.find((entry) => entry.route === renderedRoute)
+  // 推歌页不在导航里，是任务下面的一页：锁不锁跟着任务走
+  const itemRoute = renderedRoute === "daily" ? "quests" : renderedRoute
+  const item = PAGE_ITEMS.find((entry) => entry.route === itemRoute)
   // 任务页自己管理锁定状态；新页面直接访问也要遵守导航上的同一套条件。
-  const marketClosed = renderedRoute === "market" && !MARKET_ENABLED
-  const lock = marketClosed
-    ? MARKET_CLOSED_MESSAGE
+  const closedName =
+    renderedRoute === "market" && !MARKET_ENABLED
+      ? t("nav.market")
+      : renderedRoute === "modChips"
+        ? t("backpack.chips")
+        : null
+  const lock = closedName
+    ? t("lock.closed", { name: closedName })
     : item?.feature && renderedRoute !== "quests"
       ? featureLockHint(item.feature, progress)
       : null
-  const lockTag = marketClosed
-    ? "暂未开放"
+  const lockTag = closedName
+    ? t("lock.closedTag")
     : lock && item?.feature
       ? featureLockTag(item.feature, progress)
       : null
+  // 关掉的页面不在导航表里，名字单独给
+  const lockTitle = closedName ?? (item && t(item.labelKey))
   const isHome = renderedRoute === "home" && !lock
   const isExpedition = renderedRoute === "expedition" && !lock
   const isPacks = renderedRoute === "packs" && !lock
@@ -574,48 +587,7 @@ function FlatShell({
         {hasLobbyBg && (
           <LobbyBackdrop userId={user.id} questsLocked={questsLocked} />
         )}
-        <div
-          className="arcade-lobby__bg-tris"
-          style={
-            {
-              "--tri-scale": (triangleScale(triangleCount) * sizePercent) / 100,
-            } as CSSProperties
-          }
-          aria-hidden
-        >
-          {pickTriangles(triangleCount).map((tri, idx) => (
-            <svg
-              key={tri.id}
-              className={[
-                "arcade-bg-tri",
-                tri.pink && "is-pink",
-                isAmbientSlot(idx, ambientPercent) && "is-ambient",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-              viewBox="0 0 100 100"
-              fill="none"
-              style={
-                {
-                  "--tri-x": `${tri.x}%`,
-                  "--tri-size": `${tri.size}px`,
-                  "--tri-dur": `${tri.dur}s`,
-                  "--tri-delay": `${tri.delay}s`,
-                  "--tri-rest-y": `${tri.restY}vh`,
-                } as CSSProperties
-              }
-            >
-              <polygon
-                points="50,6 96,90 4,90"
-                fill="currentColor"
-                fillOpacity={Math.min(
-                  0.9,
-                  (tri.opacity * opacityPercent) / 100
-                )}
-              />
-            </svg>
-          ))}
-        </div>
+        <BackgroundTriangles />
         <div className="arcade-lobby__vignette" aria-hidden />
         <WorkbenchAmbient
           route={route}
@@ -645,7 +617,7 @@ function FlatShell({
         >
           {lock ? (
             // 页名已经在顶栏的斜杠面包屑里，这里不再放大标题，只留地标名给读屏
-            <section className="arc-page" aria-label={item && t(item.labelKey)}>
+            <section className="arc-page" aria-label={lockTitle}>
               {(renderedRoute === "album" ||
                 renderedRoute === "deck" ||
                 renderedRoute === "codex") && <CardPageTabs />}
@@ -653,7 +625,7 @@ function FlatShell({
                 <span className="arc-empty__icon" aria-hidden>
                   <LuLock />
                 </span>
-                <p className="arc-empty__title">{item && t(item.labelKey)}</p>
+                <p className="arc-empty__title">{lockTitle}</p>
                 {lockTag && (
                   <span className="arc-pill arc-pill--purple">{lockTag}</span>
                 )}
