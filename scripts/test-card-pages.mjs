@@ -15,7 +15,7 @@ const originalFetch = globalThis.fetch
 try {
   // 远征不保留原始技能和装备数组，卡组详情仍能拿到原行。
   const fields = {
-    userCardId: 10, name: "测试卡", job: "mage", rarity: "C", level: 1, pp: "125",
+    userCardId: 10, uuid: undefined, name: "测试卡", job: "mage", rarity: "C", level: 1, pp: "125",
     country: "JP", foil: true, cardType: "mirror", listed: true, locked: true,
   }
   const card = { ...fields, id: "mirror-10", no: 1, total: 1, constellation: 1, chips: [], skillRefs: [] }

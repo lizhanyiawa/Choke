@@ -154,7 +154,13 @@ export function NavEntry({
         aria-current={(current ?? item.route === route) ? "page" : undefined}
         data-sfx="tab"
         data-telemetry={`nav.${item.id}`}
-        data-tutorial-id={item.route === "expedition" ? "flat-expedition-entry" : undefined}
+        data-tutorial-id={
+          item.route === "expedition"
+            ? "flat-expedition-entry"
+            : item.route === "packs"
+              ? "flat-packs-entry"
+              : undefined
+        }
       >
         {children}
       </Link>
@@ -363,6 +369,7 @@ export function BottomDock() {
           ref={orbRef}
           type="button"
           className="arc-dock__orb"
+          data-tutorial-id="flat-nav-orb"
           aria-expanded={expanded}
           aria-controls={drawerId}
           aria-label={expanded ? "收起导航栏" : "展开导航栏（可拖动位置）"}

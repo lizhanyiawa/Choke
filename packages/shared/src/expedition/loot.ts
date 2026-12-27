@@ -64,6 +64,46 @@ export function keepExpOnly(reward: Reward | undefined | null): Reward | undefin
   return Object.keys(out).length > 0 ? out : undefined
 }
 
+/**
+ * 主线重复通关/高威胁度补差额：
+ * - 经验（playerExp / cardExp / expPool）每次都按当前 lootMult 全额给；
+ * - 非经验部分（金币 / 精华 / 物品 / 卡包）仅当 lootMult > prevLootMult 时补发差额，避免重复刷或低威胁首通亏奖励；
+ * - 整卡和芯片不随倍率放大，重复时不再发放。
+ */
+export function diffRepeatReward(
+  raw: Reward | undefined,
+  lootMult: number,
+  prevLootMult: number,
+): Reward | undefined {
+  if (!raw) return undefined
+  const scaledNew = scaleReward(raw, lootMult)
+  if (lootMult <= prevLootMult) return keepExpOnly(scaledNew)
+  const scaledPrev = scaleReward(raw, prevLootMult)
+  const out: Reward = {}
+  for (const key of ["playerExp", "cardExp", "expPool"] as const) {
+    if (scaledNew[key]) out[key] = scaledNew[key]
+  }
+  for (const key of ["coins", "essence"] as const) {
+    const diff = (scaledNew[key] ?? 0) - (scaledPrev[key] ?? 0)
+    if (diff > 0) out[key] = diff
+  }
+  if (scaledNew.items?.length) {
+    const prevMap = new Map(scaledPrev.items?.map((i) => [i.itemId, i.count]) ?? [])
+    const items = scaledNew.items
+      .map((i) => ({ itemId: i.itemId, count: i.count - (prevMap.get(i.itemId) ?? 0) }))
+      .filter((i) => i.count > 0)
+    if (items.length > 0) out.items = items as Reward["items"]
+  }
+  if (scaledNew.packs?.length) {
+    const prevMap = new Map(scaledPrev.packs?.map((p) => [p.pool, p.count]) ?? [])
+    const packs = scaledNew.packs
+      .map((p) => ({ pool: p.pool, count: p.count - (prevMap.get(p.pool) ?? 0) }))
+      .filter((p) => p.count > 0)
+    if (packs.length > 0) out.packs = packs
+  }
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
 export interface RollOptions {
   /** 远征种子 */
   seed: string
@@ -75,9 +115,11 @@ export interface RollOptions {
   firstClear?: boolean
   /** 档位掉落倍率：只放大固定和随机部分（主产），星级加成和首通奖励不放大 */
   lootMult?: number
+  /** 历史上已经领过的最高倍率（主线防刷 & 高威胁度补差额用；0 表示尚未领过） */
+  prevLootMult?: number
   /** 已领过一次性奖励的星级位掩码（bit 0/1/2 对应 1/2/3 星）；命中的星档仅保留经验 */
   claimedStarMask?: number
-  /** 主线非首次通关：fixed 与 random 仅保留经验，杜绝重复刷非经验掉落 */
+  /** 主线非首次通关：fixed 与 random 仅保留经验，或当 lootMult > prevLootMult 时补全差额 */
   repeatMainRun?: boolean
 }
 
@@ -88,15 +130,24 @@ export interface RollOptions {
 export function rollRewardTable(table: RewardTable, options: RollOptions): Reward {
   let stream = deriveStream(options.seed, options.stream)
   const lootMult = options.lootMult ?? 1
-  const mainFilter = (r: Reward | undefined) => (options.repeatMainRun ? keepExpOnly(r) : r)
-  const parts: (Reward | undefined)[] = [mainFilter(table.fixed && scaleReward(table.fixed, lootMult))]
+  const prevMult =
+    options.prevLootMult && options.prevLootMult > 0
+      ? options.prevLootMult
+      : options.repeatMainRun
+        ? 1
+        : 0
+  const resolveMain = (raw: Reward | undefined) => {
+    if (!raw) return undefined
+    return prevMult > 0 ? diffRepeatReward(raw, lootMult, prevMult) : scaleReward(raw, lootMult)
+  }
+  const parts: (Reward | undefined)[] = [resolveMain(table.fixed)]
 
   if (table.random) {
     for (let i = 0; i < table.random.rolls; i += 1) {
       const [next, roll] = nextRandom(stream)
       stream = next
       const picked = pickWeightedBy(table.random.entries, roll, (entry) => entry.weight).reward
-      parts.push(mainFilter(picked && scaleReward(picked, lootMult)))
+      parts.push(resolveMain(picked))
     }
   }
 

@@ -116,8 +116,8 @@ await test("回收：按稀有度给金币、每日 50 张全价超出按 25% �
     payload: { userCardIds: [trainedCard!.id] },
   })
   assert.equal(trainedRes.statusCode, 200)
-  // C 卡 40 级累计经验 14400（40000 * 0.36），25% 返还 = 3600，/ 1000 = +3 金币 => 基础 2 + 3 = 5
-  assert.equal(trainedRes.json().data.coinsGained, 5)
+  // C 卡 40 级累计经验 14400（40000 * 0.36），65% 返还 = 9360，/ 1000 = +9 金币 => 基础 2 + 9 = 11
+  assert.equal(trainedRes.json().data.coinsGained, 11)
   // NPC 回收不再返还经验池，只给金币
   assert.equal(trainedRes.json().data.expGained, 0)
   assert.equal(trainedRes.json().data.expPool, 0)
@@ -125,32 +125,21 @@ await test("回收：按稀有度给金币、每日 50 张全价超出按 25% �
   assert.equal(trainedWallet!.expPool, 0)
 })
 
-await test("卡牌 40+ 突破只收金币：40→41 扣 300 金币，不再要碎片", async () => {
-  assert.equal(breakthroughCoinCost(40), 300)
-  assert.equal(breakthroughCoinCost(50), 500)
-  assert.equal(breakthroughCoinCost(60), 500)
-  assert.equal(breakthroughCoinCost(70), 700)
+await test("卡牌 40+ 突破金币已取消：40→41 不扣金币，0 金币可直接升", async () => {
+  assert.equal(breakthroughCoinCost(40), 0)
+  assert.equal(breakthroughCoinCost(50), 0)
+  assert.equal(breakthroughCoinCost(60), 0)
+  assert.equal(breakthroughCoinCost(70), 0)
   assert.equal(breakthroughCoinCost(30), 0)
 
   const userId = "p1-bt-user"
-  await db.insert(users).values({ id: userId, username: userId, coins: 200, tutorialDone: true, playerLevel: 60 })
+  await db.insert(users).values({ id: userId, username: userId, coins: 0, tutorialDone: true, playerLevel: 60 })
   await db.insert(cards).values({ id: "p1-bt-c", name: "突破卡", rarity: "C", job: "tank", no: 1, total: 1 })
   const [uc] = await db
     .insert(userCards)
     .values({ userId, cardId: "p1-bt-c", level: 40, exp: 1000, serial: 1 })
     .returning()
 
-  // 金币不足 300 时被拦截
-  const failCoinRes = await app.inject({
-    method: "POST",
-    url: `/users/${userId}/cards/${uc!.id}/level`,
-    headers: auth(userId),
-  })
-  assert.equal(failCoinRes.statusCode, 400)
-  assert.equal(failCoinRes.json().error.code, "not_enough_coins")
-
-  // 补足金币后直接突破成功，不需要碎片
-  await db.update(users).set({ coins: 500 }).where(eq(users.id, userId))
   const okRes = await app.inject({
     method: "POST",
     url: `/users/${userId}/cards/${uc!.id}/level`,
@@ -158,9 +147,8 @@ await test("卡牌 40+ 突破只收金币：40→41 扣 300 金币，不再要�
   })
   assert.equal(okRes.statusCode, 200)
   assert.equal(okRes.json().data.card.level, 41)
-  assert.equal(okRes.json().data.coinsSpent, 300)
-  assert.equal(okRes.json().data.coins, 200)
-
+  assert.equal(okRes.json().data.coinsSpent, 0)
+  assert.equal(okRes.json().data.coins, 0)
 })
 
 await test("商店：周限购、碎片赌箱、限量兑换，余额不够不误扣", async () => {
@@ -321,7 +309,7 @@ await test("市场：±40% 价格带校验、7 天过期与成交历史", async 
   assert.equal(sellerAfterExp!.coins, sellerBeforeExp!.coins + 50)
 })
 
-await test("碎片+金币「逢 2 自选」洗技能：单卡独立计数、严格同品质碎片、第 2 次自选并归零", async () => {
+await test("碎片+金币「逢 5 自选」洗技能：单卡独立计数、严格同品质碎片、第 5 次自选并归零", async () => {
   const userId = "p1-reroll-user"
   await db.insert(users).values({ id: userId, username: userId, coins: 100, tutorialDone: true, playerLevel: 60 })
   await db.insert(cards).values([
@@ -352,7 +340,7 @@ await test("碎片+金币「逢 2 自选」洗技能：单卡独立计数、严�
   const heroInfo = await app.inject({ method: "GET", url: heroUrl, headers: auth(userId) })
   assert.equal(heroInfo.statusCode, 200)
   const heroState = heroInfo.json().data
-  assert.deepEqual(heroState.cost, { coins: 300, shards: 4, shardItemId: "shard-Prismatic" })
+  assert.deepEqual(heroState.cost, { coins: 300, shards: 1, shardItemId: "shard-Prismatic" })
   const heroRes = await app.inject({
     method: "POST",
     url: heroUrl,
@@ -383,7 +371,7 @@ await test("碎片+金币「逢 2 自选」洗技能：单卡独立计数、严�
   assert.equal(noShard.statusCode, 400)
   assert.equal(noShard.json().error.code, "not_enough_items")
 
-  // 未满 2 次不能提前自选
+  // 未满 5 次不能提前自选
   await db.insert(userItems).values({ userId, itemId: "shard-L", count: 24 })
   const earlySelect = await app.inject({
     method: "POST",
@@ -394,8 +382,8 @@ await test("碎片+金币「逢 2 自选」洗技能：单卡独立计数、严�
   assert.equal(earlySelect.statusCode, 400)
   assert.equal(earlySelect.json().error.code, "select_not_ready")
 
-  // 连续 1 次随机重洗：每次都不与原技能或另一槽重复，计数递增到 4
-  for (let i = 1; i <= 1; i += 1) {
+  // 连续 4 次随机重洗：每次都不与原技能或另一槽重复，计数递增到 4
+  for (let i = 1; i <= 4; i += 1) {
     const r = await app.inject({
       method: "POST",
       url: `/users/${userId}/cards/${lCard!.id}/reroll-skill`,
@@ -407,7 +395,7 @@ await test("碎片+金币「逢 2 自选」洗技能：单卡独立计数、严�
     assert.equal(d.mode, "random")
     assert.equal(d.skillRerollCount, i)
     assert.equal(d.coinsSpent, 150)
-    assert.equal(d.shardsSpent, 4)
+    assert.equal(d.shardsSpent, 2)
     assert.notEqual(d.newSkillId, d.previousSkillId)
     assert.notEqual(d.newSkillId, d.card.skillRefs[1].skillId)
   }
@@ -423,7 +411,7 @@ await test("碎片+金币「逢 2 自选」洗技能：单卡独立计数、严�
   const candidates: { id: string }[] = infoRes.json().data.candidates
   assert.ok(candidates.length > 0)
 
-  // 第 2 次不传 skillId 被拦截
+  // 第 5 次不传 skillId 被拦截
   const missingSelect = await app.inject({
     method: "POST",
     url: `/users/${userId}/cards/${lCard!.id}/reroll-skill`,
@@ -433,7 +421,7 @@ await test("碎片+金币「逢 2 自选」洗技能：单卡独立计数、严�
   assert.equal(missingSelect.statusCode, 400)
   assert.equal(missingSelect.json().error.code, "skill_id_required")
 
-  // 第 2 次传入候选池中的技能：自选成功且计数归零
+  // 第 5 次传入候选池中的技能：自选成功且计数归零
   const targetSkillId = candidates[0]!.id
   const selectRes = await app.inject({
     method: "POST",
@@ -448,8 +436,8 @@ await test("碎片+金币「逢 2 自选」洗技能：单卡独立计数、严�
   assert.equal(sd.card.skillRefs[0].skillId, targetSkillId)
   assert.equal(sd.skillRerollCount, 0)
   assert.equal(sd.selectReady, false)
-  assert.equal(sd.coins, 1000 - 150 * 2)
-  assert.equal(sd.items["shard-L"], 24 - 4 * 2)
+  assert.equal(sd.coins, 1000 - 150 * 5)
+  assert.equal(sd.items["shard-L"], 24 - 2 * 5)
 
   await db.update(users).set({ coins: 300 }).where(eq(users.id, userId))
   const rerollHero = () => app.inject({ method: "POST", url: heroUrl, headers: auth(userId), payload: { slot: 0 } })
@@ -461,8 +449,8 @@ await test("碎片+金币「逢 2 自选」洗技能：单卡独立计数、严�
   assert.equal(heroRoll.statusCode, 200)
   const hd = heroRoll.json().data
   assert.equal(hd.coins, 0)
-  assert.equal(hd.items["shard-Prismatic"], 1)
-  assert.equal(hd.items["shard-L"], 16)
+  assert.equal(hd.items["shard-Prismatic"], 4)
+  assert.equal(hd.items["shard-L"], 14)
   assert.equal(hd.skillRerollCount, 1)
   assert.ok(heroState.candidates.some((s: { id: string }) => s.id === hd.newSkillId))
   assert.equal(hd.card.skillRefs[0].skillId, hd.newSkillId)
@@ -577,9 +565,9 @@ await test("挂牌默认价：每个稀有度扣完挂牌税和成交税后都�
 await test("碎片与卡牌喂卡经验：按新 7x7 矩阵折算并扣除材料", async () => {
   const { cardFeedExpValue, shardFeedExpPerUnit } = await import("@choke/shared/progression")
   const { userItems } = await import("../src/db/schema")
-  assert.equal(shardFeedExpPerUnit("E", "C"), 360) // 200 * 1.80 (高3档)
+  assert.equal(shardFeedExpPerUnit("E", "C"), 240) // 200 * 1.20 (高3档)
   assert.equal(shardFeedExpPerUnit("C", "C"), 15)  // 15 * 1.00 (同档)
-  assert.equal(shardFeedExpPerUnit("C", "L"), 8)   // round(15 * 0.50) (低4档)
+  assert.equal(shardFeedExpPerUnit("C", "L"), 12)  // round(15 * 0.80) (低4档)
   assert.equal(cardFeedExpValue("R", 1, 0, "R"), 375) // 5 * 75
 
   const userId = "p1-feed-shards-user"
@@ -595,9 +583,9 @@ await test("碎片与卡牌喂卡经验：按新 7x7 矩阵折算并扣除材料
     payload: { shardRarity: "E", count: 2 },
   })
   assert.equal(res.statusCode, 200, res.body)
-  assert.equal(res.json().data.expGained, 720)
+  assert.equal(res.json().data.expGained, 480)
   assert.equal(res.json().data.items["shard-E"], 3)
-  assert.equal(res.json().data.card.exp, 720)
+  assert.equal(res.json().data.card.exp, 480)
 
   const feedCardRes = await app.inject({
     method: "POST",
@@ -607,7 +595,7 @@ await test("碎片与卡牌喂卡经验：按新 7x7 矩阵折算并扣除材料
   })
   assert.equal(feedCardRes.statusCode, 200, feedCardRes.body)
   assert.equal(feedCardRes.json().data.expGained, 75)
-  assert.equal(feedCardRes.json().data.card.exp, 795)
+  assert.equal(feedCardRes.json().data.card.exp, 555)
 })
 
 await test("狗粮候选：一次返回精简列表，库里直接排除不能吃的卡", async () => {

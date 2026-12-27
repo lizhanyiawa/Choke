@@ -189,6 +189,7 @@ export function BottomLeftHudBar({
             >
               快照存档 (3 槽)
             </button>
+            <hr className="xp-menu__sep" />
             <button
               type="button"
               role="menuitem"
@@ -211,6 +212,7 @@ export function BottomLeftHudBar({
             >
               {atEnd ? t("run.settleEnd") : t("run.settleEarly")}
             </button>
+            <hr className="xp-menu__sep" />
             <button
               type="button"
               role="menuitem"

@@ -17,7 +17,7 @@ const positiveInt = int.positive()
 const nonNegative = z.number().nonnegative()
 const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9-]*$/, "id 只能用字母、数字和连字符")
 const perRarity = <T extends z.ZodType>(value: T) => z.record(rarity, value)
-const levelCostMap = z.record(z.string().regex(/^[1-9][0-9]*$/, "突破等级必须是正整数"), positiveInt)
+const levelCostMap = z.record(z.string().regex(/^[1-9][0-9]*$/, "突破等级必须是正整数"), int.nonnegative())
 
 /** 升级曲线：[等级, 占满级总经验的比例]，分段线性 */
 const levelCurve = z
@@ -78,8 +78,8 @@ export const progressionSchema = z.strictObject({
     /** AP 上限：基础值，花 cost 点一次性升到 upgraded */
     ap: z.strictObject({ base: positiveInt, upgraded: positiveInt, cost: positiveInt }),
     /** 每多带 1 张装了 MOD 芯片的卡花的点数（0 张免费，最多 3 张） */
-    /** 稀有度权限：C、UC、R、E 免费；这三档按 L → Mythic → Prismatic 的顺序逐级解锁，前一档没点后一档不能点 */
-    rarityCosts: z.strictObject({ L: positiveInt, Mythic: positiveInt, Prismatic: positiveInt }),
+    /** 主动换人解锁回合档位：按默认（第 8 回合免费）→ 提前解锁（第 5 回合）→ 全回合（第 1 回合）排列 */
+    swapTiers: z.array(z.strictObject({ turn: positiveInt, cost: int.nonnegative() })).min(1),
     /** [玩家等级, 到这一级时一次性给的点数]；按等级累加 */
     pointsByLevel: z.array(z.tuple([positiveInt, positiveInt])).min(1),
   }),

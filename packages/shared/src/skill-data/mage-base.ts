@@ -18,7 +18,7 @@ export const MAGE_BASE_SKILLS: Record<string, SkillDef> = {
     turns: 2,
     target: "enemy",
     minRarity: "L",
-    desc: "1.35× 冰属性法术，附加【冻结】（冰伤+20%、25%行动失败）",
+    desc: "1.35× 冰属性法术，附加【冻结】（对敌冰伤 +20%；对我方则主动技 +1 AP 且无法抢攻）",
   }),
   warlock_starfire: S({
     id: "warlock_starfire",
@@ -53,6 +53,7 @@ export const MAGE_BASE_SKILLS: Record<string, SkillDef> = {
     comboThreshold: 5,
     comboDamageBonus: 0.35,
     target: "enemy",
+    minRarity: "L",
     desc: "3.9× 火属性究极奥义，附加【燃烧】；Combo ≥ 5 时伤害 +35% · 远征累积",
   }),
   warlock_lowhp: S({

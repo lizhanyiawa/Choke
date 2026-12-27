@@ -36,10 +36,11 @@ import {
   enemyDefence,
   enemySupportStatBonus,
   enemyWardFactor,
+  playerPoisonBoostMult,
   suppressionEffects,
 } from "./stats"
 import { refreshEnemyIntents, rollCardTriggers, ageSupports } from "./upkeep"
-import { activeWeaknesses, noteWeaknessHit, healParty, consumeEnemyBarrier, checkFleeTrigger } from "./damage"
+import { activeWeaknesses, noteWeaknessHit, healParty, consumeEnemyBarrier, consumePlayerBarrier, checkFleeTrigger } from "./damage"
 import type { EncounterDef } from "../content"
 import { addOrStackStatus, checkEnemyWakeUp } from "./status"
 
@@ -50,13 +51,37 @@ import { addOrStackStatus, checkEnemyWakeUp } from "./status"
  * 3. 主队开始消费 AP
  */
 export function runPlayerTurnStartSequence(state: BattleState) {
+  // 敌方处于【睡眠】时，跳过回合初自动支援攻击与迅捷抢攻，把破醒增伤权留给玩家手动操作
+  if (state.enemy.hardControl === "sleep") {
+    for (const support of state.playerSupports) support.triggered = false
+    return
+  }
   const summonerBonus = teamEffectSum(state.cards, "supportProcBonus")
   const procPenalty = suppressionEffects(state).supportProcPenalty
 
   for (const support of state.playerSupports) {
     support.triggered = false
     if (support.bannedTurns && support.bannedTurns > 0) continue
-    if (support.kind !== "attack") continue
+    if (support.kind === "assemble") {
+      const need = support.assembleNeed ?? 2
+      const prog = support.assembleProgress ?? 0
+      if (prog < need) {
+        support.assembleProgress = prog + 1
+        support.roleText = `组装中 (${support.assembleProgress}/${need})`
+        if (support.assembleProgress < need) continue
+        support.roleText = "组装完毕 · 每回合蓄能激活"
+      }
+      // 组装完毕：每回合自动回 1 AP 并触发一次攻击（若配置了 power）
+      state.ap = Math.min(state.apMax, state.ap + 1)
+      emit(state, { type: "ap", value: state.ap })
+      if (!(support.power && support.power > 0)) {
+        support.triggered = true
+        log(state, `⚙️【${support.name}】组装完成激活：回复 1 AP！`)
+        continue
+      }
+    } else if (support.kind !== "attack") {
+      continue
+    }
 
     const procRate = Math.max(0.05, Math.min(0.95, (support.procRate ?? SUPPORT_PROC_RATE) + summonerBonus - procPenalty))
     if (roll(state, "player") > procRate) continue
@@ -214,12 +239,13 @@ export function runPlayerTurnStartSequence(state: BattleState) {
 
 function applyPartyThorns(state: BattleState, primaryTarget: BattleCard): boolean {
   const partyThornsSupport = state.playerSupports.find((s) => s.kind === "thorns" && !s.bannedTurns)
-  const cardHasThorns = primaryTarget.statuses.some((s) => s.id === "thorns")
-  if ((!cardHasThorns && !partyThornsSupport) || state.enemy.hp <= 0) return false
+  const cardThorns = primaryTarget.statuses.find((s) => s.id === "thorns")
+  if ((!cardThorns && !partyThornsSupport) || state.enemy.hp <= 0) return false
+  const thornsRate = Math.max(cardThorns?.amount ?? 0, partyThornsSupport?.amount ?? 0) || 0.45
   const refInt = statOf(state, primaryTarget, "int")
   const reflectDmg = Math.max(
     50,
-    Math.round(refInt * 0.45 * (1 - mitigation(state.enemy.int))),
+    Math.round(refInt * thornsRate * (1 - mitigation(state.enemy.int))),
   )
   state.enemy.hp = Math.max(0, state.enemy.hp - reflectDmg)
   emit(state, {
@@ -234,9 +260,12 @@ function applyPartyThorns(state: BattleState, primaryTarget: BattleCard): boolea
   return true
 }
 
-const CARD_LEVEL_STATUSES = new Set(["stun", "silence", "confuse", "slow"])
+const CARD_LEVEL_STATUSES = new Set(["stun", "petrify", "paralyze", "blind", "silence", "confuse", "slow"])
 const CARD_STATUS_META: Record<string, { name: string; amount: number; turns: number }> = {
   stun: { name: "眩晕", amount: 1, turns: 2 },
+  petrify: { name: "石化", amount: 1, turns: 2 },
+  paralyze: { name: "麻痹", amount: 1, turns: 2 },
+  blind: { name: "致盲", amount: 1, turns: 2 },
   silence: { name: "沉默", amount: 1, turns: 2 },
   confuse: { name: "混乱", amount: 0.25, turns: 2 },
   slow: { name: "迟缓", amount: 1, turns: 2 },
@@ -506,6 +535,20 @@ function executeEnemyIntent(state: BattleState, intent: EnemyIntent) {
   let reflectedTimes = 0
 
   for (let i = 0; i < hits; i += 1) {
+    const blockedByBarrier = consumePlayerBarrier(state)
+    if (blockedByBarrier) {
+      emit(state, {
+        type: "damage",
+        target: "party",
+        amount: 0,
+        cardIndex: taunter ? taunterIdx : undefined,
+        element: intent.element,
+        blocked: true,
+        source: blockedByBarrier,
+        hpAfter: state.teamHp,
+      })
+      continue
+    }
     const damage = Math.max(
       1,
       Math.round(
@@ -540,7 +583,7 @@ function executeEnemyIntent(state: BattleState, intent: EnemyIntent) {
 
   log(
     state,
-    `${state.enemy.name}「${intent.label}」${taunter ? `被 ${taunter.name} 嘲讽挡下` : `命中 ${state.playerName ?? "我方"}`}，队伍承受 ${total.toLocaleString("en-US")} 伤害${manualTier > 0 || armorTier > 0 ? `（防御合计减免约 ${Math.round(totalRed * 100)}%）` : ""}`,
+    `${state.enemy.name}「${intent.label}」${taunter ? `被 ${taunter.name} 替死掩护挡下` : `命中 ${state.playerName ?? "我方"}`}，队伍承受 ${total.toLocaleString("en-US")} 伤害${manualTier > 0 || armorTier > 0 ? `（防御合计减免约 ${Math.round(totalRed * 100)}%）` : ""}`,
   )
 
   if (intent.statusId) {
@@ -673,14 +716,20 @@ export function endTurn(state: BattleState): string | null {
   if (state.modRuntime) state.modRuntime.ezCarry = state.defenseTier > 0 && teamHasMod(state.cards, "EZ") ? EZ_DEFENSE_CARRY : 0
   state.defenseTier = 0
 
-  // 3. 结算敌方 DOT（燃烧 3% maxHp / 中毒 3% curHp / 流血 1%*stacks maxHp / 诅咒到期 15% curHp，§11.1 DOT不吃任何修正）
+  // 3. 结算敌方 DOT（燃烧 3% maxHp / 中毒 3% curHp / 流血 1%*stacks maxHp / 诅咒到期 15% curHp；受施法者面板上限约束，且不打醒睡眠）
+  const dotDamageMult = 1
+  const poisonBoost = playerPoisonBoostMult(state)
   for (const status of state.enemy.statuses) {
     if (state.enemy.hp <= 0) break
     let dot = 0
-    if (status.id === "burn") dot = Math.round(state.enemy.hpMax * 0.03)
-    else if (status.id === "poison") dot = Math.round(state.enemy.hp * 0.03)
-    else if (status.id === "bleed") dot = Math.round(state.enemy.hpMax * 0.01 * (status.stacks ?? 1))
-    else if (status.id === "curse" && status.turns === 1) dot = Math.round(state.enemy.hp * 0.15)
+    if (status.id === "burn") dot = Math.round(state.enemy.hpMax * 0.03 * dotDamageMult)
+    else if (status.id === "poison") dot = Math.round(state.enemy.hp * 0.03 * dotDamageMult * poisonBoost)
+    else if (status.id === "bleed") dot = Math.round(state.enemy.hpMax * 0.01 * (status.stacks ?? 1) * dotDamageMult)
+    else if (status.id === "curse" && status.turns === 1) dot = Math.round(state.enemy.hp * 0.15 * dotDamageMult)
+
+    if (dot > 0 && status.capDamage !== undefined) {
+      dot = Math.min(dot, status.capDamage)
+    }
 
     if (dot > 0) {
       state.enemy.hp = Math.max(0, state.enemy.hp - dot)

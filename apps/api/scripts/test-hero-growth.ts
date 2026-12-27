@@ -1,6 +1,6 @@
 // pnpm test --only hero-growth —— 本体卡成长：等级上限 80（基础养成同普通卡）、命座上限 12、命座倍率方案 B。
 import { basePower } from "@choke/shared/battle/types"
-import { RARITY_BASE, heroConstellationFactor } from "@choke/shared/config"
+import { CONSTELLATION_BONUS, RARITY_BASE, heroConstellationFactor } from "@choke/shared/config"
 import {
   applyExp,
   applyExpWithBreakthrough,
@@ -68,7 +68,7 @@ check(
   RARITIES.every((r) => Array.from({ length: 6 }, (_, i) => heroConstellationFactor(r, 7 + i)).every((v, i, a) => v > (i === 0 ? heroConstellationFactor(r, 6) : a[i - 1]!))),
 )
 {
-  const prismaticFull = RARITY_BASE.Prismatic * 1.96 * 1.1
+  const prismaticFull = RARITY_BASE.Prismatic * (1 + CONSTELLATION_BONUS.Prismatic * constellationCap(false)) * 1.1
   const powers = RARITIES.map((r) => RARITY_BASE[r] * heroConstellationFactor(r, 12))
   check(
     "命座：任何稀有度的本体 12 命都落在 Prismatic 普通卡满命 ×1.1",
@@ -95,12 +95,12 @@ check("命座：超过上限按上限算", heroConstellationFactor("R", 99) === 
 // ---------- 5. 共鸣与突破 ----------
 check("共鸣：总槽位上限 12，和本体命座上限一致", RESONANCE_TOTAL_CAP === constellationCap(true))
 check(
-  "突破：本体卡和普通卡一样收金币",
-  breakthroughCoinCost(40) === 300 && breakthroughCoinCost(70) === 700 && breakthroughCoinCost(30) === 0,
+  "突破：当前取消 40+ 突破金币消耗",
+  breakthroughCoinCost(40) === 0 && breakthroughCoinCost(70) === 0 && breakthroughCoinCost(30) === 0,
 )
 {
   const r = applyExpWithBreakthrough(40, 0, totalExpAtLevel(80, "R", true), "R", true, 0)
-  check("突破：本体卡 40 级没金币会停住", r.level === 40 && r.blockedCost === 300, JSON.stringify(r))
+  check("突破：0 金币时可直接升至满级且无阻塞", r.level === 80 && r.coinsSpent === 0 && r.blockedCost === 0, JSON.stringify(r))
 }
 
 console.log(`\n${count} 项检查，未通过 ${failures.length}`)

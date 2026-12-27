@@ -45,6 +45,7 @@ import { IntentIcon, SupportKindIcon, TutorialTip, elementColor, elementLabel } 
 import { BattleSwapDrawer, type SwapBenchSlot } from "../BattleSwapDrawer"
 import { BattleBackdrop } from "../BattleBackdrop"
 import { BattleVfxLayer, type VfxHandle } from "../BattleVfxLayer"
+import { SWAP_UNLOCK_TURN } from "@choke/shared/battle/config"
 import type { BattleState } from "@choke/shared/battle/types"
 import stageCss from "./choke-battle.css?inline"
 import fxCss from "../battle-fx.css?inline"
@@ -1486,6 +1487,12 @@ export function BattleStage({
             onSelectIdx={setSwapOutIdx}
             onSwap={onSwap}
             onClose={() => setSwapOpen(false)}
+            swapBlockedReason={(() => {
+              const unlockTurn = battle.freeSwap ? 1 : (battle.swapUnlockTurn ?? SWAP_UNLOCK_TURN)
+              return battle.turn < unlockTurn
+                ? `前 ${unlockTurn - 1} 回合锁定换人（第 ${unlockTurn} 回合解锁，当前 Round ${battle.turn}）`
+                : null
+            })()}
             pointerCommand={pointerCommand}
           />
         )}

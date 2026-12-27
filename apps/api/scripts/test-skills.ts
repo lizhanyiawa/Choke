@@ -156,6 +156,10 @@ const down = (state: BattleState) => {
   }
   check(`范围：有 ${gated.length} 个高级专属技能，C 到 L 的卡一个都抽不到`, leaked === 0, `漏出 ${leaked} 次`)
   check("范围：舞者增幅只有 Mythic 起", requireSkill("dancer_grace").minRarity === "Mythic")
+  for (const rarity of ["C", "UC", "R", "E"] as const) {
+    const highAp = Object.values(SKILLS).filter((s) => skillDealtTo(s, rarity) && s.ap >= 4)
+    check(`范围：${rarity} 不发 4 费及以上技能`, highAp.length === 0, highAp.map((s) => s.id).join(","))
+  }
   for (const job of JOB_ORDER) {
     for (const rarity of ["C", "UC", "R", "E", "L", "Mythic", "Prismatic"] as const) {
       const pool = Object.values(SKILLS).filter((s) => s.job === job && skillDealtTo(s, rarity))
@@ -580,7 +584,7 @@ const logHas = (state: BattleState, text: string) => state.log.some((line) => li
   }
   check("支援强度：拆除强度 1 只拆得动强度 1", breakWith(1) === "t2,t3", breakWith(1))
   check("支援强度：拆除强度 2 拆得动强度 2", breakWith(2) === "t1,t3", breakWith(2))
-  check("支援强度：拆除强度 3 拆得动强度 3", breakWith(3) === "t1,t2", breakWith(3))
+  check("支援强度：强度 3 不可拆", breakWith(3) === "t1,t3", breakWith(3))
 
   const enemyBreak = (breakTier?: number) => {
     const s = start("warrior", ["paladin_smite"], "tier-2")

@@ -126,6 +126,20 @@ export const REGEN_TEAM_CAP = 0.04
 export const TEAM_DAMAGE_REDUCE_CAP = 0.1
 /** 异常计数增伤最多计几种负面状态 */
 export const DEBUFF_SCALE_MAX_KINDS = 3
+/** 主动换人解锁回合（前 7 回合锁定，第 8 回合起解锁；除非开启 freeSwap） */
+export const SWAP_UNLOCK_TURN = 8
+/** 睡眠状态被主动攻击打醒时，首段命中的破醒伤害倍率（+100%） */
+export const SLEEP_WAKEUP_MULT = 2.0
+/** 敌方 DOT 每回合伤害上限相对施法者面板（max(ATK, INT)）的倍率，防 1 级工具人百分比逃课 */
+export const DOT_STAT_CAP_MULT = 1.2
+/** 诅咒引爆伤害上限相对施法者面板的倍率 */
+export const CURSE_STAT_CAP_MULT = 3.6
+/** 确定性擦伤（致盲/高闪避）：伤害倍率（不增加 Combo、无法暴击） */
+export const GRAZE_MULT = 0.65
+/** 敌方处于浮空（air）时，近战物理技能的伤害倍率（且无法削减弱点护盾） */
+export const AIR_MELEE_MULT = 0.5
+/** 默认种族/流派特攻增伤（+50%） */
+export const DEFAULT_SLAYER_BONUS = 0.5
 
 /** 减伤公式的常数项：def / (def + max(K, attackerAtk * MITIGATION_ATK_COEF))，封顶 70%。K 保底 50,000（不破坏前两章），后期高攻 Boss 自动水涨船高 */
 export const MITIGATION_K = 10000 * BATTLE_STAT_SCALE

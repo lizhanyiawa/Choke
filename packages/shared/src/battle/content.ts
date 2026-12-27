@@ -2,7 +2,7 @@ import { prettifyError, z } from "zod"
 
 import { ELEMENTS } from "../types"
 import { skillById } from "../skills"
-import { ENEMY_TIERS, ENEMY_TRAITS, INTENT_KINDS, MAX_SUPPORT_SLOTS, STATUS_IDS, SUPPORT_KINDS, type SideSupportUnit } from "./types"
+import { ENEMY_TIERS, ENEMY_TRAITS, INTENT_KINDS, MAX_SUPPORT_SLOTS, STATUS_IDS, SUPPORT_KINDS, SUPPORT_LOCK_TAGS, type SideSupportUnit } from "./types"
 
 /**
  * 战斗内容：敌人（enemies/*.json）、敌方支援（enemy-supports.json）、遭遇（encounters/*.json）。
@@ -191,7 +191,8 @@ export const enemySupportSchema = z.strictObject({
   amount: z.number().min(0).max(2).optional(),
   healPct: z.number().gt(0).max(0.5).optional(),
   wardKind: z.enum(["physical", "magic"]).optional(),
-  pct: z.number().gt(0).max(0.95).optional(),
+  pct: z.number().gt(0).max(1).optional(),
+  lockTag: z.enum(SUPPORT_LOCK_TAGS).optional(),
   apPenalty: int.min(0).max(2).optional(),
   healPenalty: z.number().min(0).max(0.9).optional(),
   supportProcPenalty: z.number().min(0).max(0.9).optional(),
@@ -213,6 +214,7 @@ export const starConditionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("turnsAtMost"), value: int.min(1) }),
   z.strictObject({ type: z.literal("noDown") }),
   z.strictObject({ type: z.literal("apSpentAtMost"), value: int.min(0) }),
+  z.strictObject({ type: z.literal("overkillPct"), value: int.min(1).max(500) }),
 ])
 
 /** 推荐上阵：这场遭遇建议带什么。一键上阵和选关处的提示都读它 */

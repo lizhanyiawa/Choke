@@ -38,7 +38,7 @@ const startSchema = z.object({
   allocation: z.object({
     slots: z.int(),
     apUpgrade: z.boolean(),
-    maxRarity: z.string(),
+    swapUnlockTurn: z.int(),
   }),
 })
 const moveSchema = z.object({ to: z.string().min(1).max(80) })

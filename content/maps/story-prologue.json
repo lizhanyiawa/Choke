@@ -5,6 +5,7 @@
   "summary": "刚装好 osu! 就被拉进 1 号 MP 房暴打？组起你的 8 人初始投影小队（4 人上场、4 人替补），沿着弯弯绕的霓虹走廊一路过关、整活、抉择近道或绕路，最终迎战房主放出的折返滑条怨灵。",
   "deckSize": 8,
   "maxSlots": 4,
+  "levelSyncCap": 15,
   "start": "p1",
   "rewards": "story-prologue-clear",
   "nodes": {

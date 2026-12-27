@@ -17,16 +17,14 @@ import { FilterTagRow, useCardFilterTags } from "@/flat/cards/OwnedCardLibrary"
 import { navigate } from "@/flat/router"
 import { useFlat } from "@/flat/context"
 import { FlatSelect } from "@/flat/ui/FlatSelect"
-import { useLocale } from "@/i18n/locale"
 import { localizeLockReason, mapName, mapSummary } from "@/i18n/maps"
 import { useT, type MessageKey } from "@/i18n/messages"
-import { rarityBadge, rarityName } from "@/i18n/rarity"
 import {
   BASE_AP_MAX,
   BASE_SLOTS,
-  FREE_MAX_RARITY,
-  GATED_RARITIES,
+  DEFAULT_SWAP_UNLOCK_TURN,
   MAX_SLOTS,
+  SWAP_TIERS,
   UPGRADED_AP_MAX,
   allocationCost,
   cardAllowed,
@@ -40,7 +38,7 @@ import {
   type AutoCard,
   type LineupFix,
 } from "@choke/shared/auto-lineup"
-import { ELEMENTS, type Element, type Job, type Rarity } from "@choke/shared/types"
+import { ELEMENTS, type Element, type Job } from "@choke/shared/types"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
 
 import { startExpedition, type MapListing } from "@/expedition/api"
@@ -87,9 +85,6 @@ function currentPoolCols(): number {
 const PICK_BATCH = 30
 /** 手机上长按这么久才能拖起已上场的卡，之前手指一动就是滑页面 */
 const TOUCH_HOLD_MS = 300
-
-/** 选稀有度权限时能点的几档：免费档，再加上要花点数的三档 */
-const RARITY_STEPS: Rarity[] = [FREE_MAX_RARITY, ...GATED_RARITIES]
 
 interface SliderOption<T extends string | number> {
   value: T
@@ -387,20 +382,23 @@ export const PickTile = memo(function PickTile({
   )
 })
 
-const allowedBy = (a: Pick<ExpeditionAllocation, "maxRarity">, r: Row) => cardAllowed(a, { rarity: r.row.rarity, isHero: r.isHero })
+const allowedBy = (a: Partial<ExpeditionAllocation>, r: Row) => cardAllowed(a, { rarity: r.row.rarity, isHero: r.isHero })
 /** 正在市场挂单或出征中的卡：服务端开战时会拒，编队页直接标出来 */
 const unavailable = (r: Row) => r.row.listed === true || r.row.locked === true
 
 /**
- * 新手引导里第一次出征（引导停在序章这一步）的推荐点数：先把 AP 上限点满，剩下的够就开 L 稀有度权限。
+ * 新手引导里第一次出征（引导停在序章这一步）的推荐点数：先把 AP 上限点满，剩下的够就提前解锁换人。
  * 只是前端默认值，点数规则和服务端校验都不变，玩家想改照样能改。
  */
 function recommendedAllocation(base: ExpeditionAllocation, points: number): ExpeditionAllocation {
   let next = base
   const ap = { ...next, apUpgrade: true }
   if (allocationCost(ap) <= points) next = ap
-  const rarity = { ...next, maxRarity: GATED_RARITIES[0] }
-  if (allocationCost(rarity) <= points) next = rarity
+  const midSwap = SWAP_TIERS[1]
+  if (midSwap) {
+    const swap = { ...next, swapUnlockTurn: midSwap.turn }
+    if (allocationCost(swap) <= points) next = swap
+  }
   return next
 }
 
@@ -437,7 +435,7 @@ export function Prepare({
     const base: ExpeditionAllocation = {
       slots: Math.min(map.maxSlots ?? BASE_SLOTS, map.deckSize),
       apUpgrade: false,
-      maxRarity: FREE_MAX_RARITY,
+      swapUnlockTurn: DEFAULT_SWAP_UNLOCK_TURN,
     }
     const firstRun = !progress.tutorialDone && progress.tutorialStep === "prologue"
     return firstRun ? recommendedAllocation(base, totalPoints(progress.level)) : base
@@ -641,7 +639,7 @@ export function Prepare({
 
   // 搜索、过滤和翻页只读排序结果，拖放不重新处理整本卡册。
   // 只有稀有度上限影响卡池资格，改变 AP 和槽位不必重排。
-  const limit = useMemo(() => ({ maxRarity: alloc.maxRarity }), [alloc.maxRarity])
+  const limit = useMemo(() => ({}), [])
   /** 体检换人建议的候选：稀有度够、没在售、没在出征的全部卡（不受列表筛选影响） */
   const poolRows = useMemo(() => (rows ?? []).filter((r) => allowedBy(limit, r) && !unavailable(r)), [rows, limit])
   const sorted = useMemo(
@@ -960,7 +958,11 @@ export function Prepare({
       pool,
       want,
       {},
-      { fieldSize: alloc.slots, apCap: alloc.apUpgrade ? UPGRADED_AP_MAX : BASE_AP_MAX },
+      {
+        fieldSize: alloc.slots,
+        apCap: alloc.apUpgrade ? UPGRADED_AP_MAX : BASE_AP_MAX,
+        swapUnlockTurn: alloc.swapUnlockTurn,
+      },
     ).map((pick) => pick.key)
     if (chosen.length === 0) {
       notify(t("prep.notify.noCards"), "info")
@@ -1650,6 +1652,11 @@ export function Prepare({
             <div className="xp-prep__brief-head">
               <h1 className="xp-prep__title">{mapName(map.id, map.name)}</h1>
               {map.summary && <p className="xp-prep__summary">{mapSummary(map.id, map.summary)}</p>}
+              {map.levelSyncCap != null && (
+                <p className="xp-prep__summary" style={{ marginTop: "6px", fontWeight: 600 }}>
+                  本章进场等级同步上限：Lv.{map.levelSyncCap}（首通后解除，不影响卡库真实等级）
+                </p>
+              )}
             </div>
 
             <div className="xp-prep__facts" data-tutorial-id="prep-facts">
@@ -1902,7 +1909,6 @@ const AllocationControls = memo(function AllocationControls({
   changeAlloc: (patch: Partial<ExpeditionAllocation>) => void
 }) {
   const t = useT()
-  const locale = useLocale()
   const overBudget = cost > points
   const costOf = (patch: Partial<ExpeditionAllocation>) => allocationCost({ ...alloc, ...patch })
   const slotChoices = Array.from({ length: MAX_SLOTS - BASE_SLOTS + 1 }, (_, i) => BASE_SLOTS + i)
@@ -1976,17 +1982,18 @@ const AllocationControls = memo(function AllocationControls({
       />
 
       <SlantedSlider
-        labelId="xp-f-rarity"
-        label={t("prep.slider.rarity")}
-        value={alloc.maxRarity}
-        onChange={(r) => changeAlloc({ maxRarity: r })}
-        options={RARITY_STEPS.map((r) => {
-          const c = costOf({ maxRarity: r })
+        labelId="xp-f-swap"
+        label={t("prep.slider.swap")}
+        value={alloc.swapUnlockTurn}
+        onChange={(turn) => changeAlloc({ swapUnlockTurn: turn })}
+        options={SWAP_TIERS.map(({ turn }) => {
+          const c = costOf({ swapUnlockTurn: turn })
+          const label = turn <= 1 ? t("prep.slider.swapLabelFree") : t("prep.slider.swapLabelTurn", { n: turn })
           return {
-            value: r,
-            label: rarityBadge(r, locale),
+            value: turn,
+            label,
             overBudget: c > points,
-            title: t("prep.slider.rarityTitle", { name: rarityName(r, locale), cost: c }),
+            title: t("prep.slider.swapTitle", { label, cost: c }),
           }
         })}
       />

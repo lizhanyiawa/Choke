@@ -10,6 +10,8 @@ export function starMet(cond: StarCondition, state: BattleState): boolean {
       return state.downCount === 0
     case "apSpentAtMost":
       return state.apSpentTotal <= cond.value
+    case "overkillPct":
+      return (state.maxOverkillRatio ?? 0) * 100 >= cond.value
   }
 }
 
@@ -27,6 +29,8 @@ export function describeStar(cond: StarCondition): { title: string; target: stri
       return { title: "无伤", target: "无人倒地" }
     case "apSpentAtMost":
       return { title: "高效", target: `累计 AP ≤ ${cond.value}` }
+    case "overkillPct":
+      return { title: "绝杀", target: `溢伤 ≥ ${cond.value}% 最大生命` }
   }
 }
 
@@ -39,5 +43,7 @@ export function starProgress(cond: StarCondition, state: BattleState): string {
       return `${state.downCount} 倒地`
     case "apSpentAtMost":
       return `消耗 ${state.apSpentTotal} / ${cond.value} AP`
+    case "overkillPct":
+      return `最大溢伤 ${Math.round((state.maxOverkillRatio ?? 0) * 100)}% / ${cond.value}%`
   }
 }

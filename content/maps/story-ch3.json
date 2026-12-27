@@ -6,6 +6,7 @@
   "summary": "6 人主力上场解锁！穿透 BPM220 蜂群、低 AR 幻象与镜面哨兵的防线，在日蚀中击败蚀拍日蚀。",
   "deckSize": 12,
   "maxSlots": 6,
+  "levelSyncCap": 60,
   "start": "t1",
   "rewards": "story-ch3-clear",
   "difficulty": {

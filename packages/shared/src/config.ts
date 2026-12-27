@@ -28,15 +28,15 @@ export const RARITY_BASE: Record<Rarity, number> = {
   Prismatic: 2000,
 }
 
-/** 命座单颗收益率：品质越高加成越高（C 10% → Prismatic 16%） */
+/** 命座单颗收益率：温和梯度（C 4% → Prismatic 6%），兼顾收集成长与趋同体验 */
 export const CONSTELLATION_BONUS: Record<Rarity, number> = {
-  C: 0.1,
-  UC: 0.11,
-  R: 0.12,
-  E: 0.13,
-  L: 0.14,
-  Mythic: 0.15,
-  Prismatic: 0.16,
+  C: 0.04,
+  UC: 0.042,
+  R: 0.045,
+  E: 0.048,
+  L: 0.052,
+  Mythic: 0.056,
+  Prismatic: 0.06,
 }
 
 /**

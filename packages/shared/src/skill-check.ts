@@ -24,7 +24,7 @@ const selfStatus = z.strictObject({
 })
 
 const supportDef = z.strictObject({
-  kind: z.enum(["attack", "armor", "aura", "thorns"]),
+  kind: z.enum(["attack", "armor", "aura", "thorns", "barrier", "strategist", "poison_boost", "assemble", "stacking"]),
   name: z.string().min(1),
   element: z.enum(ELEMENTS),
   power: z.number().positive().optional(),
@@ -34,6 +34,11 @@ const supportDef = z.strictObject({
   armorTier: z.int().min(1).optional(),
   stat: z.enum(["atk", "int", "def"]).optional(),
   amount: z.number().optional(),
+  stacks: z.int().min(1).max(10).optional(),
+  maxStacks: z.int().min(1).max(10).optional(),
+  assembleNeed: z.int().min(1).max(5).optional(),
+  stackable: z.boolean().optional(),
+  spawnCount: z.int().min(1).max(5).optional(),
   tier: z.int().min(1).max(3).optional(),
   turns: z.int().min(1),
   roleText: z.string().min(1),
@@ -69,6 +74,17 @@ const skillSchema = z
     executeWhen: z.array(z.enum(["vulnerable", "lowHp"])).min(1).max(2).optional(),
     clearEnemySupports: z.int().min(1).max(5).optional(),
     breakTier: z.int().min(1).max(3).optional(),
+    breakTags: z.array(z.enum(["armor_break", "magic_break", "formation_break"])).min(1).max(3).optional(),
+    attackType: z.enum(["melee", "ranged", "magic"]).optional(),
+    sureHit: z.boolean().optional(),
+    slayerTrait: z.enum(["spirit", "air", "swarm", "solo", "auto"]).optional(),
+    slayerBonus: z.number().positive().max(2).optional(),
+    detonateDot: z.boolean().optional(),
+    detonateApPerStatus: z.int().min(1).max(3).optional(),
+    critWhen: z.enum(["vulnerable", "lowHp", "highCombo"]).optional(),
+    comboExactZero: z.boolean().optional(),
+    maxTeamHpRatio: ratio.optional(),
+    executeThresholdPct: ratio.optional(),
     supportDef: supportDef.optional(),
     effects: z.array(z.strictObject({ name: z.string().min(1), description: z.string().min(1) })).optional(),
     /** 手写文案；留空则由 describeSkill 自动生成 */
@@ -166,7 +182,7 @@ const skillSchema = z
         if (!has("statusId")) fail("control 必须写 statusId")
         break
       case "debuff":
-        if (!has("statusId")) fail("debuff 必须写 statusId")
+        if (!has("statusId") && !has("clearEnemySupports")) fail("debuff 必须写 statusId 或 clearEnemySupports")
         break
       case "summon":
         if (!has("supportDef")) fail("summon 必须写 supportDef")
@@ -237,10 +253,18 @@ export function autoDescribeSkill(def: SkillDef): string {
   }
 
   if (def.unlockTurn) parts.push(`第 ${def.unlockTurn} 回合起可用`)
+  if (def.comboExactZero) parts.push("仅限 Combo = 0 时可用")
+  if (def.maxTeamHpRatio !== undefined) parts.push(`队伍生命 ≤ ${pct(def.maxTeamHpRatio)} 时可用`)
   switch (def.kind) {
     case "damage":
-    case "interrupt":
-      parts.push(`${hitText}造成 ${pct(def.power ?? 0)} ${element}伤害`.replace("  ", " "))
+    case "interrupt": {
+      const atkTag = def.attackType === "ranged" ? "远程" : def.attackType === "magic" ? "法术" : ""
+      parts.push(`${hitText}造成 ${pct(def.power ?? 0)} ${element}${atkTag}伤害`.replace("  ", " "))
+      if (def.sureHit) parts.push("必中")
+      if (def.slayerTrait) parts.push(`对【${def.slayerTrait}】目标伤害 +${pct(def.slayerBonus ?? 0.5)}`)
+      if (def.critWhen) parts.push("满足条件必定暴击")
+      if (def.detonateDot) parts.push(def.detonateApPerStatus ? `引爆敌方全部持续异常并每层返还 ${def.detonateApPerStatus} AP` : "引爆敌方全部持续异常")
+      if (def.executeThresholdPct) parts.push(`对非 Boss 且生命 ≤ ${pct(def.executeThresholdPct)} 目标直接处决`)
       if (def.piercePct) parts.push(`无视目标 ${pct(def.piercePct)} 防御`)
       if (def.debuffScale) parts.push(`目标每有 1 种负面状态伤害 +${pct(def.debuffScale)}（最多计 3 种）`)
       if (def.comboThreshold && def.comboDamageBonus) parts.push(`施放时 Combo ≥ ${def.comboThreshold} 则伤害 +${pct(def.comboDamageBonus)}`)
@@ -254,6 +278,7 @@ export function autoDescribeSkill(def: SkillDef): string {
       else if (def.shieldBreak && def.shieldBreak > 1) parts.push(`命中弱点削减 ${def.shieldBreak} 格护盾`)
       if (def.kind === "interrupt") parts.push("打断敌方蓄力")
       break
+    }
     case "heal":
       if (def.healPct) parts.push(`为队伍回复 ${Math.round(def.healPct * 1000) / 10}% 最大生命`)
       if (def.cleanse) parts.push("清除队伍所有负面状态")

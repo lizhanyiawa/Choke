@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react"
 import { canUseSkillReason } from "@choke/shared/battle/engine"
+import { SWAP_UNLOCK_TURN } from "@choke/shared/battle/config"
 import type { BattleState } from "@choke/shared/battle/types"
 
 /**
@@ -54,7 +55,9 @@ export function tutorialBattleHint(battle: BattleState): TutorialBattleHint | nu
     return { text: "AP 用完了，点结束回合", focus: ["end-turn"] }
   }
   const downSlot = battle.cards.findIndex((card) => card.down)
-  const benchReady = battle.bench.some((card) => !card.down)
+  const unlockTurn = battle.freeSwap ? 1 : (battle.swapUnlockTurn ?? SWAP_UNLOCK_TURN)
+  const swapOpen = battle.turn >= unlockTurn
+  const benchReady = swapOpen && battle.bench.some((card) => !card.down && !card.swappedOut)
   if (downSlot >= 0 && benchReady) {
     // 倒下的卡位要先打开「更换人员」才能点，所以一起描边
     return { text: "有人倒下，换替补上场", focus: ["swap", "down-slot"] }

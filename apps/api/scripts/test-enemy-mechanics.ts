@@ -201,7 +201,8 @@ check("3. AI 新条件、cooldown/maxUses 节流与单卡 stun/silence 效果", 
   assert.ok(state.cards[0]!.statuses.some((s) => s.id === "stun"), "punishDef 应给目标单卡挂上 stun")
   assert.match(canUseSkillReason(state, 0, "mage_zero_ice") ?? "", /眩晕/)
 
-  // 换上替补救场后，再把防御抬起，因为 maxUses=1，punishDef 不再触发而是回落到 jab
+  // 解锁换人后换上替补救场，再把防御抬起，因为 maxUses=1，punishDef 不再触发而是回落到 jab
+  state.freeSwap = true
   assert.equal(swapBattleCard(state, 0, 2), null)
   state.defenseTier = 1
   assert.deepEqual(moveIdsOf(intentsFor(spec.enemy.ai, state)), ["jab"])

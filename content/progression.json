@@ -13,29 +13,29 @@
       "Prismatic": 550000
     },
     "levelCurve": {
-      "normal": [[1, 0], [15, 0.08], [25, 0.18], [40, 0.36], [60, 0.62], [70, 0.8], [80, 1]],
-      "hero": [[1, 0], [15, 0.08], [25, 0.18], [40, 0.36], [60, 0.62], [70, 0.8], [80, 1]]
+      "normal": [[1, 0], [15, 0.1], [25, 0.2], [40, 0.36], [60, 0.62], [70, 0.81], [80, 1]],
+      "hero": [[1, 0], [15, 0.1], [25, 0.2], [40, 0.36], [60, 0.62], [70, 0.81], [80, 1]]
     },
     "refundRate": 0.65,
     "refundRateByRarity": {
-      "C": 0.25,
-      "UC": 0.25,
-      "R": 0.25,
-      "E": 0.25,
+      "C": 0.65,
+      "UC": 0.65,
+      "R": 0.65,
+      "E": 0.65,
       "L": 0.65,
       "Mythic": 0.65,
       "Prismatic": 0.65
     },
     "shardsPerDismantle": 4,
     "breakthroughCoins": {
-      "40": 300,
-      "50": 500,
-      "60": 500,
-      "70": 700
+      "40": 0,
+      "50": 0,
+      "60": 0,
+      "70": 0
     },
     "skillReroll": {
-      "pityInterval": 2,
-      "shards": { "C": 4, "UC": 4, "R": 4, "E": 4, "L": 4, "Mythic": 4, "Prismatic": 4 },
+      "pityInterval": 5,
+      "shards": { "C": 4, "UC": 4, "R": 4, "E": 4, "L": 2, "Mythic": 1, "Prismatic": 1 },
       "coins": { "C": 50, "UC": 50, "R": 50, "E": 100, "L": 150, "Mythic": 200, "Prismatic": 300 }
     }
   },
@@ -59,7 +59,11 @@
     "baseSlots": 4,
     "slotCosts": [3, 3, 3],
     "ap": { "base": 6, "upgraded": 10, "cost": 8 },
-    "rarityCosts": { "L": 3, "Mythic": 5, "Prismatic": 8 },
+    "swapTiers": [
+      { "turn": 8, "cost": 0 },
+      { "turn": 5, "cost": 6 },
+      { "turn": 1, "cost": 12 }
+    ],
     "pointsByLevel": [
       [1, 8],
       [3, 3],

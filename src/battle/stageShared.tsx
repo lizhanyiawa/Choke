@@ -65,7 +65,14 @@ export function SupportKindIcon({ unit }: { unit: SideSupportUnit }) {
     case "shell":
       return <GiStoneBlock />
     case "aura":
+    case "strategist":
       return <GiTrumpetFlag />
+    case "poison_boost":
+      return <GiHornedSkull />
+    case "assemble":
+      return <GiMagicPortal />
+    case "stacking":
+      return <GiStarSwirl />
     case "barrier":
       return <LuShieldCheck />
     case "regen":

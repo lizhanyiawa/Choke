@@ -1,14 +1,18 @@
 import { skillAttackStat, type SkillDef } from "../../skills"
 import type { Element } from "../../types"
 import { ELEMENT_LABEL } from "../../types"
-import type { BattleCard, BattleState, CardTrigger, Enemy } from "../types"
+import type { AttackType, BattleCard, BattleState, CardTrigger, Enemy, SupportLockTag } from "../types"
 import {
+  AIR_MELEE_MULT,
   BATTLE_STAT_SCALE,
+  DEFAULT_SLAYER_BONUS,
   DEFENSE_REDUCTION_TANK,
   EXECUTE_LOW_HP_RATIO,
+  GRAZE_MULT,
   LOW_HP_THRESHOLD,
   SHIELD_BREAK_VULNERABLE_TURNS,
   DEBUFF_SCALE_MAX_KINDS,
+  SLEEP_WAKEUP_MULT,
   WEAKNESS_BONUS,
 } from "../config"
 import { comboMultiplier, elementCycleMultiplier, mitigation } from "../rules"
@@ -25,8 +29,33 @@ import {
 import { hasMod, hasSynergy, takeTeamTurnOnce } from "./mods"
 
 import { roll, random, emit, log, passivesOf, teamEffectSum, hasSwift } from "./core"
-import { statOf, playerResist, effectiveEnemyDefenseTier, applyShell, enemyDefence, enemyWardFactor, suppressionEffects } from "./stats"
+import {
+  statOf,
+  playerResist,
+  effectiveEnemyDefenseTier,
+  applyShell,
+  enemyDefence,
+  enemyWardFactor,
+  playerPoisonBoostMult,
+  playerStackingBonus,
+  playerStrategistMult,
+  suppressionEffects,
+} from "./stats"
 import { applyEnemyStatusById, checkEnemyWakeUp } from "./status"
+
+/** 技能攻击分类推导：未显式声明时，法师/辅助的非物理技能视为 magic，其余为 melee */
+export function attackTypeOf(card: BattleCard, skill: SkillDef): AttackType {
+  if (skill.attackType) return skill.attackType
+  if (skill.element !== "physical" && (card.job === "mage" || card.job === "support")) return "magic"
+  return "melee"
+}
+
+/** 记录击杀时的最大溢伤比例（用于 Overkill 星级条件） */
+function noteOverkill(state: BattleState, hpBefore: number, damage: number) {
+  if (state.enemy.hp > 0 || damage <= hpBefore) return
+  const ratio = (damage - hpBefore) / Math.max(1, state.enemy.hpMax)
+  state.maxOverkillRatio = Math.max(state.maxOverkillRatio ?? 0, ratio)
+}
 
 /** 此刻实际生效的弱点：公开 + 隐藏 + 本回合露出的窗口 */
 export function activeWeaknesses(enemy: Enemy): Element[] {
@@ -72,6 +101,19 @@ export function consumeEnemyBarrier(state: BattleState): string | null {
     state.enemySupports.splice(idx, 1)
   }
   log(state, `🛡️ 敌方【${barrier.name}】抵消了本次攻击（剩余 ${barrier.stacks} 层）！`)
+  return barrier.name
+}
+
+/** 若我方有未禁用的次数绝对免伤盾（barrier），消耗 1 层抵消敌方本次攻击伤害 */
+export function consumePlayerBarrier(state: BattleState): string | null {
+  const idx = state.playerSupports.findIndex((s) => s.kind === "barrier" && !s.bannedTurns && (s.stacks ?? 1) > 0)
+  if (idx < 0) return null
+  const barrier = state.playerSupports[idx]!
+  barrier.stacks = Math.max(0, (barrier.stacks ?? 1) - 1)
+  if (barrier.stacks <= 0) {
+    state.playerSupports.splice(idx, 1)
+  }
+  log(state, `🛡️ 我方【${barrier.name}】抵消了本次攻击（剩余 ${barrier.stacks} 层）！`)
   return barrier.name
 }
 
@@ -187,13 +229,39 @@ export function applyDamageToEnemy(
   const enemyThorns = state.enemySupports.find((s) => s.kind === "thorns" && !s.bannedTurns)
 
   const confuseMult = card.statuses.some((s) => s.id === "confuse") ? 0.75 : 1
+  const atkType = attackTypeOf(card, skill)
+  const isAirBlocked = atkType === "melee" && state.enemy.traits.includes("air")
+  const airMult = isAirBlocked ? AIR_MELEE_MULT : 1
+  const slayerBonus =
+    skill.slayerTrait && state.enemy.traits.includes(skill.slayerTrait)
+      ? (skill.slayerBonus ?? DEFAULT_SLAYER_BONUS)
+      : 0
+  const isGrazed = card.statuses.some((s) => s.id === "blind") && atkType !== "magic" && !skill.sureHit
+  const grazeMult = isGrazed ? GRAZE_MULT : 1
 
-  // DT：伤害技能额外叠加的 Combo 层数（每次使用一次，不随段数叠加）
-  state.combo += card.modFx?.comboBonus ?? 0
+  // DT：伤害技能额外叠加的 Combo 层数（每次使用一次，不随段数叠加；擦伤时不叠加）
+  if (!isGrazed) state.combo += card.modFx?.comboBonus ?? 0
 
   const wardMult = enemyWardFactor(state, magic)
+  const strategistMult = playerStrategistMult(state)
+  const stackingMult = 1 + playerStackingBonus(state)
 
   for (let i = 0; i < hits; i += 1) {
+    if (wardMult <= 0) {
+      emit(state, {
+        type: "damage",
+        target: "enemy",
+        amount: 0,
+        cardIndex: state.cards.indexOf(card),
+        element,
+        blocked: true,
+        combo: state.combo,
+        source: magic ? "魔法免疫" : "物理免疫",
+        enemyHpAfter: state.enemy.hp,
+      })
+      log(state, `🛡️ ${state.enemy.name} 处于【${magic ? "魔法免疫" : "物理免疫"}】，${card.name}「${skill.name}」伤害归零！`)
+      continue
+    }
     const barrierName = consumeEnemyBarrier(state)
     if (barrierName) {
       emit(state, {
@@ -210,15 +278,18 @@ export function applyDamageToEnemy(
       continue
     }
 
-    // 命中敌方时：若敌方处于硬控（眠咒/击晕），立刻打醒！（§11.1 硬控打醒冲突）
+    // 命中敌方时：若敌方处于硬控（眠咒/击晕），立刻打醒！睡眠首段破醒享 +100% 增伤
+    const sleepWakeMult = state.enemy.hardControl === "sleep" ? SLEEP_WAKEUP_MULT : 1
     checkEnemyWakeUp(state)
 
-    state.combo += 1
-    if (trait === "wooting_rapid" && hits >= 2 && i === hits - 1 && !card.traitPendingComboUsed) {
-      card.traitPendingComboUsed = true
+    if (!isGrazed) {
       state.combo += 1
+      if (trait === "wooting_rapid" && hits >= 2 && i === hits - 1 && !card.traitPendingComboUsed) {
+        card.traitPendingComboUsed = true
+        state.combo += 1
+      }
+      state.maxCombo = Math.max(state.maxCombo, state.combo)
     }
-    state.maxCombo = Math.max(state.maxCombo, state.combo)
 
     const bonusCrit =
       (state.enemy.statuses.some((s) => s.id === "vulnerable")
@@ -231,9 +302,17 @@ export function applyDamageToEnemy(
       (trait === "dt_reflex" && !hasSwift(card) ? 2 : 0) +
       (trait === "jump_sniper" && hits === 1 && skillPower >= 1.5 ? 3 : 0) +
       (trait === "silver_s_choker" && startCombo >= 8 ? 5 : 0)
-    // HD+HR：Boost / 必杀 必定暴击
-    const forcedCrit = hasSynergy(card, "hd-hr") && (triggerUsed === "boost" || triggerUsed === "critical_art")
-    const crit = forcedCrit || roll(state, "player") * 100 < card.stats.crit + bonusCrit
+    // 条件必定暴击 / HD+HR（擦伤状态无法暴击）
+    const condCrit =
+      skill.critWhen === "vulnerable"
+        ? state.enemy.statuses.some((s) => s.id === "vulnerable")
+        : skill.critWhen === "lowHp"
+          ? state.enemy.hp / state.enemy.hpMax < EXECUTE_LOW_HP_RATIO
+          : skill.critWhen === "highCombo"
+            ? startCombo >= 6
+            : false
+    const forcedCrit = condCrit || (hasSynergy(card, "hd-hr") && (triggerUsed === "boost" || triggerUsed === "critical_art"))
+    const crit = !isGrazed && (forcedCrit || roll(state, "player") * 100 < card.stats.crit + bonusCrit)
     if (!crit && trait === "silver_s_choker" && !card.traitPendingComboUsed) {
       card.traitPendingComboUsed = true
       state.traitPendingCombo = (state.traitPendingCombo ?? 0) + 1
@@ -259,6 +338,7 @@ export function applyDamageToEnemy(
       execBonus +
       debuffBonus +
       comboCondBonus +
+      slayerBonus +
       weakTraitBonus +
       specialistBonus +
       traitDmgBonus +
@@ -270,11 +350,16 @@ export function applyDamageToEnemy(
       attack *
         skillPower *
         triggerMult *
+        sleepWakeMult *
         elCycleMult *
         confuseMult *
+        airMult *
+        grazeMult *
         (1 - mitigation(effectiveDef, attack)) *
         (1 - enemyArmorRed) *
         wardMult *
+        strategistMult *
+        stackingMult *
         random(state, "player", varMin, varMax) *
         finalDmgMult,
     )
@@ -283,7 +368,9 @@ export function applyDamageToEnemy(
 
     hitCount += 1
     total += damage
+    const hpBefore = state.enemy.hp
     state.enemy.hp = Math.max(0, state.enemy.hp - damage)
+    noteOverkill(state, hpBefore, damage)
     emit(state, {
       type: "damage",
       target: "enemy",
@@ -305,9 +392,11 @@ export function applyDamageToEnemy(
             ? "【二连】"
             : ""
     const weakTag = isWeak ? "【弱点】" : ""
+    const grazeTag = isGrazed ? "【失准擦伤】" : ""
+    const airTag = isAirBlocked ? "【浮空减半】" : ""
     log(
       state,
-      `${card.name}「${skill.name}」${triggerTag}${weakTag}${crit ? "暴击 " : ""}${damage.toLocaleString("en-US")}（Combo ${state.combo}）`,
+      `${card.name}「${skill.name}」${triggerTag}${weakTag}${grazeTag}${airTag}${crit ? "暴击 " : ""}${damage.toLocaleString("en-US")}（Combo ${state.combo}）`,
     )
     noteWeaknessHit(state, element)
 
@@ -364,8 +453,8 @@ export function applyDamageToEnemy(
     healParty(state, Math.round(total * lifesteal), `${card.name} 吸血`)
   }
 
-  // 弱点破防（Break）：技能实际命中且命中弱点（或带 shieldBreakAny）时削减护盾；归零施加脆弱（不返 AP、不抢打断）
-  if (hitCount > 0 && state.enemy.hp > 0 && (state.enemy.shield ?? 0) > 0) {
+  // 弱点破防（Break）：技能实际命中、非近战打浮空、且命中弱点（或带 shieldBreakAny）时削减护盾；归零施加脆弱
+  if (hitCount > 0 && !isAirBlocked && state.enemy.hp > 0 && (state.enemy.shield ?? 0) > 0) {
     const weakHit = activeWeaknesses(state.enemy).includes(element)
     if (weakHit || skill.shieldBreakAny) {
       let breakAmt = skill.shieldBreak ?? 1
@@ -376,6 +465,74 @@ export function applyDamageToEnemy(
         cutEnemyShield(state, card, breakAmt)
       }
     }
+  }
+
+  // 状态引爆：一次性结算敌方当前所有 DOT 剩余总伤并清除
+  if (hitCount > 0 && skill.detonateDot && state.enemy.hp > 0) {
+    const dotIds = new Set(["burn", "poison", "bleed", "curse"])
+    const targets = state.enemy.statuses.filter((s) => dotIds.has(s.id) && s.turns > 0)
+    const poisonMult = playerPoisonBoostMult(state)
+    let detonateTotal = 0
+    for (const s of targets) {
+      let perTurn = 0
+      if (s.id === "burn") perTurn = Math.round(state.enemy.hpMax * 0.03)
+      else if (s.id === "poison") perTurn = Math.round(state.enemy.hp * 0.03 * poisonMult)
+      else if (s.id === "bleed") perTurn = Math.round(state.enemy.hpMax * 0.01 * (s.stacks ?? 1))
+      else if (s.id === "curse") perTurn = Math.round(state.enemy.hp * 0.15)
+      if (s.capDamage !== undefined) perTurn = Math.min(perTurn, s.capDamage)
+      detonateTotal += s.id === "curse" ? perTurn : perTurn * s.turns
+    }
+    if (targets.length > 0) {
+      state.enemy.statuses = state.enemy.statuses.filter((s) => !dotIds.has(s.id))
+      if (detonateTotal > 0) {
+        const hpBefore = state.enemy.hp
+        state.enemy.hp = Math.max(0, state.enemy.hp - detonateTotal)
+        noteOverkill(state, hpBefore, detonateTotal)
+        emit(state, {
+          type: "damage",
+          target: "enemy",
+          amount: detonateTotal,
+          cardIndex: state.cards.indexOf(card),
+          element,
+          crit: false,
+          isWeak: false,
+          combo: state.combo,
+          source: `${card.name}·引爆`,
+          enemyHpAfter: state.enemy.hp,
+        })
+        log(state, `💥 ${card.name} 引爆 ${targets.length} 种持续异常，额外造成 ${detonateTotal.toLocaleString("en-US")} 伤害！`)
+      }
+      if (skill.detonateApPerStatus && skill.detonateApPerStatus > 0) {
+        const apGain = targets.length * skill.detonateApPerStatus
+        state.ap = Math.min(state.apMax, state.ap + apGain)
+        emit(state, { type: "ap", value: state.ap })
+        log(state, `⚡ 引爆返还 ${apGain} AP（当前 ${state.ap} AP）`)
+      }
+    }
+  }
+
+  // 非 Boss 必中处决：目标血线低于阈值且非 Boss 时直接无视护盾击杀
+  if (
+    skill.executeThresholdPct !== undefined &&
+    state.enemy.tier !== "boss" &&
+    state.enemy.hp > 0 &&
+    state.enemy.hp / Math.max(1, state.enemy.hpMax) <= skill.executeThresholdPct
+  ) {
+    const execDmg = state.enemy.hp
+    state.enemy.hp = 0
+    emit(state, {
+      type: "damage",
+      target: "enemy",
+      amount: execDmg,
+      cardIndex: state.cards.indexOf(card),
+      element,
+      crit: true,
+      isWeak: false,
+      combo: state.combo,
+      source: `${card.name}·处决`,
+      enemyHpAfter: 0,
+    })
+    log(state, `🗡️ ${card.name}「${skill.name}」触发【处决】，直接斩杀残血目标！`)
   }
 
   if (state.enemy.hp <= 0) {
@@ -426,25 +583,43 @@ export function healParty(state: BattleState, rawAmount: number, label = "治疗
 
 /** 治疗软上限：本场已经回过的血越多，之后每次治疗越弱。回过软上限那么多时效率减半；null = 不衰减 */
 export function healEfficiency(state: Pick<BattleState, "healed" | "healSoftCap">): number {
-  if (state.healSoftCap === null) return 1
+  if (state.healSoftCap == null || !Number.isFinite(state.healSoftCap)) return 1
   return 1 / (1 + state.healed / Math.max(1, state.healSoftCap))
 }
 
-/** 拆毁敌方左侧强度不超过 breakTier 的侧面支援 */
-export function removeEnemySupports(state: BattleState, count: number, actorName: string, breakTier: number) {
+/** 拆毁敌方左侧强度不超过 breakTier 的侧面支援（强度 3 或硬壳不可拆；强度 2 且带 lockTag 需对应 breakTags） */
+export function removeEnemySupports(
+  state: BattleState,
+  count: number,
+  actorName: string,
+  breakTier: number,
+  breakTags?: readonly SupportLockTag[],
+) {
   let removed = 0
   let tooStrong = 0
+  let missingTag = 0
   for (let i = state.enemySupports.length - 1; i >= 0 && removed < count; i -= 1) {
-    if (state.enemySupports[i]!.kind === "shell") continue
-    if ((state.enemySupports[i]!.tier ?? 1) > breakTier) {
+    const unit = state.enemySupports[i]!
+    const tier = unit.tier ?? 1
+    if (unit.kind === "shell" || tier >= 3) {
       tooStrong += 1
+      continue
+    }
+    if (tier > breakTier) {
+      tooStrong += 1
+      continue
+    }
+    if (tier === 2 && unit.lockTag && !breakTags?.includes(unit.lockTag)) {
+      missingTag += 1
       continue
     }
     const [del] = state.enemySupports.splice(i, 1)
     removed += 1
     log(state, `${actorName} 拆毁了敌方侧面支援【${del!.name}】！`)
   }
-  if (removed === 0 && tooStrong > 0) {
+  if (removed === 0 && missingTag > 0) {
+    log(state, `${actorName} 缺少对应专精拆解词条，拆不动敌方带锁支援`)
+  } else if (removed === 0 && tooStrong > 0) {
     log(state, `${actorName} 的拆除强度只有 ${breakTier}，拆不动敌方强度更高的支援`)
   }
 }

@@ -21,6 +21,8 @@ export interface SwapBenchSlot {
   level: number
   face: CardFaceData
   down?: boolean
+  /** 本场已主动退场，不可再上场 */
+  swappedOut?: boolean
 }
 
 /**
@@ -35,6 +37,7 @@ export function BattleSwapDrawer({
   onSelectIdx,
   onSwap,
   onClose,
+  swapBlockedReason,
   pointerCommand,
 }: {
   cards: readonly SwapActiveSlot[]
@@ -43,6 +46,8 @@ export function BattleSwapDrawer({
   onSelectIdx: (idx: number) => void
   onSwap: (slotIdx: number, benchUid: number) => void
   onClose: () => void
+  /** 前 7 回合未解锁换人等全局锁定原因 */
+  swapBlockedReason?: string | null
   pointerCommand?: Record<string, unknown>
 }) {
   const [dragBenchUid, setDragBenchUid] = useState<number | null>(null)
@@ -141,48 +146,60 @@ export function BattleSwapDrawer({
         })}
       </div>
 
-      {selectedLocked && (
+      {swapBlockedReason ? (
         <div className="choke-swap-warn" role="status">
-          ⚠️「{selectedCard?.name}」本回合已行动，仅可替换未行动或处于 DOWN 状态的卡牌
+          🔒 {swapBlockedReason}
         </div>
+      ) : (
+        selectedLocked && (
+          <div className="choke-swap-warn" role="status">
+            ⚠️「{selectedCard?.name}」本回合已行动，仅可替换未行动或处于 DOWN 状态的卡牌
+          </div>
+        )
       )}
 
       <div className="choke-swap-grid">
-        {bench.map((b) => (
-          <button
-            {...pointerCommand}
-            key={b.uid}
-            type="button"
-            className="choke-bench-item"
-            disabled={b.down || selectedLocked}
-            draggable={!b.down}
-            onDragStart={
-              !b.down
-                ? (e) => {
-                    e.dataTransfer.effectAllowed = "move"
-                    e.dataTransfer.setData("text/plain", String(b.uid))
-                    setDragBenchUid(b.uid)
-                  }
-                : undefined
-            }
-            onDragEnd={() => {
-              setDragBenchUid(null)
-              setDropSlotIdx(null)
-            }}
-            onClick={() => {
-              playSfx("whoosh")
-              onSwap(safeIdx, b.uid)
-              onClose()
-            }}
-          >
-            <div className="choke-bench-card">
-              <GameCardFace card={b.face} eager />
-            </div>
-            <span className="choke-bench-meta bk-num">
-              {JOB_LABEL[b.job]} · LV{b.level}
-            </span>
-          </button>
-        ))}
+        {bench.map((b) => {
+          const disabled = Boolean(swapBlockedReason || b.down || b.swappedOut || selectedLocked)
+          const badge = b.swappedOut ? "已退场" : b.down ? "DOWN" : null
+          return (
+            <button
+              {...pointerCommand}
+              key={b.uid}
+              type="button"
+              className={`choke-bench-item${b.swappedOut ? " is-swapped-out" : ""}`}
+              data-swapped-out={b.swappedOut ? "true" : undefined}
+              disabled={disabled}
+              draggable={!disabled}
+              onDragStart={
+                !disabled
+                  ? (e) => {
+                      e.dataTransfer.effectAllowed = "move"
+                      e.dataTransfer.setData("text/plain", String(b.uid))
+                      setDragBenchUid(b.uid)
+                    }
+                  : undefined
+              }
+              onDragEnd={() => {
+                setDragBenchUid(null)
+                setDropSlotIdx(null)
+              }}
+              onClick={() => {
+                playSfx("whoosh")
+                onSwap(safeIdx, b.uid)
+                onClose()
+              }}
+            >
+              <div className="choke-bench-card">
+                <GameCardFace card={b.face} eager />
+                {badge && <span className="choke-bench-badge">{badge}</span>}
+              </div>
+              <span className="choke-bench-meta bk-num">
+                {JOB_LABEL[b.job]} · LV{b.level}
+              </span>
+            </button>
+          )
+        })}
       </div>
     </div>
   )

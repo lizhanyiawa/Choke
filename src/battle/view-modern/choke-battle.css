@@ -1774,7 +1774,20 @@
   box-shadow: 0 0 14px rgb(56 189 248 / 0.32);
 }
 .choke-bench-item:disabled { opacity: 0.42; cursor: not-allowed; }
+.choke-bench-item.is-swapped-out { filter: grayscale(0.85); opacity: 0.36; }
 .choke-bench-card { position: relative; width: 100%; border-radius: 5px; overflow: hidden; }
+.choke-bench-badge {
+  position: absolute;
+  inset-inline: 4px;
+  bottom: 4px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgb(15 23 42 / 0.88);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
 .choke-bench-meta { font-size: 12px; font-weight: 800; color: #cbd5e1; }
 
 /* ---------- 9. 命中反馈：都在打击区里 ---------- */

@@ -215,7 +215,9 @@ export function CardDetail(props: CardDetailProps) {
                     disabled={busy !== null}
                   >
                     {busy === "level"
-                      ? t("desk.cards.breakingThrough")
+                      ? btCoins > 0
+                        ? t("desk.cards.breakingThrough")
+                        : t("desk.cards.levelingUp")
                       : btCoins > 0
                         ? t("desk.cards.breakthroughCost", { btCoins })
                         : t("desk.cards.levelUpCost", { need })}

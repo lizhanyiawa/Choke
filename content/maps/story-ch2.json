@@ -6,6 +6,7 @@
   "summary": "五分钟长图拉锯与鼠标漂移的耐力考验！顶住反伤荆棘与木系再生，在终点击败荆冠母树。",
   "deckSize": 10,
   "maxSlots": 5,
+  "levelSyncCap": 45,
   "start": "m1",
   "rewards": "story-ch2-clear",
   "difficulty": {

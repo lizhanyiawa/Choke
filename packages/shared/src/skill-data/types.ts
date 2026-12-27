@@ -1,4 +1,7 @@
+import type { AttackType, SupportLockTag } from "../battle/types"
 import type { Element, Job, Rarity } from "../types"
+
+export type { AttackType, SupportLockTag }
 
 export type SkillKind =
   | "damage"
@@ -25,7 +28,7 @@ export type SkillCostTag = "normal" | "accumulate" | "once"
 export type ExecuteCondition = "vulnerable" | "lowHp"
 
 export interface SupportSpawnDef {
-  kind: "attack" | "armor" | "aura" | "thorns"
+  kind: "attack" | "armor" | "aura" | "thorns" | "barrier" | "strategist" | "poison_boost" | "assemble" | "stacking"
   name: string
   element: Element
   power?: number
@@ -36,6 +39,15 @@ export interface SupportSpawnDef {
   armorTier?: number
   stat?: "atk" | "int" | "def"
   amount?: number
+  /** 次数盾初始层数（barrier）或叠层上限（stacking） */
+  stacks?: number
+  maxStacks?: number
+  /** 组装延迟型支援需要的准备回合数 */
+  assembleNeed?: number
+  /** 重复部署时是否叠层而非占新格 */
+  stackable?: boolean
+  /** 一次部署几个微件（用于铺场垫子稀释敌方拆支援概率） */
+  spawnCount?: number
   /** 支援强度 1~3（默认 1） */
   tier?: number
   /** 持续回合数：从生成回合的下一回合起算，敌方回合结束 -1，归零褪除 */
@@ -124,6 +136,8 @@ export interface SkillDef {
   clearEnemySupports?: number
   /** 拆除强度 1~3：只拆得动强度不超过它的敌方支援；写了 clearEnemySupports 必须写 */
   breakTier?: number
+  /** 专精拆解词条（用于拆除强度 2 且带 lockTag 的支援） */
+  breakTags?: SupportLockTag[]
   supportDef?: SupportSpawnDef
   /** Named effects rendered separately from the skill description. */
   effects?: SkillEffect[]
@@ -177,6 +191,26 @@ export interface SkillDef {
   comboDamageBonus?: number
   /** 达到阈值时额外为 N 张未行动队友点亮 BOOST（只用于 buff 技能） */
   comboBoostAllies?: number
+  /** 攻击分类（近战/远程/法术）；不写则按职业与属性自动推导 */
+  attackType?: AttackType
+  /** 必中标签：无视致盲/高闪避带来的擦伤惩罚 */
+  sureHit?: boolean
+  /** 种族/流派特攻标签（命中带该标签的敌人额外增伤） */
+  slayerTrait?: "spirit" | "air" | "swarm" | "solo" | "auto"
+  /** 特攻增伤比例（默认 0.50 = +50%） */
+  slayerBonus?: number
+  /** 状态引爆：一次性结算敌方当前所有 DOT 剩余总伤并清除 */
+  detonateDot?: boolean
+  /** 每引爆 1 种 DOT 返还的 AP */
+  detonateApPerStatus?: number
+  /** 条件必定暴击 */
+  critWhen?: ExecuteCondition | "highCombo"
+  /** 仅限当前 Combo === 0 时可用 */
+  comboExactZero?: boolean
+  /** 仅限队伍当前血量比例不高于该值时可用（0–1） */
+  maxTeamHpRatio?: number
+  /** 非 Boss 必中处决阈值：目标当前 HP/HPMax ≤ 该值时直接无视护盾击杀 */
+  executeThresholdPct?: number
   /** 第 N 回合起才能用 */
   unlockTurn?: number
   /** 净化全队负面状态 */

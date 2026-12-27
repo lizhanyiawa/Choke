@@ -259,6 +259,8 @@ export const mapSchema = z.strictObject({
   deckSize: int.min(1).max(60),
   /** 这张图最多能上场几张；不写按远征点数的上限 7 张。序章/第 1 章是 4，第 2 章 5，第 3 章 6，第 4 章 7 */
   maxSlots: int.min(1).max(7).optional(),
+  /** 首次通关前的进场等级同步上限（例如序章 15、第 1 章 30）；不改卡库真实等级，通关后自动解除 */
+  levelSyncCap: int.min(1).max(80).optional(),
   /** 手作图和周常骨架图的起点；日常生成图在生成后自动设为第 1 层节点 */
   start: id.default("n1"),
   nodes: z.record(id, mapNodeSchema).default({}),

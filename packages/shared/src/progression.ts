@@ -10,7 +10,7 @@ export const CONSTELLATION_CAP = CARD.constellationCap
 /** lv1 → 满级累计经验 */
 export const LEVEL_EXP_TOTAL: Record<Rarity, number> = CARD.levelExpTotal
 
-/** 升过级的卡被分解/喂卡/回收时，已投入经验按品质分档返还（C~E 25%，L~P 65%，防中转洗经验池套利） */
+/** 升过级的卡被分解/喂卡/回收时，已投入经验返还比例（全品质统一 65%，配合 1.20×/0.80× 喂卡级差防洗经验套利） */
 export const EXP_REFUND_RATE = CARD.refundRate
 
 export function refundRateOf(rarity: Rarity, isHero: boolean): number {
@@ -175,18 +175,18 @@ export const SHARD_FEED_BASE_EXP: Record<Rarity, number> = {
 export const DIRECT_FEED_CARD_SHARD_EQUIV = 5
 
 /**
- * 碎片喂卡经验系数（0.50× ~ 1.80×）：
- * 配合 C~E 25% / L~P 65% 的分解返还率，保证 7×7 矩阵零洗经验池套利空间。
+ * 碎片喂卡经验系数（0.80× ~ 1.20×）：
+ * 配合全品质 65% 的分解返还率（1.20 × 65% = 0.78× < 0.80×），保证 7×7 矩阵零洗经验池套利空间。
  */
 export function shardFeedExpPerUnit(shardRarity: Rarity, cardRarity: Rarity): number {
   const diff = RARITIES.indexOf(shardRarity) - RARITIES.indexOf(cardRarity)
   const mult =
-    diff >= 3 ? 1.8 :
-    diff === 2 ? 1.5 :
-    diff === 1 ? 1.2 :
+    diff >= 3 ? 1.2 :
+    diff === 2 ? 1.15 :
+    diff === 1 ? 1.1 :
     diff === 0 ? 1.0 :
-    diff === -1 ? 0.8 :
-    diff === -2 ? 0.65 : 0.5
+    diff === -1 ? 0.9 :
+    diff === -2 ? 0.85 : 0.8
   return Math.round(SHARD_FEED_BASE_EXP[shardRarity] * mult)
 }
 

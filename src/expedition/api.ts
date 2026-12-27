@@ -21,6 +21,7 @@ export interface MapListing {
   summary: string
   deckSize: number
   maxSlots: number
+  levelSyncCap?: number | null
   fights: number
   maxStars: number
   /** 现在开始的话，这次出征什么时候结束（ISO 时间） */

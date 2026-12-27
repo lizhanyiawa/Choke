@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 
 import { MOD_SYSTEM_ENABLED } from "@choke/shared/feature-flags"
 import { rollChipDrafts } from "@choke/shared/mod-chips/roll"
-import { BASE_SLOTS, FREE_MAX_RARITY, allocationCost, allocationError } from "@choke/shared/expedition-points"
+import { BASE_SLOTS, DEFAULT_SWAP_UNLOCK_TURN, allocationCost, allocationError } from "@choke/shared/expedition-points"
 import {
   CHIP_MAX_LEVEL,
   SD_DAMAGE_CAP,
@@ -114,7 +114,7 @@ test("SD 单件：损血每 10% 加 4%，封顶 24%", () => {
 })
 
 test("MOD 携带名额已取消：出征分配不再有名额花费", () => {
-  const base = { slots: BASE_SLOTS, apUpgrade: false, maxRarity: FREE_MAX_RARITY }
+  const base = { slots: BASE_SLOTS, apUpgrade: false, swapUnlockTurn: DEFAULT_SWAP_UNLOCK_TURN }
   assert.equal(allocationError(base, 99), null)
   assert.equal(allocationCost(base), 0)
 })

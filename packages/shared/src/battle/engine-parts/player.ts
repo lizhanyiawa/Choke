@@ -18,7 +18,7 @@ import { defenseReductionOf } from "../rules"
 import { FL_INTERRUPT_BONUS } from "../../mod-chips/rules"
 
 import { roll, pickWeighted, beginAction, emit, log, hasTankAlive, cardEffectSum } from "./core"
-import { effectiveApCost, canUseSkillReason } from "./legal"
+import { effectiveApCost, canSwapCardReason, canUseSkillReason } from "./legal"
 import { statOf } from "./stats"
 import { syncDefenseSupportSlot } from "./upkeep"
 import { addOrStackStatus, applyEnemyStatusById, tryApplySkillStatus } from "./status"
@@ -103,8 +103,13 @@ export function playSkill(state: BattleState, cardIndex: number, skillId: string
         if (hitCount > 0 && skill.statusId) {
           tryApplySkillStatus(state, card, skill)
         }
+        // M2↔M3 强耦合：带伤害的拆支援技若伤害被完全抵消（hitCount === 0），附带拆支援一并失效
         if (skill.clearEnemySupports) {
-          removeEnemySupports(state, skill.clearEnemySupports, card.name, skill.breakTier ?? 1)
+          if (hitCount > 0) {
+            removeEnemySupports(state, skill.clearEnemySupports, card.name, skill.breakTier ?? 1, skill.breakTags)
+          } else {
+            log(state, `⚠️ ${card.name}「${skill.name}」未造成有效命中，附带的拆支援效果失效！`)
+          }
         }
         break
       }
@@ -293,7 +298,7 @@ export function playSkill(state: BattleState, cardIndex: number, skillId: string
         for (const c of state.cards) c.taunt = false
         card.taunt = true
         if (skill.selfStatus) addOrStackStatus(card.statuses, { ...skill.selfStatus })
-        log(state, `🛡️ ${card.name} 开启嘲讽（吸引敌方单体攻击与 Down 判定，并附带荆棘反伤）`)
+        log(state, `🛡️ ${card.name} 开启【替死/掩护】（代队友承受敌方单体攻击、异常与 Down 判定，并触发自身减伤与荆棘反伤）`)
         break
       }
 
@@ -327,11 +332,13 @@ export function playSkill(state: BattleState, cardIndex: number, skillId: string
       }
 
       case "debuff": {
+        let hitCount = 1
         if (skill.power && skill.power > 0) {
-          applyDamageToEnemy(state, card, skill, consumedTrigger)
+          hitCount = applyDamageToEnemy(state, card, skill, consumedTrigger)
         }
-        if (skill.clearEnemySupports) {
-          removeEnemySupports(state, skill.clearEnemySupports, card.name, skill.breakTier ?? 1)
+        // 纯非攻击驱散（power 为 0/未写）无视免疫直接拆；若带伤害则同样受 hitCount > 0 约束
+        if (skill.clearEnemySupports && hitCount > 0) {
+          removeEnemySupports(state, skill.clearEnemySupports, card.name, skill.breakTier ?? 1, skill.breakTags)
         }
         if (skill.statusId && state.phase === "player") {
           tryApplySkillStatus(state, card, skill)
@@ -350,45 +357,61 @@ export function playSkill(state: BattleState, cardIndex: number, skillId: string
       case "summon": {
         const def = skill.supportDef
         if (def) {
-          const unit: SideSupportUnit = {
-            id: `sup-${(state.idSeq += 1)}`,
-            name: def.name,
-            kind: def.kind,
-            element: def.element,
-            job: card.job,
-            atk: attack,
-            power: def.power ?? 0.5,
-            hits: def.hits ?? 1,
-            combo: def.combo ?? 0,
-            procRate: def.procRate ?? SUPPORT_PROC_RATE,
-            defenseTier: def.armorTier,
-            stat: def.stat,
-            amount: def.amount,
-            tier: def.tier,
-            turns: def.turns,
-            roleText: def.roleText,
+          const existing = def.stackable ? state.playerSupports.find((s) => s.name === def.name && s.kind === def.kind) : undefined
+          if (existing) {
+            const maxS = def.maxStacks ?? 5
+            existing.stacks = Math.min(maxS, (existing.stacks ?? 1) + 1)
+            existing.turns = Math.max(existing.turns ?? def.turns, def.turns)
+            log(state, `✨ ${card.name} 强化了【${existing.name}】（当前 ${existing.stacks}/${maxS} 层）`)
+            break
           }
-          let deployed = true
-          if (state.playerSupports.length < MAX_SUPPORT_SLOTS) {
-            state.playerSupports.push(unit)
-          } else {
-            // 满 7 格：替换强度最低的非防御支援，且被替换的强度不能高于新支援
-            const newTier = unit.tier ?? 1
-            let repIdx = -1
-            state.playerSupports.forEach((s, i) => {
-              const t = s.tier ?? 1
-              if (s.kind === "defense" || t > newTier) return
-              if (repIdx < 0 || t < (state.playerSupports[repIdx]!.tier ?? 1)) repIdx = i
-            })
-            if (repIdx >= 0) {
-              state.playerSupports[repIdx] = unit
+
+          const count = Math.max(1, def.spawnCount ?? 1)
+          let deployedCount = 0
+          for (let n = 0; n < count; n += 1) {
+            const unit: SideSupportUnit = {
+              id: `sup-${(state.idSeq += 1)}`,
+              name: count > 1 ? `${def.name} #${n + 1}` : def.name,
+              kind: def.kind,
+              element: def.element,
+              job: card.job,
+              atk: attack,
+              power: def.power ?? 0.5,
+              hits: def.hits ?? 1,
+              combo: def.combo ?? 0,
+              procRate: def.procRate ?? SUPPORT_PROC_RATE,
+              defenseTier: def.armorTier,
+              stat: def.stat,
+              amount: def.amount,
+              stacks: def.stacks ?? (def.kind === "stacking" ? 1 : undefined),
+              maxStacks: def.maxStacks,
+              assembleProgress: def.kind === "assemble" ? 0 : undefined,
+              assembleNeed: def.assembleNeed ?? (def.kind === "assemble" ? 2 : undefined),
+              tier: def.tier,
+              turns: def.turns,
+              roleText: def.roleText,
+            }
+            if (state.playerSupports.length < MAX_SUPPORT_SLOTS) {
+              state.playerSupports.push(unit)
+              deployedCount += 1
             } else {
-              deployed = false
-              log(state, `⚠️ 右侧支援栏已满（7/7）且已有更高阶支援，【${unit.name}】未能部署`)
+              const newTier = unit.tier ?? 1
+              let repIdx = -1
+              state.playerSupports.forEach((s, i) => {
+                const t = s.tier ?? 1
+                if (s.kind === "defense" || t > newTier) return
+                if (repIdx < 0 || t < (state.playerSupports[repIdx]!.tier ?? 1)) repIdx = i
+              })
+              if (repIdx >= 0) {
+                state.playerSupports[repIdx] = unit
+                deployedCount += 1
+              }
             }
           }
-          if (deployed) {
-            log(state, `✨ ${card.name} 在右侧支援栏部署了【${unit.name}】（${unit.roleText}）`)
+          if (deployedCount > 0) {
+            log(state, `✨ ${card.name} 在右侧支援栏部署了 ${deployedCount > 1 ? `${deployedCount} 个` : ""}【${def.name}】（${def.roleText}）`)
+          } else {
+            log(state, `⚠️ 右侧支援栏已满（7/7）且已有更高阶支援，【${def.name}】未能部署`)
           }
         }
         break
@@ -437,24 +460,18 @@ export function raiseDefense(state: BattleState, targetTier?: number): string | 
 }
 
 /**
- * 战中替补席换人（§7.3）：
- * - 若被替换卡处于 DOWN 状态，可随时换上替补救援
- * - 否则只要该卡本回合尚未行动即可自由上下换人；换上来的卡标记为已行动
+ * 战中替补席换人（第 8 回合解锁；前 7 回合含 DOWN 均锁定；主动换下后本场不可再上场，并保留累积/单次状态）
  */
 export function swapBattleCard(
   state: BattleState,
   activeSlotIndex: number,
   benchUid: number,
 ): string | null {
-  if (state.phase !== "player") return "战斗已结束"
-  const outCard = state.cards[activeSlotIndex]
+  const err = canSwapCardReason(state, activeSlotIndex, benchUid)
+  if (err) return err
+  const outCard = state.cards[activeSlotIndex]!
   const benchIndex = state.bench.findIndex((b) => b.uid === benchUid)
-  if (!outCard || benchIndex < 0) return "找不到对应替补卡牌"
   const inCard = state.bench[benchIndex]!
-  if (inCard.down) return "该替补卡已处于 DOWN 状态"
-  if (outCard.acted && !outCard.down) {
-    return "该卡本回合已行动，无法换人"
-  }
 
   beginAction(state)
   // 替补席上的卡只保留基础面板；换上场时重新套用小词条（§8.1 第 6 条）
@@ -467,6 +484,7 @@ export function swapBattleCard(
   if (incoming.trait === "skin_hopper") {
     incoming.traitNextActionDmg = 0.06
   }
+  outCard.swappedOut = true
   state.cards[activeSlotIndex] = incoming
   state.bench[benchIndex] = benchedCard(outCard)
   state.swapCooldown = 0

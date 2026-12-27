@@ -58,6 +58,14 @@
 .tut-skip-float-modal .tut-skip {
   padding: 18px 20px;
 }
+/* 扁平界面顶栏（56px）及全屏战斗右上角切换按钮下方留出安全距离，避免压住用户头像与按钮 */
+:root.flat-ui .tut-skip-float {
+  top: max(68px, calc(env(safe-area-inset-top) + 68px));
+  right: 24px;
+}
+:root.flat-ui .tut-skip-float-modal {
+  top: max(110px, calc(env(safe-area-inset-top) + 110px));
+}
 
 /* ---------- 旁白：与底部教程面板视觉统一，不挡操作 ---------- */
 .tut-aside {

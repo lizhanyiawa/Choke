@@ -357,6 +357,10 @@ const SUPPORT_KIND_LABEL: Record<SideSupportUnit["kind"], string> = {
   regen: "再生支援",
   ward: "减伤结界",
   suppression: "压制干扰",
+  strategist: "军师光环",
+  poison_boost: "毒伤强化",
+  assemble: "组装支援",
+  stacking: "叠层支援",
 }
 
 function defaultSupportRoleText(unit: SideSupportUnit): string {

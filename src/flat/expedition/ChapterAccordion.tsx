@@ -591,7 +591,7 @@ export function ChapterAccordion({
                         type="button"
                         className={`bk-btn xp-acc__cta ${isPrimary ? "bk-btn--main" : ""}`}
                         data-launching={isLaunchingThis ? "" : undefined}
-                        data-tutorial-id={map.id === PROLOGUE_MAP_ID ? "expedition-prologue-go" : undefined}
+                        data-tutorial-id={map.id === PROLOGUE_MAP_ID && isSelected ? "expedition-prologue-go" : undefined}
                         disabled={blocked || busy || Boolean(launch)}
                         title={blocked ? t("exp.acc.blocked") : undefined}
                         onClick={(e) => {

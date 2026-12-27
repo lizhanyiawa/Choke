@@ -15,6 +15,7 @@ export const ZERO_COST_SKILLS: Record<string, SkillDef> = {
     hits: 1,
     target: "enemy",
     minRarity: "C",
+    maxRarity: "UC",
     desc: "0 AP 0.9× 金属性单段攻击，稳定垫高 Combo 与破盾",
   }),
   tank_zero_earth: S({
@@ -29,6 +30,7 @@ export const ZERO_COST_SKILLS: Record<string, SkillDef> = {
     hits: 1,
     target: "enemy",
     minRarity: "C",
+    maxRarity: "UC",
     desc: "0 AP 0.9× 土属性单段攻击，稳定垫高 Combo 与破盾",
   }),
   tank_zero_fire: S({
@@ -43,6 +45,7 @@ export const ZERO_COST_SKILLS: Record<string, SkillDef> = {
     hits: 1,
     target: "enemy",
     minRarity: "C",
+    maxRarity: "UC",
     desc: "0 AP 0.85× 火属性单段攻击，稳定垫高 Combo 与破盾",
   }),
   tank_zero_light: S({
@@ -57,6 +60,7 @@ export const ZERO_COST_SKILLS: Record<string, SkillDef> = {
     hits: 1,
     target: "enemy",
     minRarity: "C",
+    maxRarity: "UC",
     desc: "0 AP 0.85× 光属性单段攻击，稳定垫高 Combo 与破盾",
   }),
   war_zero_phys: S({
@@ -71,6 +75,7 @@ export const ZERO_COST_SKILLS: Record<string, SkillDef> = {
     hits: 1,
     target: "enemy",
     minRarity: "C",
+    maxRarity: "UC",
     desc: "0 AP 1.0× 物理单段攻击，起手垫高 Combo",
   }),
   war_zero_fire: S({
@@ -85,6 +90,7 @@ export const ZERO_COST_SKILLS: Record<string, SkillDef> = {
     hits: 1,
     target: "enemy",
     minRarity: "C",
+    maxRarity: "UC",
     desc: "0 AP 1.0× 火属性单段攻击，起手垫高 Combo",
   }),
   war_zero_thunder: S({
@@ -99,6 +105,7 @@ export const ZERO_COST_SKILLS: Record<string, SkillDef> = {
     hits: 1,
     target: "enemy",
     minRarity: "C",
+    maxRarity: "UC",
     desc: "0 AP 1.05× 雷属性单段攻击，起手垫高 Combo",
   }),
   war_zero_dark: S({
@@ -113,6 +120,7 @@ export const ZERO_COST_SKILLS: Record<string, SkillDef> = {
     hits: 1,
     target: "enemy",
     minRarity: "C",
+    maxRarity: "UC",
     desc: "0 AP 1.05× 暗属性单段攻击，起手垫高 Combo",
   }),
   mage_zero_ice: S({
@@ -127,6 +135,7 @@ export const ZERO_COST_SKILLS: Record<string, SkillDef> = {
     hits: 1,
     target: "enemy",
     minRarity: "C",
+    maxRarity: "UC",
     desc: "0 AP 0.95× 冰属性法术，轻巧垫高 Combo",
   }),
   mage_zero_fire: S({
@@ -141,6 +150,7 @@ export const ZERO_COST_SKILLS: Record<string, SkillDef> = {
     hits: 1,
     target: "enemy",
     minRarity: "C",
+    maxRarity: "UC",
     desc: "0 AP 0.95× 火属性法术，轻巧垫高 Combo",
   }),
   mage_zero_thunder: S({
@@ -155,6 +165,7 @@ export const ZERO_COST_SKILLS: Record<string, SkillDef> = {
     hits: 1,
     target: "enemy",
     minRarity: "C",
+    maxRarity: "UC",
     desc: "0 AP 1.0× 雷属性法术，轻巧垫高 Combo",
   }),
   mage_zero_dark: S({
@@ -169,6 +180,7 @@ export const ZERO_COST_SKILLS: Record<string, SkillDef> = {
     hits: 1,
     target: "enemy",
     minRarity: "C",
+    maxRarity: "UC",
     desc: "0 AP 1.0× 暗属性法术，轻巧垫高 Combo",
   }),
 }

@@ -1,5 +1,4 @@
 import { getLocale } from "@/i18n/locale"
-import { rarityName } from "@/i18n/rarity"
 import {
   useEffect,
   useEffectEvent,
@@ -10,7 +9,6 @@ import {
 } from "react"
 
 import { playSfx } from "@/audio/sfx"
-import { RARITY_SHORT } from "@/desk/lib/rarity"
 import { ApiError } from "@/desk/session/api"
 import {
   NO_FILTER,
@@ -75,9 +73,8 @@ import { useT, translate } from "@/i18n/messages"
 import {
   BASE_AP_MAX,
   BASE_SLOTS,
-  FREE_MAX_RARITY,
-  GATED_RARITIES,
   MAX_SLOTS,
+  SWAP_TIERS,
   UPGRADED_AP_MAX,
   allocationCost,
   cardAllowed,
@@ -85,10 +82,8 @@ import {
   type ExpeditionAllocation,
 } from "@choke/shared/expedition-points"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
-import type { Rarity } from "@choke/shared/types"
 import "@/desk/expedition/expedition.css"
 
-const RARITY_STEPS: Rarity[] = [FREE_MAX_RARITY, ...GATED_RARITIES]
 /** 准备页一次只铺这么多张卡：每张卡面几十个节点，几百张全铺开会把整个面板拖到每帧上秒 */
 const PICK_PAGE = 24
 
@@ -248,8 +243,14 @@ const toAutoCard = (r: Row): AutoCard => ({
   skillIds: r.skillIds,
 })
 
-function lineupIds(rows: readonly Row[], size: number, fieldSize: number): number[] {
-  return autoLineup(rows.map(toAutoCard), size, {}, { fieldSize }).map(
+function lineupIds(
+  rows: readonly Row[],
+  size: number,
+  fieldSize: number,
+  apCap: number,
+  swapUnlockTurn: number,
+): number[] {
+  return autoLineup(rows.map(toAutoCard), size, {}, { fieldSize, apCap, swapUnlockTurn }).map(
     ({ key }) => key
   )
 }
@@ -365,19 +366,7 @@ function Prepare({
     allocationCost({ ...alloc, ...patch })
 
   const changeAlloc = (patch: Partial<ExpeditionAllocation>) => {
-    const next = { ...alloc, ...patch }
-    setAlloc(next)
-    // 稀有度权限降了：已选里没权限的拿掉，并说一声
-    const kept = picked.map((id) => {
-      if (id === null) return null
-      const r = byId.get(id)
-      return r !== undefined && allowed(next, r) ? id : null
-    })
-    const removed = pickedIds.length - kept.filter((id) => id !== null).length
-    if (removed > 0) {
-      setPicked(kept)
-      notify(t("desk.battle.limitLowered", { removed }), "info")
-    }
+    setAlloc({ ...alloc, ...patch })
   }
 
   const rarities = useMemo(() => rarityCounts(rows ?? []), [rows])
@@ -499,7 +488,18 @@ function Prepare({
       )
       return
     }
-    setPicked(makeCardSlots(want, lineupIds(candidates, want, alloc.slots)))
+    setPicked(
+      makeCardSlots(
+        want,
+        lineupIds(
+          candidates,
+          want,
+          alloc.slots,
+          alloc.apUpgrade ? UPGRADED_AP_MAX : BASE_AP_MAX,
+          alloc.swapUnlockTurn,
+        )
+      )
+    )
     notify(t("desk.battle.lineupSet"), "success")
   }
 
@@ -707,6 +707,11 @@ function Prepare({
         <aside className="xd-prep__side hud-plate">
           <div className="xd-prep__scroll">
             <h2 className="xd-prep__map">{map.name}</h2>
+            {map.levelSyncCap != null && (
+              <p className="xd-prep__sync" style={{ margin: "4px 0 8px", fontSize: "13px", opacity: 0.9 }}>
+                本章进场等级同步上限：Lv.{map.levelSyncCap}（首通后解除，不影响卡库真实等级）
+              </p>
+            )}
 
             {/* 点数分配放最上面：它决定哪些卡能带 */}
             <section className="xd-alloc" aria-label={t("desk.battle.allocPoints")}>
@@ -768,23 +773,32 @@ function Prepare({
                 </div>
               </div>
               <div className="xd-alloc__row xd-alloc__row--wrap">
-                <span>{t("desk.battle.rarityLimit")}</span>
+                <span>{t("desk.battle.swapUnlock")}</span>
                 <div className="hud-seg hud-seg--sm" data-sfx="tick">
-                  {RARITY_STEPS.map((rarity) => (
-                    <button
-                      key={rarity}
-                      type="button"
-                      disabled={teamLocked}
-                      aria-pressed={alloc.maxRarity === rarity}
-                      data-over={
-                        costOf({ maxRarity: rarity }) > points || undefined
-                      }
-                      title={t("desk.battle.rarityTierCost", { rarity: rarityName(rarity, getLocale()), costOf: costOf({ maxRarity: rarity }) })}
-                      onClick={() => changeAlloc({ maxRarity: rarity })}
-                    >
-                      {RARITY_SHORT[rarity]}
-                    </button>
-                  ))}
+                  {SWAP_TIERS.map(({ turn }) => {
+                    const label =
+                      turn <= 1
+                        ? t("desk.battle.swapFreeLabel")
+                        : t("desk.battle.swapTurnLabel", { turn })
+                    return (
+                      <button
+                        key={turn}
+                        type="button"
+                        disabled={teamLocked}
+                        aria-pressed={alloc.swapUnlockTurn === turn}
+                        data-over={
+                          costOf({ swapUnlockTurn: turn }) > points || undefined
+                        }
+                        title={t("desk.battle.swapTierCost", {
+                          label,
+                          costOf: costOf({ swapUnlockTurn: turn }),
+                        })}
+                        onClick={() => changeAlloc({ swapUnlockTurn: turn })}
+                      >
+                        {label}
+                      </button>
+                    )
+                  })}
                 </div>
               </div>
             </section>

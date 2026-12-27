@@ -145,7 +145,40 @@ export function enemyWardFactor(state: BattleState, magic: boolean): number {
       factor *= 1 - (s.pct ?? 0.5)
     }
   }
-  return Math.max(0.1, factor)
+  return Math.max(0, factor)
+}
+
+/** 我方军师独立乘区（同系只取最高值不叠加，1.0 = 无加成） */
+export function playerStrategistMult(state: BattleState): number {
+  let maxBonus = 0
+  for (const s of state.playerSupports) {
+    if (s.kind === "strategist" && !s.bannedTurns) {
+      maxBonus = Math.max(maxBonus, s.amount ?? 0)
+    }
+  }
+  return 1 + maxBonus
+}
+
+/** 我方毒强化倍率（取最高值，1.0 = 默认，2.0 = 毒伤翻倍） */
+export function playerPoisonBoostMult(state: BattleState): number {
+  let maxBoost = 0
+  for (const s of state.playerSupports) {
+    if (s.kind === "poison_boost" && !s.bannedTurns) {
+      maxBoost = Math.max(maxBoost, s.amount ?? 1)
+    }
+  }
+  return 1 + maxBoost
+}
+
+/** 我方叠层成长型支援的伤害加成汇总 */
+export function playerStackingBonus(state: BattleState): number {
+  let bonus = 0
+  for (const s of state.playerSupports) {
+    if (s.kind === "stacking" && !s.bannedTurns) {
+      bonus += (s.amount ?? 0.08) * (s.stacks ?? 1)
+    }
+  }
+  return bonus
 }
 
 /** 敌方压制支援（suppression）对玩家的各项惩罚汇总 */

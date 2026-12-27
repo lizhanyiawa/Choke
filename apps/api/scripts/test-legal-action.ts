@@ -34,11 +34,15 @@ check("AP 为 0、全员已行动：没有操作", !hasLegalAction(broke))
 
 const oneUnacted = structuredClone(broke) as BattleState
 oneUnacted.cards[0]!.acted = false
-check("AP 为 0、全队已行动过但仍有未行动卡：还能换人", hasLegalAction(oneUnacted))
+check("前 7 回合 AP 为 0、有未行动卡：换人锁定故没有操作", !hasLegalAction(oneUnacted))
+oneUnacted.turn = 8
+check("第 8 回合 AP 为 0、有未行动卡：解锁换人故还能操作", hasLegalAction(oneUnacted))
 
 const downed = structuredClone(broke) as BattleState
 downed.cards[0]!.down = true
-check("AP 为 0、全员已行动但场上有倒下的卡且有替补：还能换人", hasLegalAction(downed))
+check("前 7 回合 AP 为 0、场上有倒下卡：换人锁定故没有操作", !hasLegalAction(downed))
+downed.turn = 8
+check("第 8 回合 AP 为 0、场上有倒下卡且有替补：还能换人", hasLegalAction(downed))
 
 const noReserve = structuredClone(downed) as BattleState
 noReserve.bench = []

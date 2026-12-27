@@ -6,6 +6,7 @@
   "summary": "告别 2★ 萌新期！五幕金字塔路线：快战热手 → 精英对决 → 营地整备 → 中盘硬仗 → 决战前夜，最后在 5 个终点里选一档巨像节拍器。越往右血量与奖励越高，单趟约 12 个节点、5 场战斗。",
   "deckSize": 8,
   "maxSlots": 4,
+  "levelSyncCap": 30,
   "start": "a1-1",
   "rewards": "story-ch1-clear",
   "difficulty": {

@@ -65,6 +65,8 @@ export interface ReplayInput {
   hpRatio?: number
   /** 玩家显示名（战报提示用） */
   playerName?: string
+  /** 主动换人解锁回合 */
+  swapUnlockTurn?: number
 }
 
 export interface ReplayResult {
@@ -82,6 +84,7 @@ export function replayBattle(input: ReplayInput, actions: BattleAction[]): Repla
     bench: input.bench,
     hpRatio: input.hpRatio,
     playerName: input.playerName,
+    swapUnlockTurn: input.swapUnlockTurn,
   })
   for (let i = 0; i < actions.length; i += 1) {
     const error = applyAction(state, actions[i]!)

@@ -63,6 +63,8 @@ interface Props {
   userId: string | null
   /** 玩家是否已领取过新手礼包（onboarded） */
   onboarded?: boolean
+  /** 扁平界面当前剩余的新手卡包数；序章出征前用于引导玩家先清完新手卡包 */
+  starterPackCount?: number
   /** 开包动画等全屏流程期间先收起引导层 */
   suspended?: boolean
   /** 进入欢迎步骤时确认新手礼包 / 卡包库存 */
@@ -120,6 +122,20 @@ const RESUME_WAIT_RAW: TutorialScriptRaw = {
   noShade: true,
   target: { flat: ["expedition-resume"] },
   lines: [{ mood: "happy", textKey: "tutorial.prologue.resume" }],
+}
+
+const PACKS_WAIT_RAW: TutorialScriptRaw = {
+  advanceOn: "external",
+  noShade: true,
+  target: {
+    flat: [
+      "packs-open-multi",
+      "packs-open",
+      "flat-packs-entry",
+      "flat-nav-orb",
+    ],
+  },
+  lines: [{ mood: "happy", textKey: "tutorial.prologue.packs" }],
 }
 
 const RUN_GUIDE_RAW: TutorialScriptRaw = {
@@ -195,7 +211,7 @@ const SETTLE_DONE_RAW: TutorialScriptRaw = {
   lines: [{ mood: "happy", textKey: "tutorial.settle.done" }],
 }
 
-type SubGuideKey = "prep" | "run" | "fight" | "settle"
+type SubGuideKey = "packs" | "prep" | "run" | "fight" | "settle"
 
 function readSubGuideDone(key: SubGuideKey, userId: string): boolean {
   try {
@@ -228,6 +244,10 @@ const ENTRY_TARGETS = new Set([
   "button-entry",
   "desk-flat-entry",
   "flat-expedition-entry",
+  "flat-packs-entry",
+  "flat-nav-orb",
+  "packs-open",
+  "packs-open-multi",
   "flat-to-desk",
 ])
 
@@ -253,6 +273,8 @@ interface DialogueProps {
   collapsible?: boolean
   /** 恢复到之前未看完的行号（例如暂时关闭详情又点回来时） */
   initialLineIndex?: number
+  /** 等待外部流程时的可选次要按钮（例如先跳过开包直接去远征） */
+  secondaryAction?: { label: string; onClick: () => void }
   onLineChange?: (index: number) => void
   onRepeat?: () => void
   onComplete: () => void
@@ -271,6 +293,7 @@ function TutorialDialogue({
   busy,
   collapsible = false,
   initialLineIndex = 0,
+  secondaryAction,
   onLineChange,
   onRepeat,
   onComplete,
@@ -471,13 +494,28 @@ function TutorialDialogue({
             </button>
           </>
         ) : (
-          <span className="tut-dialog__hint">
-            {closeFirst
-              ? t("tutorial.ui.closePanelFirst")
-              : script.advanceOn === "click" || hasTarget
-                ? t("tutorial.ui.clickGlow")
-                : t("tutorial.ui.followHint")}
-          </span>
+          <>
+            <span className="tut-dialog__hint">
+              {closeFirst
+                ? t("tutorial.ui.closePanelFirst")
+                : script.advanceOn === "click" || hasTarget
+                  ? t("tutorial.ui.clickGlow")
+                  : t("tutorial.ui.followHint")}
+            </span>
+            {secondaryAction && (
+              <button
+                type="button"
+                className="tut-dialog__ghost"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  playSfx("tab")
+                  secondaryAction.onClick()
+                }}
+              >
+                {secondaryAction.label}
+              </button>
+            )}
+          </>
         )}
       </footer>
 
@@ -572,6 +610,7 @@ function TutorialAside({
 export function TutorialOverlay({
   userId,
   onboarded = false,
+  starterPackCount,
   suspended = false,
   onEnsureStarter,
   onFinish,
@@ -594,8 +633,13 @@ export function TutorialOverlay({
   const [chatModalOpen, setChatModalOpen] = useState(
     () => typeof document !== "undefined" && !!document.querySelector(".xp-chat-modal, .xp-lineup-dialog")
   )
-  const [fightMounted, setFightMounted] = useState(
+  const [fightScreenMounted, setFightScreenMounted] = useState(
     () => typeof document !== "undefined" && !!document.querySelector(".xp-fight-screen .choke-stage")
+  )
+  const [fightMounted, setFightMounted] = useState(
+    () =>
+      typeof document !== "undefined" &&
+      !!document.querySelector('.xp-fight-screen .choke-stage:not([data-phase="prepare"])')
   )
   const [settleMounted, setSettleMounted] = useState(
     () => typeof document !== "undefined" && !!document.querySelector(".xp-settlement")
@@ -610,6 +654,7 @@ export function TutorialOverlay({
   const runGuideDone = isSubDone("run")
   const fightGuideDone = isSubDone("fight")
   const settleGuideDone = isSubDone("settle")
+  const packsGuideSkipped = isSubDone("packs")
   const [inviteOpen, setInviteOpen] = useState(
     () => typeof document !== "undefined" && !!document.querySelector(".invite-modal")
   )
@@ -652,6 +697,16 @@ export function TutorialOverlay({
     !fightMounted &&
     !settleMounted &&
     resumeMounted
+  const inPacksWait =
+    activeStep === "prologue" &&
+    isFlatNow &&
+    (starterPackCount ?? 0) > 0 &&
+    !packsGuideSkipped &&
+    !prepMounted &&
+    !runMounted &&
+    !fightMounted &&
+    !settleMounted &&
+    !resumeMounted
   const inPrologueFlatSub =
     inSettleSubGuide ||
     inSettleWait ||
@@ -659,7 +714,8 @@ export function TutorialOverlay({
     inRunSubGuide ||
     inPrepSubGuide ||
     inPrepWait ||
-    inResumeWait
+    inResumeWait ||
+    inPacksWait
   const activeRawScript = inSettleSubGuide
     ? SETTLE_GUIDE_RAW
     : inSettleWait
@@ -674,32 +730,61 @@ export function TutorialOverlay({
               ? PREP_DONE_RAW
               : inResumeWait
                 ? RESUME_WAIT_RAW
-                : rawScript
+                : inPacksWait
+                  ? PACKS_WAIT_RAW
+                  : rawScript
   // 刷新到养成步骤时，详情默认没开，也要提示玩家先回到卡册。
   const detailOpen = !activeRawScript?.detail || cardDetailOpen
+  const subGuideKey = inSettleSubGuide
+    ? "settle"
+    : inSettleWait
+      ? "settle-wait"
+      : inFightSubGuide
+        ? "fight"
+        : inRunSubGuide
+          ? "run"
+          : inPrepSubGuide
+            ? "prep"
+            : inPrepWait
+              ? "prep-wait"
+              : inResumeWait
+                ? "resume-wait"
+                : inPacksWait
+                  ? "packs-wait"
+                  : "main"
+  const dialogueKey = `${activeStep}:${subGuideKey}:${detailOpen ? "open" : "closed"}`
   const script = useMemo(() => {
     if (!activeRawScript) return null
     const shown =
       activeRawScript.detail && !detailOpen
         ? {
           ...activeRawScript,
+          // 详情关闭后的回退提示不能提供「继续」按钮，防止玩家误点直接跳过整个养成步骤
+          advanceOn: "event" as const,
+          event: undefined,
           target: activeRawScript.detail.closedTarget,
           lines: activeRawScript.detail.closedLines,
         }
         : activeRawScript
-    return localizeScript(shown, t, { username: displayUsername })
-  }, [activeRawScript, detailOpen, t, displayUsername])
-  // 开包动画 / 拆邀请函弹窗 / 远征局内已看完引导期间先收起引导层
+    return localizeScript(shown, t, {
+      username: displayUsername,
+      count: starterPackCount ?? 0,
+    })
+  }, [activeRawScript, detailOpen, t, displayUsername, starterPackCount])
+  // 开包动画 / 拆邀请函弹窗 / 远征局内或战前准备阶段已看完引导期间先收起引导层
   const layerHidden =
     suspended ||
     inviteOpen ||
-    (activeStep === "prologue" && (runMounted || fightMounted) && !inPrologueFlatSub)
+    (activeStep === "prologue" && (runMounted || fightScreenMounted) && !inPrologueFlatSub)
   const visible = !!userId && !!script
   const waitingExternal = visible && !layerHidden && script.advanceOn === "external"
 
   const [hole, setHole] = useState<HoleRect | null>(null)
   const [holeId, setHoleId] = useState<string | null>(null)
-  const [lineIndex, setLineIndex] = useState(0)
+  const [lineState, setLineState] = useState<{ key: string; index: number }>({
+    key: "",
+    index: 0,
+  })
   const [savedTrainLine, setSavedTrainLine] = useState<{ step: TutorialStep; line: number }>({
     step: "idle",
     line: 0,
@@ -724,17 +809,32 @@ export function TutorialOverlay({
     advancing.current = false
   }, [activeStep])
 
+  const initialLineIndex =
+    activeStep === "card-train" && detailOpen && savedTrainLine.step === "card-train"
+      ? savedTrainLine.line
+      : 0
+  const effectiveLineIndex =
+    lineState.key === dialogueKey ? lineState.index : initialLineIndex
+
   const handleLineChange = useCallback(
     (index: number) => {
-      setLineIndex(index)
+      setLineState({ key: dialogueKey, index })
       if (activeStep === "card-train" && detailOpen) {
         setSavedTrainLine({ step: activeStep, line: index })
       }
     },
-    [activeStep, detailOpen]
+    [dialogueKey, activeStep, detailOpen]
   )
 
-  const activeLine = script?.lines[Math.min(lineIndex, Math.max(0, (script?.lines.length ?? 1) - 1))]
+  const activeLine =
+    script?.lines[Math.min(effectiveLineIndex, Math.max(0, (script?.lines.length ?? 1) - 1))]
+  // 等待操作推进（event / click）且有多句说明时，在翻到最后一句前先不高亮目标，
+  // 避免玩家直接点发光按钮/入口跳过后面的说明台词
+  const deferTarget =
+    Boolean(script?.target) &&
+    (script?.advanceOn === "event" || script?.advanceOn === "click") &&
+    !activeLine?.target &&
+    effectiveLineIndex < (script?.lines.length ?? 1) - 1
   useEffect(() => {
     const tab = activeLine?.detailTab
     if (!tab || !cardDetailOpen) return
@@ -807,12 +907,13 @@ export function TutorialOverlay({
     if (advancing.current) return
     // 延迟触发的点击不能把已经翻过去的步骤再推一次
     if (stepRef.current !== activeStep) return
+    if (activeRawScript?.detail && !detailOpen) return
     if (!script || !next) return
     advancing.current = true
     const committed = advanceTutorial(activeStep)
     if (script.closePanelOnExit || next === "done") requestTutorialClosePanel()
     if (next === "done") onFinish?.("complete", committed ?? undefined)
-  }, [script, activeStep, next, onFinish])
+  }, [script, activeRawScript, detailOpen, activeStep, next, onFinish])
 
   const handleDialogueComplete = useCallback(() => {
     const activeSub: SubGuideKey | null = inSettleSubGuide
@@ -886,7 +987,10 @@ export function TutorialOverlay({
       setPrepMounted(!!document.querySelector('[data-tutorial-id="prep-lineup"]'))
       setRunMounted(!!document.querySelector(".xp-run"))
       setChatModalOpen(!!document.querySelector(".xp-chat-modal, .xp-lineup-dialog"))
-      setFightMounted(!!document.querySelector(".xp-fight-screen .choke-stage"))
+      setFightScreenMounted(!!document.querySelector(".xp-fight-screen .choke-stage"))
+      setFightMounted(
+        !!document.querySelector('.xp-fight-screen .choke-stage:not([data-phase="prepare"])')
+      )
       setSettleMounted(!!document.querySelector(".xp-settlement"))
       setResumeMounted(!!document.querySelector('[data-tutorial-id="expedition-resume"]'))
     }
@@ -928,9 +1032,11 @@ export function TutorialOverlay({
     const stepCandidates = Array.isArray(value) ? value : value ? [value] : []
     const lineValue = isFlat || context.panelOpen || document.querySelector(".card-detail") ? activeLine?.target : undefined
     const lineCandidates = Array.isArray(lineValue) ? lineValue : lineValue ? [lineValue] : []
-    const candidates = [...lineCandidates, ...stepCandidates]
+    // 当前台词明确指定了目标时，只找该行目标，不回退到步骤兜底目标以免指错位置
+    const candidates = lineCandidates.length > 0 ? lineCandidates : stepCandidates
     // 卡牌详情这类全屏浮层盖在面板上时，只认浮层里面的目标
     const overlay = document.querySelector(".card-detail")
+    const allowDisabled = script.advanceOn === "continue"
     for (const id of candidates) {
       if (
         id === "desk-pack" &&
@@ -944,7 +1050,7 @@ export function TutorialOverlay({
       )
       if (!element) continue
       if (overlay && !overlay.contains(element)) continue
-      if (element.matches(":disabled, [aria-disabled='true']")) continue
+      if (!allowDisabled && element.matches(":disabled, [aria-disabled='true']")) continue
       if (
         element.closest(
           "[inert], [data-preload], .is-stowed, [aria-hidden='true'], .is-leaving"
@@ -988,7 +1094,7 @@ export function TutorialOverlay({
 
   // 持续量目标位置：适配窗口缩放、面板展开、翻页、开包动画后的重新挂载
   useLayoutEffect(() => {
-    if (!script?.target || layerHidden) {
+    if (!script?.target || layerHidden || deferTarget) {
       const frame = window.requestAnimationFrame(() => {
         setHole(null)
         setHoleId(null)
@@ -1034,7 +1140,7 @@ export function TutorialOverlay({
     }
     frame = window.requestAnimationFrame(update)
     return () => window.cancelAnimationFrame(frame)
-  }, [script, layerHidden, resolveTargetId])
+  }, [script, layerHidden, deferTarget, resolveTargetId])
 
   const asideNode = aside
     ? createPortal(
@@ -1091,14 +1197,15 @@ export function TutorialOverlay({
   const vw = window.innerWidth
   const vh = window.innerHeight
   const PAD = 8
-  const spotlight = hole
-    ? {
-      x: Math.max(0, hole.x - PAD),
-      y: Math.max(0, hole.y - PAD),
-      w: Math.min(vw, hole.x + hole.w + PAD) - Math.max(0, hole.x - PAD),
-      h: Math.min(vh, hole.y + hole.h + PAD) - Math.max(0, hole.y - PAD),
-    }
-    : null
+  const spotlight =
+    hole && !deferTarget
+      ? {
+        x: Math.max(0, hole.x - PAD),
+        y: Math.max(0, hole.y - PAD),
+        w: Math.min(vw, hole.x + hole.w + PAD) - Math.max(0, hole.x - PAD),
+        h: Math.min(vh, hole.y + hole.h + PAD) - Math.max(0, hole.y - PAD),
+      }
+      : null
   // 等外部流程（序章）时不压暗，只在顶部留一条小对话
   const compact = script.advanceOn === "external"
   // 按高亮主体位置自动决定对话框放顶部还是底部，避免遮住正在讲解的区域
@@ -1111,22 +1218,6 @@ export function TutorialOverlay({
     ? overlap(spotlight.y, spotlight.y + spotlight.h, Math.max(vh * 0.55, vh - 260), vh - 12)
     : 0
   const dialogTop = compact || (!!spotlight && bottomOverlap > topOverlap)
-
-  const subGuideKey = inSettleSubGuide
-    ? "settle"
-    : inSettleWait
-      ? "settle-wait"
-      : inFightSubGuide
-        ? "fight"
-        : inRunSubGuide
-          ? "run"
-          : inPrepSubGuide
-            ? "prep"
-            : inPrepWait
-              ? "prep-wait"
-              : inResumeWait
-                ? "resume-wait"
-                : "main"
 
   return (
     <>
@@ -1184,7 +1275,7 @@ export function TutorialOverlay({
             </>
           ) : !compact && !script.noShade && !cardDetailOpen ? (
             <div
-              className={`tut-shade tut-shade--full ${script.target ? "tut-shade--pass" : ""
+              className={`tut-shade tut-shade--full ${script.target && !deferTarget ? "tut-shade--pass" : ""
                 }`}
             />
           ) : null}
@@ -1254,7 +1345,7 @@ export function TutorialOverlay({
               </div>
             )}
             <TutorialDialogue
-              key={`${activeStep}:${subGuideKey}:${detailOpen ? "open" : "closed"}`}
+              key={dialogueKey}
               script={script}
               finalStep={next === "done"}
               levelFlash={levelFlash}
@@ -1265,10 +1356,19 @@ export function TutorialOverlay({
               compact={compact}
               busy={busy}
               collapsible={cardDetailOpen || Boolean(script.noShade)}
-              initialLineIndex={
-                activeStep === "card-train" && detailOpen && savedTrainLine.step === "card-train"
-                  ? savedTrainLine.line
-                  : 0
+              initialLineIndex={initialLineIndex}
+              secondaryAction={
+                inPacksWait
+                  ? {
+                    label: t("tutorial.ui.skipPacks"),
+                    onClick: () => {
+                      if (userId) {
+                        writeSubGuideDone("packs", userId)
+                        setDoneForUser((prev) => ({ ...prev, packs: userId }))
+                      }
+                    },
+                  }
+                  : undefined
               }
               onLineChange={handleLineChange}
               onRepeat={

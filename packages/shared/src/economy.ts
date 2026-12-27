@@ -36,15 +36,15 @@ export const NPC_RECYCLE_DAILY_LIMIT = 50
 export const NPC_RECYCLE_OVERFLOW_RATE = 0.25
 export const NPC_RECYCLE_EXP_DIVISOR = 1000
 
-/** 普通卡使用同品质碎片升命座的数量（全品质统一 24 片 = 拆 6 张同品质卡） */
+/** 普通卡使用同品质碎片升命座的数量（C~E 24 片、L 12 片、Mythic/Prismatic 6 片） */
 export const CONSTELLATION_SHARD_COST: Record<Rarity, number> = {
   C: 24,
   UC: 24,
   R: 24,
   E: 24,
-  L: 24,
-  Mythic: 24,
-  Prismatic: 24,
+  L: 12,
+  Mythic: 6,
+  Prismatic: 6,
 }
 
 export function constellationShardCost(rarity: Rarity): number {

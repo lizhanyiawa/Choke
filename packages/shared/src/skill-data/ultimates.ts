@@ -33,7 +33,7 @@ export const ULTIMATE_SKILLS: Record<string, SkillDef> = {
     statusChance: 0.7,
     turns: 3,
     target: "enemy",
-    minRarity: "E",
+    minRarity: "L",
   }),
   ult_war_earth: S({
     id: "ult_war_earth",
@@ -50,7 +50,7 @@ export const ULTIMATE_SKILLS: Record<string, SkillDef> = {
     statusChance: 0.8,
     turns: 2,
     target: "enemy",
-    minRarity: "E",
+    minRarity: "L",
   }),
   ult_war_ice: S({
     id: "ult_war_ice",
@@ -105,7 +105,7 @@ export const ULTIMATE_SKILLS: Record<string, SkillDef> = {
     comboThreshold: 5,
     comboDamageBonus: 0.3,
     target: "enemy",
-    minRarity: "E",
+    minRarity: "L",
   }),
   ult_war_light: S({
     id: "ult_war_light",
@@ -154,7 +154,7 @@ export const ULTIMATE_SKILLS: Record<string, SkillDef> = {
     comboThreshold: 6,
     comboDamageBonus: 0.4,
     target: "enemy",
-    minRarity: "R",
+    minRarity: "L",
   }),
 
   /* ==================== 法师 4–5 AP 终结技（全 9 属性） ==================== */
@@ -173,7 +173,7 @@ export const ULTIMATE_SKILLS: Record<string, SkillDef> = {
     statusChance: 0.7,
     turns: 3,
     target: "enemy",
-    minRarity: "E",
+    minRarity: "L",
   }),
   ult_mage_wood: S({
     id: "ult_mage_wood",
@@ -190,7 +190,7 @@ export const ULTIMATE_SKILLS: Record<string, SkillDef> = {
     statusChance: 0.85,
     turns: 3,
     target: "enemy",
-    minRarity: "E",
+    minRarity: "L",
   }),
   ult_mage_earth: S({
     id: "ult_mage_earth",
@@ -263,7 +263,7 @@ export const ULTIMATE_SKILLS: Record<string, SkillDef> = {
     clearEnemySupports: 1,
     breakTier: 2,
     target: "enemy",
-    minRarity: "E",
+    minRarity: "L",
   }),
   ult_mage_light: S({
     id: "ult_mage_light",
@@ -312,7 +312,7 @@ export const ULTIMATE_SKILLS: Record<string, SkillDef> = {
     piercePct: 0.35,
     shieldBreak: 2,
     target: "enemy",
-    minRarity: "R",
+    minRarity: "L",
   }),
 
   /* ==================== 坦克 4–5 AP 终结技（全 9 属性） ==================== */
@@ -352,7 +352,7 @@ export const ULTIMATE_SKILLS: Record<string, SkillDef> = {
     statusChance: 0.85,
     turns: 3,
     target: "enemy",
-    minRarity: "E",
+    minRarity: "L",
   }),
   ult_tank_earth: S({
     id: "ult_tank_earth",
@@ -387,7 +387,7 @@ export const ULTIMATE_SKILLS: Record<string, SkillDef> = {
     statusChance: 0.8,
     turns: 2,
     target: "enemy",
-    minRarity: "E",
+    minRarity: "L",
   }),
   ult_tank_fire: S({
     id: "ult_tank_fire",
@@ -405,7 +405,7 @@ export const ULTIMATE_SKILLS: Record<string, SkillDef> = {
     executeBonus: 0.4,
     executeWhen: ["vulnerable"],
     target: "enemy",
-    minRarity: "E",
+    minRarity: "L",
   }),
   ult_tank_thunder: S({
     id: "ult_tank_thunder",
@@ -453,7 +453,7 @@ export const ULTIMATE_SKILLS: Record<string, SkillDef> = {
     statusChance: 0.85,
     turns: 2,
     target: "enemy",
-    minRarity: "E",
+    minRarity: "L",
   }),
   ult_tank_physical: S({
     id: "ult_tank_physical",
@@ -469,7 +469,7 @@ export const ULTIMATE_SKILLS: Record<string, SkillDef> = {
     piercePct: 0.4,
     shieldBreak: 3,
     target: "enemy",
-    minRarity: "R",
+    minRarity: "L",
   }),
 
   /* ==================== 辅助 4–5 AP 终结技（全 9 属性） ==================== */
@@ -526,7 +526,7 @@ export const ULTIMATE_SKILLS: Record<string, SkillDef> = {
       roleText: "全队 DEF +35% · 持续 4 回合",
     },
     target: "team",
-    minRarity: "E",
+    minRarity: "L",
   }),
   ult_sup_ice: S({
     id: "ult_sup_ice",
@@ -540,7 +540,7 @@ export const ULTIMATE_SKILLS: Record<string, SkillDef> = {
     healPct: 0.14,
     cleanse: true,
     revive: 1,
-    minRarity: "R",
+    minRarity: "L",
   }),
   ult_sup_fire: S({
     id: "ult_sup_fire",
@@ -555,7 +555,7 @@ export const ULTIMATE_SKILLS: Record<string, SkillDef> = {
     amount: 0.32,
     turns: 3,
     boostAllies: 2,
-    minRarity: "E",
+    minRarity: "L",
   }),
   ult_sup_thunder: S({
     id: "ult_sup_thunder",
@@ -630,6 +630,6 @@ export const ULTIMATE_SKILLS: Record<string, SkillDef> = {
       roleText: "90% 概率 2 段追击并 +2 Combo · 持续 4 回合",
     },
     target: "team",
-    minRarity: "R",
+    minRarity: "L",
   }),
 }

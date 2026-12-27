@@ -20,7 +20,7 @@ export {
 } from "./rules"
 
 export { aliveCards, hasTankAlive } from "./engine-parts/core"
-export { effectiveApCost, canUseSkillReason, hasLegalAction } from "./engine-parts/legal"
+export { effectiveApCost, canSwapCardReason, canUseSkillReason, hasLegalAction } from "./engine-parts/legal"
 export { statOf, manualDefenseTier, armorSupportTier, playerResist, incomingDamageFactor, effectiveEnemyDefenseTier } from "./engine-parts/stats"
 export { healEfficiency } from "./engine-parts/damage"
 export { playSkill, raiseDefense, swapBattleCard } from "./engine-parts/player"
@@ -80,6 +80,8 @@ export function createBattle(
     hpRatio?: number
     /** 玩家显示名（战报提示用） */
     playerName?: string
+    /** 主动换人解锁回合（缺省由引擎默认 SWAP_UNLOCK_TURN = 8） */
+    swapUnlockTurn?: number
   },
 ): BattleState {
   const cards = inputs.map((input) => createBattleCard(input.face, input.uid, input.cardId, input.chips))
@@ -92,7 +94,10 @@ export function createBattle(
   // AP 上限由出征前的点数分配决定（expedition-points），引擎不再自己判断
   const { apMax } = options
   const teamHpMax = calcTeamHpMax(cards, bench)
-  const healSoftCap = encounter.healSoftCap === "unlimited" ? null : Math.round(teamHpMax * encounter.healSoftCap)
+  const healSoftCap =
+    encounter.healSoftCap === "unlimited" || encounter.healSoftCap == null
+      ? null
+      : Math.round(teamHpMax * encounter.healSoftCap)
 
   // 开局被动侧面支援（目前没有技能提供，留空）
   const playerSupports: SideSupportUnit[] = []
@@ -119,6 +124,7 @@ export function createBattle(
     interruptUsedThisTurn: false,
     hasActedThisTurn: false,
     swapCooldown: 0,
+    ...(options.swapUnlockTurn !== undefined ? { swapUnlockTurn: options.swapUnlockTurn } : {}),
     teamHp: options.hpRatio === undefined ? teamHpMax : Math.max(1, Math.min(teamHpMax, Math.round(teamHpMax * options.hpRatio))),
     teamHpMax,
     healSoftCap,

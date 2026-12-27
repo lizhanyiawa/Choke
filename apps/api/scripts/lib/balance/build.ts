@@ -330,7 +330,7 @@ export function buildBalanceWorkbook(contentDir: string): ExcelJS.Workbook {
     BT,
     [
       { header: "突破等级（从该级升到下一级时付费）", width: 24 },
-      { header: "金币", target: "progression.json:card.breakthroughCoins.{A}", spec: "int min=1", fmt: NUM },
+      { header: "金币", target: "progression.json:card.breakthroughCoins.{A}", spec: "int min=0", fmt: NUM },
     ],
     btEntries.map(([lv, coins]) => [Number(lv), coins]),
   )
@@ -339,7 +339,7 @@ export function buildBalanceWorkbook(contentDir: string): ExcelJS.Workbook {
 
   // ===== cfg_tier_mult =====
   const TM = "cfg_tier_mult"
-  const tierRows: [number, number][] = [[-3, 0.5], [-2, 0.65], [-1, 0.8], [0, 1], [1, 1.2], [2, 1.5], [3, 1.8]]
+  const tierRows: [number, number][] = [[-3, 0.8], [-2, 0.85], [-1, 0.9], [0, 1], [1, 1.1], [2, 1.15], [3, 1.2]]
   addGrid(
     wb,
     TM,

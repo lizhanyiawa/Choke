@@ -91,12 +91,10 @@ check("推荐技能比推荐属性更重", skillVsElement.picks[0]?.key === 1)
 check("同一个技能不会重复计分", recommendLineup([card(1, "mage", 1, [fireMage, fireMage])], fire).picks[0]!.matches.length === 1)
 check("不认识的技能 id 直接忽略", !recommendLineup([card(1, "mage", 1, ["nope_skill"])], fire).hit)
 
-// ---------- 3. 稀有度权限 ----------
+// ---------- 3. 全稀有度开放 ----------
 const gated = [card(1, "tank", 1000, [], "L"), card(2, "tank", 500, [], "E"), card(3, "warrior", 900, [], "Mythic")]
-check("免费档挡住 L 和 Mythic", keys(gated, none).join() === "2", keys(gated, none).join())
-check("本体卡不受稀有度限制", keys([card(1, "tank", 100, [], "Prismatic", true)], none).join() === "1")
-check("点了 L 之后 L 能上", keys(gated, none, { allocation: { ...FREE_ALLOCATION, maxRarity: "L" } }).includes(1))
-check("点了 L 之后 Mythic 还是上不了", !keys(gated, none, { allocation: { ...FREE_ALLOCATION, maxRarity: "L" } }).includes(3))
+check("所有稀有度均不受限，按战力选满", keys(gated, none, { size: 2 }).join() === "1,3", keys(gated, none, { size: 2 }).join())
+check("本体卡不受限制", keys([card(1, "tank", 100, [], "Prismatic", true)], none).join() === "1")
 check("默认人数等于分配的卡槽数", keys(Array.from({ length: 10 }, (_, i) => card(i + 1, LINEUP_ORDER[i % 4]!, 100 + i)), none, { allocation: { ...FREE_ALLOCATION, slots: 6 } }).length === 6)
 
 // ---------- 4. 结果固定 ----------

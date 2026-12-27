@@ -293,6 +293,39 @@ await test("AP 曲线均衡：高战力全是 3-4 费时，会自动混入低费
   assert.ok(lowCount >= 1, "首发阵容应至少混入低费主动技能卡")
 })
 
+await test("标准保守兜底：高战力全近战菜刀时，会混入法术/远程以及 0 费/拆支援/净化功能卡", () => {
+  const melee = all.find((s) => isActive(s) && s.kind === "damage" && (s.power ?? 0) > 0 && s.attackType === "melee")
+  const magicOrRanged = all.find(
+    (s) =>
+      isActive(s) &&
+      s.kind === "damage" &&
+      (s.power ?? 0) > 0 &&
+      (s.attackType === "ranged" || s.attackType === "magic" || (s.element !== "physical" && (s.job === "mage" || s.job === "support"))),
+  )
+  const zeroAp = all.find((s) => isActive(s) && s.ap === 0)
+  const dispel = all.find((s) => isActive(s) && (s.clearEnemySupports ?? 0) > 0)
+  const cleanse = all.find((s) => isActive(s) && Boolean(s.cleanse))
+  assert.ok(melee && magicOrRanged && zeroAp && dispel && cleanse, "技能池应包含近战、远程/法术、0费、拆支援与净化技能")
+
+  // 用 26 张高战力纯近战卡把常规战力榜前 24 塞满，验证功能桶保底与保守评分有效
+  const filler = Array.from({ length: 26 }, (_, i) => card(100 + i, "warrior", 1000 - i, [melee.id]))
+  const pool = [
+    ...filler,
+    card(1, "tank", 500, [melee.id]),
+    card(2, magicOrRanged.job, 480, [magicOrRanged.id]),
+    card(3, zeroAp.job, 200, [zeroAp.id], "C"),
+    card(4, dispel.job, 220, [dispel.id], "R"),
+    card(5, cleanse.job, 210, [cleanse.id], "R"),
+  ]
+  const picks = autoLineup(pool, 6, {}, { fieldSize: 4, apCap: 6, swapUnlockTurn: 8 })
+  const field = fieldKeys(picks)
+  assert.ok(field.includes(2), "首发应混入远程或法术输出防止纯近战卡死")
+  assert.ok(
+    field.some((k) => [3, 4, 5].includes(k)),
+    "低战力 0 费/拆支援/净化功能卡不应被战力榜前 24 淹没",
+  )
+})
+
 console.log(`\n${count} 项检查，未通过 ${failures.length}`)
 if (failures.length > 0) {
   console.log(failures.join("\n"))

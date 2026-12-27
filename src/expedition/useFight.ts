@@ -6,6 +6,7 @@ import type { Translate } from "@/i18n/labels"
 import { MAX_ACTIONS_PER_UPLOAD, replayBattle, withAction, type BattleAction } from "@choke/shared/battle/actions"
 import type { BattleInputCard } from "@choke/shared/battle/engine"
 import type { BattleState } from "@choke/shared/battle/types"
+import { swapUnlockTurnOf } from "@choke/shared/expedition-points"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
 
 /** 这些错误说明本地操作和服务端已经分叉，直接按服务端进度恢复 */
@@ -28,6 +29,7 @@ function replayFrom(view: ExpeditionView, playerName?: string): BattleState {
       apMax: battle.apMax,
       hpRatio: battle.hpRatioStart,
       playerName,
+      swapUnlockTurn: swapUnlockTurnOf(view.allocation),
     },
     battle.actions,
   ).state

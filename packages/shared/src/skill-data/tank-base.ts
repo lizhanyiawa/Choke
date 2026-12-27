@@ -15,7 +15,7 @@ export const TANK_BASE_SKILLS: Record<string, SkillDef> = {
     target: "self",
     turns: 1,
     minRarity: "L",
-    desc: "本回合敌方单体攻击与 Down 判定强制指向自己，并挂上 2 回合【荆棘】反伤",
+    desc: "本回合开启【替死/掩护】，代队友承受敌方单体攻击与 Down 判定，并挂上 2 回合 40% INT【荆棘】反伤",
   }),
   bulwark_guard: S({
     id: "bulwark_guard",

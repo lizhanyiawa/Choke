@@ -15,6 +15,7 @@ import { EXPANSION_TANK_SKILLS } from "./expansion-tank"
 import { EXPANSION_WARRIOR_SKILLS } from "./expansion-warrior"
 import { ZERO_COST_SKILLS } from "./zero-cost"
 import { ULTIMATE_SKILLS } from "./ultimates"
+import { M4_MECHANICS_SKILLS } from "./m4-mechanics"
 
 /** 拼接顺序就是技能表的顺序：抽技能按这个顺序过滤后取下标，不要随意调换 */
 export const SKILLS: Record<string, SkillDef> = {
@@ -34,4 +35,5 @@ export const SKILLS: Record<string, SkillDef> = {
   ...EXPANSION_WARRIOR_SKILLS,
   ...ZERO_COST_SKILLS,
   ...ULTIMATE_SKILLS,
+  ...M4_MECHANICS_SKILLS,
 }

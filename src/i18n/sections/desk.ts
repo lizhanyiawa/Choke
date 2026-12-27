@@ -1685,6 +1685,10 @@ export const desk = {
     zh: "突破中…",
     en: "Breaking through…",
   },
+  "desk.cards.levelingUp": {
+    zh: "升级中…",
+    en: "Leveling up…",
+  },
   "desk.cards.breakthroughCost": {
     zh: "突破升级（{btCoins} 金币）",
     en: "Break through ({btCoins} coins)",
@@ -3521,6 +3525,22 @@ export const desk = {
   "desk.battle.apCap": {
     zh: "AP 上限",
     en: "AP cap",
+  },
+  "desk.battle.swapUnlock": {
+    zh: "主动换人",
+    en: "Active swap",
+  },
+  "desk.battle.swapTurnLabel": {
+    zh: "第 {turn} 回合",
+    en: "Turn {turn}",
+  },
+  "desk.battle.swapFreeLabel": {
+    zh: "全回合",
+    en: "Any turn",
+  },
+  "desk.battle.swapTierCost": {
+    zh: "{label}解锁 · 选这档共 {costOf} 点",
+    en: "{label} unlock · {costOf} points for this tier",
   },
   "desk.battle.rarityLimit": {
     zh: "稀有度权限",

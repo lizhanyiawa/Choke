@@ -711,6 +711,7 @@ function FlatShell({
         key={`tutorial:${user.id}`}
         userId={user.id}
         onboarded={!!user.onboarded}
+        starterPackCount={packs ? (packs.starter ?? 0) : undefined}
       />
     </FlatContext.Provider>
   )

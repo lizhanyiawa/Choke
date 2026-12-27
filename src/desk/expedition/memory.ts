@@ -1,9 +1,10 @@
 import {
   BASE_SLOTS,
-  FREE_MAX_RARITY,
-  GATED_RARITIES,
+  DEFAULT_SWAP_UNLOCK_TURN,
   MAX_SLOTS,
+  SWAP_TIERS,
   allocationCost,
+  swapUnlockTurnOf,
   type ExpeditionAllocation,
 } from "@choke/shared/expedition-points"
 import type { ExpeditionView } from "@choke/shared/expedition/view"
@@ -93,9 +94,9 @@ export function savePrep(userId: string, memory: PrepMemory) {
   writeJson(`${PREP_PREFIX}${userId}`, memory)
 }
 
-/** 这张地图默认的点数分配：基础卡槽、基础 AP、免费稀有度 */
+/** 这张地图默认的点数分配：基础卡槽、基础 AP、默认第 8 回合解锁主动换人 */
 export function defaultAllocation(deckSize: number): ExpeditionAllocation {
-  return { slots: Math.min(BASE_SLOTS, deckSize), apUpgrade: false, maxRarity: FREE_MAX_RARITY }
+  return { slots: Math.min(BASE_SLOTS, deckSize), apUpgrade: false, swapUnlockTurn: DEFAULT_SWAP_UNLOCK_TURN }
 }
 
 /**
@@ -113,11 +114,12 @@ export function restorePrep(
   if (!saved) return { cardIds: makeCardSlots(deckSize), allocation: fallback }
   const maxSlots = Math.min(MAX_SLOTS, deckSize)
   const minSlots = Math.min(BASE_SLOTS, maxSlots)
-  const { slots, apUpgrade, maxRarity } = saved.allocation
+  const { slots, apUpgrade } = saved.allocation
+  const swapTurn = swapUnlockTurnOf(saved.allocation)
   const fitted: ExpeditionAllocation = {
     slots: Number.isInteger(slots) ? Math.min(maxSlots, Math.max(minSlots, slots)) : fallback.slots,
     apUpgrade: apUpgrade === true,
-    maxRarity: [FREE_MAX_RARITY, ...GATED_RARITIES].includes(maxRarity) ? maxRarity : FREE_MAX_RARITY,
+    swapUnlockTurn: SWAP_TIERS.some((t) => t.turn === swapTurn) ? swapTurn : DEFAULT_SWAP_UNLOCK_TURN,
   }
   const allocation = allocationCost(fitted) <= points ? fitted : fallback
   const seen = new Set<number>()

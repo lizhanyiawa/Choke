@@ -84,7 +84,7 @@ const call = async (userId: string | null, method: "GET" | "POST", url: string, 
 
 // ---------- 造数据 ----------
 
-const FULL = { slots: 4, apUpgrade: true, maxRarity: "Prismatic" }
+const FULL = { slots: 4, apUpgrade: true, swapUnlockTurn: 1 }
 
 const STRONG = [
   { id: "ex-tank", rarity: "Mythic", job: "tank", skills: ["warden_stun", "warden_bash", "warden_hold"] },
@@ -243,13 +243,10 @@ await test("开始出征：数量、重复、别人的卡、权限都在服务�
   assert.equal(res.status, 400, "别人的卡")
   res = await start(me.id, "no-such-map", me.ids)
   assert.equal(res.status, 404)
-  res = await start(me.id, "test-trial", me.ids, { slots: 4, apUpgrade: false, maxRarity: "E" })
-  assert.equal(res.status, 400, "带了 Mythic 却没点稀有度")
-  assert.match(res.body.error.message, /稀有度/)
-  res = await start(me.id, "test-trial", me.ids, { slots: 9, apUpgrade: true, maxRarity: "Prismatic" })
+  res = await start(me.id, "test-trial", me.ids, { slots: 4, apUpgrade: false, swapUnlockTurn: 3 })
+  assert.equal(res.status, 400, "非法换人回合")
+  res = await start(me.id, "test-trial", me.ids, { slots: 9, apUpgrade: true, swapUnlockTurn: 1 })
   assert.equal(res.status, 400, "点数超出")
-  res = await start(me.id, "test-trial", me.ids, { slots: 4, apUpgrade: false, maxRarity: "Mythic" })
-  assert.equal(res.status, 400, "只点到 Mythic，带 Prismatic 卡不行")
   res = await call(null, "POST", base(me.id), { mapId: "test-trial", cardIds: me.ids, allocation: FULL })
   assert.equal(res.status, 401)
   res = await call(other.id, "POST", base(me.id), { mapId: "test-trial", cardIds: me.ids, allocation: FULL })
@@ -272,7 +269,7 @@ await test("开始出征：不依赖主卡组，只要卡在卡册里就能出�
 
 await test("等级不够点数：服务端按玩家等级算，不信前端", async () => {
   const me = await newPlayer({ playerLevel: 5 })
-  const res = await start(me.id, "test-trial", me.ids, FULL)
+  const res = await start(me.id, "test-trial", me.ids, { slots: 7, apUpgrade: true, swapUnlockTurn: 1 })
   assert.equal(res.status, 400)
   assert.equal(await current(me.id), null)
 })
@@ -506,16 +503,18 @@ await test("篡改操作被拒：形状不对、技能不存在、条数对不�
   const lineup = await must(pickLineup(me.id, strongIds(me.ids)))
   assert.equal(lineup.battle?.status, "fighting")
 
+  // 先执行 1 步实际操作，再验证开打后不能换阵容
+  await must(uploadActions(me.id, 0, [{ type: "defend" }]))
   res = await pickLineup(me.id, weakIds(me.ids))
   assert.equal(res.status, 400, "开打后不能换阵容")
-  res = await uploadActions(me.id, 0, [{ type: "cheat" }])
+  res = await uploadActions(me.id, 1, [{ type: "cheat" }])
   assert.equal(res.status, 400, "形状不对")
-  res = await uploadActions(me.id, 0, [{ type: "skill", card: 0, skill: "no-such-skill" }])
+  res = await uploadActions(me.id, 1, [{ type: "skill", card: 0, skill: "no-such-skill" }])
   assert.equal(res.status, 400, "技能不存在")
   assert.equal(res.body.error.code, "invalid_action")
   res = await uploadActions(me.id, 3, [{ type: "endTurn" }])
   assert.equal(res.status, 409, "条数对不上")
-  assert.equal((await current(me.id))!.battle!.actions.length, 0, "被拒的操作一条都没存")
+  assert.equal((await current(me.id))!.battle!.actions.length, 1, "被拒的操作一条都没存")
 })
 
 await test("战败：同种子重试，次数只记统计；通关照常；战败也记图鉴", async () => {

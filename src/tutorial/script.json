@@ -79,14 +79,7 @@
       ]
     },
     "album": {
-      "target": {
-        "desktop": "album-entry",
-        "panel": [
-          "album-grid",
-          "hud-close"
-        ]
-      },
-      "advanceOn": "click",
+      "advanceOn": "continue",
       "lines": [
         {
           "mood": "idle",
@@ -350,7 +343,8 @@
         "flat": [
           "expedition-prologue-go",
           "expedition-prologue",
-          "flat-expedition-entry"
+          "flat-expedition-entry",
+          "flat-nav-orb"
         ]
       },
       "lines": [

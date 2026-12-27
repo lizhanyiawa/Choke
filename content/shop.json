@@ -67,7 +67,7 @@
   },
   "shard-box-high": {
     "name": "高阶碎片赌箱",
-    "summary": "消耗 EPIC 碎片与金币博取高稀有度碎片，保底 4 片 LEGENDARY 碎片，最高可出 PRISMATIC 碎片",
+    "summary": "消耗 EPIC 碎片与金币博取高稀有度碎片，保底 4 片 LEGENDARY 或更高品质碎片，最高可出 PRISMATIC 碎片",
     "section": "gamble",
     "period": "weekly",
     "limit": 3,
@@ -124,7 +124,7 @@
   },
   "shard-l-pity": {
     "name": "限量 LEGENDARY 碎片包",
-    "summary": "每周定额换取 2 片 LEGENDARY 碎片（周限 2 次），稳定补齐突破与洗技能缺口",
+    "summary": "每周定额换取 2 片 LEGENDARY 碎片（周限 2 次），稳定补齐升命座与洗技能缺口",
     "section": "pity",
     "period": "weekly",
     "limit": 2,

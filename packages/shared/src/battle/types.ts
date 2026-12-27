@@ -11,6 +11,7 @@ import { evaluateSkillKit, type SkillKitEvaluation } from "./skill-score"
 
 export const MAX_SUPPORT_SLOTS = 7
 
+export type AttackType = "melee" | "ranged" | "magic"
 export type CardTrigger = "boost" | "critical_art" | "double_cast"
 
 export interface BattleStats {
@@ -43,6 +44,9 @@ export const STATUS_IDS = [
   "armor_break",
   "stun",
   "sleep",
+  "petrify",
+  "paralyze",
+  "blind",
   "heal_block",
   "weaken",
   "slow",
@@ -65,6 +69,8 @@ export interface StatusEffect {
   turns: number
   stacks?: number
   isDebuff?: boolean
+  /** DOT 伤害的施法者面板上限（防低级工具人百分比逃课） */
+  capDamage?: number
 }
 
 export interface BattleCard {
@@ -95,8 +101,10 @@ export interface BattleCard {
   accumulatedUses: Record<string, number>
   /** 单卡附着状态（荆棘 / 沉默 / 眩晕 / 混乱 / 魅惑 / 迟缓） */
   statuses: StatusEffect[]
-  /** 本回合是否开启嘲讽 */
+  /** 本回合是否开启替死/掩护（原嘲讽字段，保持序列化兼容） */
   taunt: boolean
+  /** 本场战斗是否已主动退场（退场锁定：不可再被换回场上） */
+  swappedOut?: boolean
   /** 本回合初掷出的特殊触发（Boost 1.5× / 必杀 3.0× / 连击 ×2） */
   trigger: CardTrigger | null
   /** 装备的 MOD 芯片效果；没有装备时不存在，战斗行为与未装备时完全一致 */
@@ -186,7 +194,15 @@ export const SUPPORT_KINDS = [
   "regen",
   "ward",
   "suppression",
+  "strategist",
+  "poison_boost",
+  "assemble",
+  "stacking",
 ] as const
+
+/** 强度 2 专精拆解锁标签：破甲 / 破魔 / 破阵 */
+export const SUPPORT_LOCK_TAGS = ["armor_break", "magic_break", "formation_break"] as const
+export type SupportLockTag = (typeof SUPPORT_LOCK_TAGS)[number]
 
 export interface SideSupportUnit {
   id: string
@@ -221,8 +237,13 @@ export interface SideSupportUnit {
   maxStacks?: number
   /** 硬壳支援：单段伤害低于此值只算 100；不能被拆除，也不受禁援影响 */
   threshold?: number
-  /** 支援强度 1~3（默认 1）：拆除来源的 breakTier ≥ 强度才拆得动 */
+  /** 支援强度 1~3（默认 1）：1 任意拆，2 需 breakTier≥2 且匹配 lockTag，3 不可拆 */
   tier?: number
+  /** 强度 2 带锁支援的专精标签（必须带对应 breakTags 才能拆） */
+  lockTag?: SupportLockTag
+  /** 组装支援：当前已组装层数与所需层数 */
+  assembleProgress?: number
+  assembleNeed?: number
   /** 剩余持续回合数：从生成回合的下一回合起算，每个敌方回合结束 -1，归零即褪除（防御为 1） */
   turns?: number
   /** 永久标签（敌方特质：硬壳、荆棘、常驻装甲、蓄力）：不参与回合倒计时 */
@@ -237,8 +258,8 @@ export interface SideSupportUnit {
 export const ENEMY_TIERS = ["normal", "elite", "boss"] as const
 export type EnemyTier = (typeof ENEMY_TIERS)[number]
 
-/** 敌人特性：引擎据此套用规则（如灵体受物理 +20%），不再按敌人 id 判断 */
-export const ENEMY_TRAITS = ["spirit"] as const
+/** 敌人特性/流派标签：引擎据此套用规则（如灵体受物理 +20%、浮空克近战、群体/单体/机械特攻） */
+export const ENEMY_TRAITS = ["spirit", "air", "swarm", "solo", "auto"] as const
 export type EnemyTrait = (typeof ENEMY_TRAITS)[number]
 
 export interface Enemy {
@@ -275,6 +296,8 @@ export interface Enemy {
   hardControl: "sleep" | "stun" | null
   /** 本场已被硬控次数（精英/BOSS 上限 2 次） */
   hardControlCount: number
+  /** 本场已被施加诅咒次数（每次引爆倒计时递增 +1 回合） */
+  curseAppliedCount?: number
   buff: number
   /** 本场各招式已使用次数 */
   moveUses?: Record<string, number>
@@ -423,6 +446,10 @@ export interface BattleState {
   hasActedThisTurn: boolean
   /** 换人冷却回合数 */
   swapCooldown: number
+  /** 是否解锁全回合主动换人（未开启时按 swapUnlockTurn 或第 8 回合解锁换人） */
+  freeSwap?: boolean
+  /** 主动换人解锁回合（默认 8；可通过远征点数降为 5 或 1） */
+  swapUnlockTurn?: number
   /** 芯片的全队运行状态；没有装备芯片的战斗不创建，快照与以前完全一致 */
   modRuntime?: ModRuntime
   /** 银 S 收藏家等特质留给下回合的全队初始 Combo */
@@ -456,6 +483,8 @@ export interface BattleState {
   fleeTriggered?: boolean
   fleeTurnsLeft?: number
   enemyFled?: boolean
+  /** 本场战斗击杀敌人时的最大溢出伤害占敌方最大生命比例（0.25 = 25%） */
+  maxOverkillRatio?: number
 }
 
 /** 等级成长倍率：1~40 级每级 +0.06，40~60 级每级 +0.08，60~80 级每级 +0.12（80 级 = 7.34） */

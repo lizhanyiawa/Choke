@@ -508,7 +508,7 @@ export interface ExpeditionSnapshotRecord {
   flags: string[]
   hpRatio: number
   threat: number
-  drops: { node: string; reward: Reward }[]
+  drops: { node: string; reward: Reward; lootMult?: number }[]
   battles: ExpeditionSnapshotBattleRecord[]
   savedAt: string
 }
@@ -531,7 +531,7 @@ export const expeditions = pgTable(
     hpRatio: doublePrecision("hp_ratio").notNull().default(1),
     /** 威胁值：只在走进带威胁的格子、做事件选择时变；档位由它和地图的阈值算出，战斗中不变 */
     threat: integer("threat").notNull().default(0),
-    drops: jsonb("drops").$type<{ node: string; reward: Reward }[]>().notNull().default(sql`'[]'::jsonb`),
+    drops: jsonb("drops").$type<{ node: string; reward: Reward; lootMult?: number }[]>().notNull().default(sql`'[]'::jsonb`),
     snapshots: jsonb("snapshots").$type<ExpeditionSnapshotRecord[]>().notNull().default(sql`'[]'::jsonb`),
     /** 已弃用：体力系统已取消，列保留不用，日后统一清 */
     staminaCost: integer("stamina_cost").notNull().default(0),
@@ -630,6 +630,8 @@ export const mapClears = pgTable(
     bestStars: integer("best_stars").notNull().default(0),
     /** 通关目标最多一次达成几个（地图没写目标就一直是 0） */
     bestObjectives: integer("best_objectives").notNull().default(0),
+    /** 主线历史最高领奖掉落倍率（用于高威胁度再次通关时补全差额，0 表示未领过） */
+    bestLootMult: doublePrecision("best_loot_mult").notNull().default(0),
     clears: integer("clears").notNull().default(0),
     firstClearedAt: timestamp("first_cleared_at", { withTimezone: true }).defaultNow().notNull(),
     lastClearedAt: timestamp("last_cleared_at", { withTimezone: true }).defaultNow().notNull(),
@@ -645,6 +647,8 @@ export const expeditionNodeStars = pgTable(
     mapId: text("map_id").notNull(),
     nodeId: text("node_id").notNull(),
     claimedMask: integer("claimed_mask").notNull().default(0),
+    /** 该节点历史最高领奖掉落倍率（用于主线高威胁度重打补全差额） */
+    bestLootMult: doublePrecision("best_loot_mult").notNull().default(0),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [primaryKey({ columns: [table.userId, table.mapId, table.nodeId] })],

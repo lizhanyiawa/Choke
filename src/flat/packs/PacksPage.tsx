@@ -529,6 +529,7 @@ export function PacksPage() {
                 {count >= MULTI_OPEN && (
                   <button
                     type="button"
+                    data-tutorial-id="packs-open-multi"
                     className="hud-btn hud-btn--block"
                     disabled={busy !== null}
                     data-telemetry="pack.open_multi"

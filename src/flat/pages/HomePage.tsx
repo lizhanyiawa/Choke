@@ -464,7 +464,11 @@ export function HomePage() {
         {/* 右侧 38%：行动中控台 */}
         <aside className="arc-console" aria-label={t("home.console")}>
           {/* 1. 最上面：开包抽卡（长方形主按钮） */}
-          <Link className="arc-banner-btn arc-banner-btn--main" to={FLAT_ROUTES.packs}>
+          <Link
+            className="arc-banner-btn arc-banner-btn--main"
+            to={FLAT_ROUTES.packs}
+            data-tutorial-id="flat-packs-entry"
+          >
             <div className="arc-banner-btn__copy">
               <span className="arc-banner-btn__sub">
                 {packs === null

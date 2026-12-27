@@ -55,6 +55,33 @@ await test("主线星级去重：已领星档和重复通关仅保留经验，�
   assert.equal(secondRun.coins ?? 0, 0)
   assert.equal(secondRun.expPool, 1500)
   assert.deepEqual(secondRun.packs, [{ pool: "prism", count: 1 }])
+
+  // 三周目用更高威胁度（1.55x）重打：fixed 金币与卡包补全差额（100->155 补 55；1->2 补 1），经验按 1.55x 全额给
+  const higherThreatRun = rollRewardTable(SAMPLE_TABLE, {
+    seed: "s1",
+    stream: "n1",
+    stars: 3,
+    lootMult: 1.55,
+    prevLootMult: 1,
+    claimedStarMask: 0b111,
+    repeatMainRun: true,
+  })
+  assert.equal(higherThreatRun.coins, 55)
+  assert.deepEqual(higherThreatRun.packs, [{ pool: "normal", count: 1 }])
+  assert.equal(higherThreatRun.expPool, Math.round(500 * 1.55) + 200 + 300 + 500)
+
+  // 同等威胁度（1.55x）再刷：不再补发任何金币与卡包，只留经验
+  const sameThreatAgain = rollRewardTable(SAMPLE_TABLE, {
+    seed: "s1",
+    stream: "n1",
+    stars: 3,
+    lootMult: 1.55,
+    prevLootMult: 1.55,
+    claimedStarMask: 0b111,
+    repeatMainRun: true,
+  })
+  assert.equal(sameThreatAgain.coins ?? 0, 0)
+  assert.equal(sameThreatAgain.packs?.length ?? 0, 0)
 })
 
 await test("3 槽位快照存档/读档 + 战斗中禁存 + 胜后重打回滚", async () => {
@@ -86,7 +113,7 @@ await test("3 槽位快照存档/读档 + 战斗中禁存 + 胜后重打回滚",
   const view0 = await startExpedition(userId, {
     mapId,
     cardIds,
-    allocation: { slots: 4, apUpgrade: false, maxRarity: "E" },
+    allocation: { slots: 4, apUpgrade: false, swapUnlockTurn: 8 },
   })
 
   // 在起点存槽位 1

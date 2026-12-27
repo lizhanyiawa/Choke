@@ -15,6 +15,7 @@ import {
   apMaxOf,
   firstDisallowedCard,
   MAX_SLOTS,
+  swapUnlockTurnOf,
   type ExpeditionAllocation,
 } from "@choke/shared/expedition-points"
 import {
@@ -282,9 +283,18 @@ async function isRepeatMainClear(tx: Tx, userId: string, mapId: string, kind: Ma
   return (row?.clears ?? 0) > 0
 }
 
-async function claimedNodeStarMask(tx: Tx, userId: string, mapId: string, nodeId: string): Promise<number> {
+async function nodeRewardProgress(
+  tx: Tx,
+  userId: string,
+  mapId: string,
+  nodeId: string,
+  clearedBefore: boolean,
+): Promise<{ claimedStarMask: number; prevLootMult: number }> {
   const [row] = await tx
-    .select({ claimedMask: expeditionNodeStars.claimedMask })
+    .select({
+      claimedMask: expeditionNodeStars.claimedMask,
+      bestLootMult: expeditionNodeStars.bestLootMult,
+    })
     .from(expeditionNodeStars)
     .where(
       and(
@@ -294,7 +304,11 @@ async function claimedNodeStarMask(tx: Tx, userId: string, mapId: string, nodeId
       ),
     )
     .limit(1)
-  return row?.claimedMask ?? 0
+  const claimedStarMask = row?.claimedMask ?? 0
+  const rawMult = row?.bestLootMult ?? 0
+  // 兼容老账号：此前已通关过该主线图但尚未记录节点 bestLootMult 的，按至少 1x 领过兜底
+  const prevLootMult = rawMult > 0 ? rawMult : claimedStarMask > 0 || clearedBefore ? 1 : 0
+  return { claimedStarMask, prevLootMult }
 }
 
 async function buildView(exec: Exec, exp: ExpRow): Promise<ExpeditionView> {
@@ -455,6 +469,18 @@ export async function startExpedition(userId: string, input: StartInput, now = D
     if (rows.length !== ids.length) throw new TxAbort(400, "bad_pool", "有卡不在你的卡册里")
 
     const byId = new Map(rows.map((row) => [row.owned.id, row]))
+    // 未首通且章节配置了等级同步上限时，仅在进场快照里压低计算等级，不改动玩家卡库真实等级
+    let levelSyncCap: number | null = null
+    if (rawMap.levelSyncCap !== undefined) {
+      const [cleared] = await tx
+        .select({ clears: mapClears.clears })
+        .from(mapClears)
+        .where(and(eq(mapClears.userId, userId), eq(mapClears.mapId, input.mapId)))
+        .limit(1)
+      if (!cleared || cleared.clears <= 0) {
+        levelSyncCap = rawMap.levelSyncCap
+      }
+    }
     // 出征时把装备的芯片一起冻结进快照，途中换芯片不影响这次远征的战报
     const chipsByCard = await loadEquippedChips(tx, ids)
     const hasHero = rows.some((r) => r.card.cardType === CARD_TYPES.hero || isHeroCardId(r.card.id))
@@ -464,12 +490,13 @@ export async function startExpedition(userId: string, input: StartInput, now = D
       const chips = chipsByCard.get(userCardId) ?? []
       const trait = resolveEffectiveTrait(card, owned)
       const isHero = card.cardType === CARD_TYPES.hero || isHeroCardId(card.id)
+      const effectiveLevel = levelSyncCap !== null ? Math.min(owned.level, levelSyncCap) : owned.level
       return {
         userCardId,
         exp: owned.exp,
         chips,
         face: faceFromDef(cardDefOf(card), {
-          level: owned.level,
+          level: effectiveLevel,
           constellation: owned.constellation,
           subJob: owned.subJob,
           foil: owned.foil,
@@ -586,13 +613,18 @@ async function enterNode(tx: Tx, exp: ExpRow, nodeId: string): Promise<void> {
       const table = rewardTable(node.rewards)
       if (table) {
         const repeatMainRun = await isRepeatMainClear(tx, exp.userId, exp.mapId, exp.map.kind)
+        const prevLootMult =
+          exp.map.kind === "main"
+            ? (await nodeRewardProgress(tx, exp.userId, exp.mapId, nodeId, repeatMainRun)).prevLootMult
+            : 0
         const reward = rollRewardTable(table, {
           seed: exp.seed,
           stream: `treasure-${nodeId}`,
           lootMult: status.lootMult,
+          prevLootMult,
           repeatMainRun,
         })
-        if (!isRewardEmpty(reward)) set.drops = [...exp.drops, { node: nodeId, reward }]
+        if (!isRewardEmpty(reward)) set.drops = [...exp.drops, { node: nodeId, reward, lootMult: status.lootMult }]
       }
       set.nodeDone = true
       break
@@ -711,6 +743,7 @@ function replayInput(exp: ExpRow, battle: BattleRow): ReplayInput {
     seed: battle.seed,
     apMax: battle.apMax,
     hpRatio: battle.hpRatioStart,
+    swapUnlockTurn: swapUnlockTurnOf(exp.allocation),
   }
 }
 
@@ -820,15 +853,19 @@ export async function appendActions(
         const node = exp.map.nodes[exp.position]
         const table = isFightNode(node) ? rewardTable(node.rewards) : undefined
         const repeatMainRun = exp.map.kind === "main" && (await isRepeatMainClear(tx, userId, exp.mapId, exp.map.kind))
-        const claimedStarMask =
-          exp.map.kind === "main" ? await claimedNodeStarMask(tx, userId, exp.mapId, exp.position) : 0
+        const progress =
+          exp.map.kind === "main"
+            ? await nodeRewardProgress(tx, userId, exp.mapId, exp.position, repeatMainRun)
+            : { claimedStarMask: 0, prevLootMult: 0 }
+        const curLootMult = lootMultOf(exp)
         const reward = table
           ? rollRewardTable(table, {
               seed: exp.seed,
               stream: `loot-${exp.position}`,
               stars,
-              lootMult: lootMultOf(exp),
-              claimedStarMask,
+              lootMult: curLootMult,
+              claimedStarMask: progress.claimedStarMask,
+              prevLootMult: progress.prevLootMult,
               repeatMainRun,
             })
           : undefined
@@ -839,7 +876,7 @@ export async function appendActions(
             hpRatio: Math.min(1, Math.max(0, state.teamHp / state.teamHpMax)),
             drops:
               reward && !isRewardEmpty(reward)
-                ? [...exp.drops.filter((d) => d.node !== exp.position), { node: exp.position, reward }]
+                ? [...exp.drops.filter((d) => d.node !== exp.position), { node: exp.position, reward, lootMult: curLootMult }]
                 : exp.drops.filter((d) => d.node !== exp.position),
             updatedAt: new Date(),
           })
@@ -1006,11 +1043,12 @@ async function finalize(tx: Tx, exp: ExpRow, end: ExpeditionEnd, now: number): P
       const table = rewardTable(exp.map.rewards)
       if (table) {
         const [before] = await tx
-          .select({ clears: mapClears.clears })
+          .select({ clears: mapClears.clears, bestLootMult: mapClears.bestLootMult })
           .from(mapClears)
           .where(and(eq(mapClears.userId, exp.userId), eq(mapClears.mapId, exp.mapId)))
           .limit(1)
         const firstClear = !before || before.clears === 0
+        const prevClearMult = exp.map.kind === "main" && !firstClear ? Math.max(1, before.bestLootMult) : 0
         parts.push(
           rollRewardTable(table, {
             seed: exp.seed,
@@ -1018,6 +1056,7 @@ async function finalize(tx: Tx, exp: ExpRow, end: ExpeditionEnd, now: number): P
             stars: clearTier,
             firstClear,
             lootMult: status.lootMult,
+            prevLootMult: prevClearMult,
             repeatMainRun: exp.map.kind === "main" && !firstClear,
           }),
         )
@@ -1027,22 +1066,40 @@ async function finalize(tx: Tx, exp: ExpRow, end: ExpeditionEnd, now: number): P
 
     if (exp.map.kind === "main") {
       const nowDate = new Date(now)
+      const nodeUpdates = new Map<string, { mask: number; lootMult: number }>()
+      for (const drop of exp.drops) {
+        const prev = nodeUpdates.get(drop.node)
+        nodeUpdates.set(drop.node, {
+          mask: prev?.mask ?? 0,
+          lootMult: Math.max(prev?.lootMult ?? 0, drop.lootMult ?? 1),
+        })
+      }
       for (const b of battles) {
-        if (b.status !== "won" || !b.stars || b.stars <= 0) continue
-        const newMask = (1 << Math.min(3, b.stars)) - 1
+        if (b.status !== "won") continue
+        const newMask = b.stars && b.stars > 0 ? (1 << Math.min(3, b.stars)) - 1 : 0
+        const prev = nodeUpdates.get(b.nodeId)
+        nodeUpdates.set(b.nodeId, {
+          mask: (prev?.mask ?? 0) | newMask,
+          lootMult: Math.max(prev?.lootMult ?? 0, 1),
+        })
+      }
+      for (const [nodeId, info] of nodeUpdates) {
+        if (info.mask === 0 && info.lootMult === 0) continue
         await tx
           .insert(expeditionNodeStars)
           .values({
             userId: exp.userId,
             mapId: exp.mapId,
-            nodeId: b.nodeId,
-            claimedMask: newMask,
+            nodeId,
+            claimedMask: info.mask,
+            bestLootMult: info.lootMult,
             updatedAt: nowDate,
           })
           .onConflictDoUpdate({
             target: [expeditionNodeStars.userId, expeditionNodeStars.mapId, expeditionNodeStars.nodeId],
             set: {
-              claimedMask: sql`${expeditionNodeStars.claimedMask} | ${newMask}`,
+              claimedMask: sql`${expeditionNodeStars.claimedMask} | ${info.mask}`,
+              bestLootMult: sql`GREATEST(${expeditionNodeStars.bestLootMult}, ${info.lootMult})`,
               updatedAt: nowDate,
             },
           })
@@ -1099,6 +1156,7 @@ async function finalize(tx: Tx, exp: ExpRow, end: ExpeditionEnd, now: number): P
         .set({
           bestStars: Math.max(row.bestStars, stars),
           bestObjectives: Math.max(row.bestObjectives, objectivesMet),
+          bestLootMult: Math.max(row.bestLootMult, status.lootMult),
           clears: row.clears + 1,
           lastClearedAt: date,
         })
@@ -1109,6 +1167,7 @@ async function finalize(tx: Tx, exp: ExpRow, end: ExpeditionEnd, now: number): P
         mapId: exp.mapId,
         bestStars: stars,
         bestObjectives: objectivesMet,
+        bestLootMult: status.lootMult,
         clears: 1,
         firstClearedAt: date,
         lastClearedAt: date,
@@ -1224,6 +1283,8 @@ export interface MapListing {
   deckSize: number
   /** 这张图最多上场几张；不写按远征点数上限 7 */
   maxSlots: number
+  /** 未首通时的进场等级同步上限；无限制或已首通则为 null */
+  levelSyncCap: number | null
   fights: number
   maxStars: number
   /** 现在开始的话，这次出征什么时候结束；离换图不足一小时前端要提示 */
@@ -1344,6 +1405,7 @@ export async function listMaps(userId: string, now = Date.now()): Promise<MapLis
         ? `先通关《${WORLD_CONTENT.maps[map.after]?.name ?? map.after}》`
         : null
     const meta = summarizeMapMeta(map)
+    const clears = byMap.get(id)?.clears ?? 0
     return {
       id,
       kind: map.kind,
@@ -1351,12 +1413,13 @@ export async function listMaps(userId: string, now = Date.now()): Promise<MapLis
       summary: map.summary,
       deckSize: map.deckSize,
       maxSlots: map.maxSlots ?? MAX_SLOTS,
+      levelSyncCap: map.levelSyncCap !== undefined && clears <= 0 ? map.levelSyncCap : null,
       fights: countMapFights(map),
       maxStars: maxMapStars(map),
       endsAt: new Date(expiryOf(map, now)).toISOString(),
       startable: reason === null && chapterLock === null,
       lockedReason: feature && reason ? lockMessage(feature, reason) : chapterLock,
-      clears: byMap.get(id)?.clears ?? 0,
+      clears,
       bestStars: byMap.get(id)?.bestStars ?? 0,
       objectiveCount: map.objectives?.length ?? 0,
       bestObjectives: byMap.get(id)?.bestObjectives ?? 0,

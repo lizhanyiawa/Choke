@@ -4,7 +4,7 @@ import { SKILLS } from "./skill-data"
 import type { SkillDef } from "./skill-data/types"
 
 export { SKILLS }
-export type { SkillKind, SkillCostTag, ExecuteCondition, SupportSpawnDef, SelfStatusDef, NumericEffectKey, SkillEffect, SkillDef } from "./skill-data/types"
+export type { AttackType, SkillKind, SkillCostTag, ExecuteCondition, SupportSpawnDef, SelfStatusDef, NumericEffectKey, SkillEffect, SkillDef } from "./skill-data/types"
 
 /** 大职业四维权重（四维合计 4.00） */
 export const JOB_STAT_WEIGHTS: Record<Job, { hp: number; atk: number; def: number; int: number }> = {
@@ -64,9 +64,10 @@ export function rollActiveCount(rarity: Rarity, random: () => number): number {
   return plans[plans.length - 1]!.actives
 }
 
-/** 这个技能能不能发给这个稀有度的卡 */
+/** 这个技能能不能发给这个稀有度的卡（E/R 及以下不发放 4 费及以上技能） */
 export function skillDealtTo(skill: SkillDef, rarity: Rarity): boolean {
   const at = RARITIES.indexOf(rarity)
+  if (skill.ap >= 4 && at <= RARITIES.indexOf("E")) return false
   return at >= RARITIES.indexOf(skill.minRarity ?? "C") && at <= RARITIES.indexOf(skill.maxRarity ?? "Prismatic")
 }
 

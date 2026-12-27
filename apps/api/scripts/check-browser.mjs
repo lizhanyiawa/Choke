@@ -127,7 +127,7 @@ try {
   }
 
   await run("", { mapId: "story-prologue", cardIds: owned.slice(0, 8).map(c => c.id),
-    allocation: { slots: 4, apUpgrade: false, maxRarity: "E" } })
+    allocation: { slots: 4, apUpgrade: false, swapUnlockTurn: 8 } })
   async function resume(path) {
     await page.goto(origin + path)
     await page.locator(".xp-hud-banner__cta").click()

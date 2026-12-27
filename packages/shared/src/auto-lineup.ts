@@ -1,3 +1,4 @@
+import type { AttackType } from "./battle/types"
 import { LINEUP_ORDER } from "./lineup"
 import { skillById } from "./skills"
 import type { Element, Job, Rarity } from "./types"
@@ -64,20 +65,35 @@ export interface RoleProfile {
   burst: number
   /** 主动攻击技覆盖的属性（去重） */
   attackElements: Element[]
+  /** 主动攻击技覆盖的攻击方式（近战 / 远程 / 法术，去重） */
+  attackTypes: AttackType[]
   /** 主动技能里的最低 AP 费用；全被动时为 null */
   minActiveAp: number | null
+  /** 是否有 0 AP 主动技（免费垫 Combo 润滑剂） */
+  hasZeroAp: boolean
   /** 是否有 1–2 AP 的低费主动技 */
   hasLowAp: boolean
   /** 是否有 >= 3 AP 的中高费主动技 */
   hasHighAp: boolean
-  /** 续航减伤：治疗、防御、嘲讽、被动回血，或者本身是坦克 */
+  /** 续航减伤：治疗、防御、替死/嘲讽、复活、次数盾、被动回血，或者本身是坦克 */
   sustain: boolean
-  /** 增益辅助：增益、回 AP、减益、控制、打断 */
+  /** 增益辅助：增益、回 AP、减益、控制、打断、驱散、净化、禁疗 */
   support: boolean
+  /** 能否拆除敌方侧面支援 */
+  hasDispel: boolean
+  /** 能否净化我方负面状态 */
+  hasCleanse: boolean
+  /** 能否施加禁疗 */
+  hasAntiRegen: boolean
+  /** 能否挂 DOT 持续伤害 */
+  hasDot: boolean
+  /** 能否引爆 DOT */
+  hasDetonate: boolean
 }
 
 const SUPPORT_KINDS = new Set(["buff", "ap", "debuff", "control", "interrupt"])
 const SUSTAIN_KINDS = new Set(["heal", "guard", "taunt"])
+const DOT_STATUSES = new Set(["poison", "burn", "bleed", "curse"])
 
 const profileCache = new Map<string, RoleProfile>()
 
@@ -96,11 +112,18 @@ function computeProfile(skillIds: readonly string[], job: Job | undefined): Role
   let attackSkills = 0
   let burst = 0
   let minActiveAp: number | null = null
+  let hasZeroAp = false
   let hasLowAp = false
   let hasHighAp = false
   let sustain = job === "tank"
   let support = false
+  let hasDispel = false
+  let hasCleanse = false
+  let hasAntiRegen = false
+  let hasDot = false
+  let hasDetonate = false
   const attackElements = new Set<Element>()
+  const attackTypes = new Set<AttackType>()
   for (const id of new Set(skillIds)) {
     const def = skillById(id)
     if (!def) continue
@@ -110,26 +133,51 @@ function computeProfile(skillIds: readonly string[], job: Job | undefined): Role
     }
     activeSkills += 1
     minActiveAp = minActiveAp === null ? def.ap : Math.min(minActiveAp, def.ap)
+    if (def.ap === 0) hasZeroAp = true
     if (def.ap <= 2) hasLowAp = true
     if (def.ap >= 3) hasHighAp = true
     if (def.kind === "damage" && (def.power ?? 0) > 0) {
       attackSkills += 1
       attackElements.add(def.element)
+      const atkType: AttackType =
+        def.attackType ?? (def.element !== "physical" && (job === "mage" || job === "support") ? "magic" : "melee")
+      attackTypes.add(atkType)
       burst = Math.max(burst, ((def.power ?? 0) * (def.hits ?? 1)) / Math.max(def.ap, 1))
     }
-    if (SUSTAIN_KINDS.has(def.kind)) sustain = true
-    if (SUPPORT_KINDS.has(def.kind)) support = true
+    if (
+      SUSTAIN_KINDS.has(def.kind) ||
+      Boolean(def.revive) ||
+      def.supportDef?.kind === "barrier" ||
+      def.supportDef?.kind === "armor"
+    ) {
+      sustain = true
+    }
+    if (SUPPORT_KINDS.has(def.kind) || def.cleanse || (def.clearEnemySupports ?? 0) > 0 || def.statusId === "heal_block") {
+      support = true
+    }
+    if ((def.clearEnemySupports ?? 0) > 0) hasDispel = true
+    if (def.cleanse) hasCleanse = true
+    if (def.statusId === "heal_block") hasAntiRegen = true
+    if (def.statusId && DOT_STATUSES.has(def.statusId)) hasDot = true
+    if (def.detonateDot) hasDetonate = true
   }
   return {
     activeSkills,
     attackSkills,
     burst,
     attackElements: [...attackElements],
+    attackTypes: [...attackTypes],
     minActiveAp,
+    hasZeroAp,
     hasLowAp,
     hasHighAp,
     sustain,
     support,
+    hasDispel,
+    hasCleanse,
+    hasAntiRegen,
+    hasDot,
+    hasDetonate,
   }
 }
 
@@ -150,6 +198,8 @@ export interface AutoOptions {
   fieldSize?: number
   /** 当前配置的 AP 上限，用于约束与平衡低/高费技能配比 */
   apCap?: number
+  /** 主动换人解锁回合（默认 8；>1 时首发更保守自洽，替补偏残局接力与兜底） */
+  swapUnlockTurn?: number
 }
 
 interface Entry {
@@ -174,13 +224,21 @@ function attackElementsOf(entries: readonly Entry[]): Set<Element> {
   return set
 }
 
+function attackTypesOf(entries: readonly Entry[]): Set<AttackType> {
+  const set = new Set<AttackType>()
+  for (const entry of entries) entry.profile.attackTypes.forEach((t) => set.add(t))
+  return set
+}
+
 /**
- * 上场阵容的评分：职责齐全远比单卡战力重要。
- * 主力输出 > 续航 > 辅助 > 属性覆盖 > 职业分散 > 战力；全被动的卡重罚，保证不会带一张只能站桩的卡出门。
+ * 上场阵容的评分：以“标准而保守、什么基础工具都有一点”为目标。
+ * 主力输出 > 续航 > 辅助 > 攻击类型覆盖（防纯近战卡浮空/物免） > 属性覆盖 > 职业分散 > 保底功能（0费/拆支援/净化/禁疗） > 战力；
+ * 全被动的卡重罚，保证不会带一张只能站桩的卡出门。
  */
-function fieldScore(field: readonly Entry[], apCap?: number): number {
+function fieldScore(field: readonly Entry[], apCap?: number, swapUnlockTurn = 8): number {
   let score = 0
   const profiles = field.map((entry) => entry.profile)
+  const lockedEarly = swapUnlockTurn > 1
   if (profiles.some((p) => p.burst >= BURST_EFFICIENCY)) score += 1000
   else if (profiles.some((p) => p.attackSkills > 0)) score += 500
   // 强力避免全被动卡上场（只有实在没主动卡时才会补位）
@@ -188,14 +246,29 @@ function fieldScore(field: readonly Entry[], apCap?: number): number {
   if (apCap !== undefined) {
     score -= profiles.filter((p) => p.minActiveAp !== null && p.minActiveAp > apCap).length * 1500
   }
-  if (profiles.some((p) => p.sustain)) score += 300
+  if (profiles.some((p) => p.sustain)) score += lockedEarly ? 360 : 300
   if (profiles.some((p) => p.support)) score += 200
   score += Math.min(profiles.filter((p) => p.attackSkills > 0).length, 2) * 100
+
+  // 攻击类型分散：至少兼顾近战与非近战（远程 / 法术），避免遇浮空或物免结界全员哑火
+  const atkTypes = attackTypesOf(field)
+  const hasNonMelee = atkTypes.has("ranged") || atkTypes.has("magic")
+  if (atkTypes.size >= 2 && hasNonMelee) score += lockedEarly ? 240 : 180
+  else if (hasNonMelee) score += 90
+  else if (atkTypes.has("melee") && field.length >= 2) score -= lockedEarly ? 180 : 90
+
   const covered = attackElementsOf(field).size
   score += Math.min(covered, MIN_ELEMENT_COVER) * 150 + Math.max(0, Math.min(covered, 6) - MIN_ELEMENT_COVER) * 30
   score += new Set(field.map((entry) => entry.card.job)).size * 40
 
-  // AP 费用曲线均衡：避免全 3-4 费卡手，也避免全 1-2 费缺爆发
+  // 标准保守功能兜底：有 0 费垫刀、有拆支援、有净化、有禁疗各给一次保底分；带引爆时鼓励配 DOT
+  if (profiles.some((p) => p.hasZeroAp)) score += 120
+  if (profiles.some((p) => p.hasDispel)) score += lockedEarly ? 140 : 90
+  if (profiles.some((p) => p.hasCleanse)) score += 90
+  if (profiles.some((p) => p.hasAntiRegen)) score += 70
+  if (profiles.some((p) => p.hasDetonate) && profiles.some((p) => p.hasDot)) score += 100
+
+  // AP 费用曲线均衡：避免全 3-4 费卡手，也避免全 1-2 费缺爆发；AP 上限 <= 6 时收紧纯高费卡数量
   const activeProfiles = profiles.filter((p) => p.activeSkills > 0)
   if (field.length >= 2 && activeProfiles.length >= 2) {
     const lowCount = activeProfiles.filter((p) => p.hasLowAp).length
@@ -204,7 +277,7 @@ function fieldScore(field: readonly Entry[], apCap?: number): number {
     if (lowCount === 0) score -= 220
     if ((apCap ?? 4) >= 3) {
       if (activeProfiles.some((p) => p.hasHighAp)) score += 120
-      const highOnlyCap = Math.ceil(field.length / 2)
+      const highOnlyCap = apCap !== undefined && apCap <= 6 ? 1 : Math.ceil(field.length / 2)
       if (highOnlyCount > highOnlyCap) score -= (highOnlyCount - highOnlyCap) * 90
     }
   }
@@ -213,13 +286,17 @@ function fieldScore(field: readonly Entry[], apCap?: number): number {
   return score
 }
 
-/** 替补的评分：补新属性、补缺的职业、不要全被动 */
-function benchScore(entry: Entry, team: readonly Entry[]): number {
+/** 替补的评分：补新属性、补缺的攻击方式与职业、备好第二位续航兜底（换人锁定时权重更高）、不要全被动 */
+function benchScore(entry: Entry, team: readonly Entry[], swapUnlockTurn = 8): number {
   const covered = attackElementsOf(team)
+  const coveredTypes = attackTypesOf(team)
   const gain = entry.profile.attackElements.filter((el) => !covered.has(el)).length
+  const typeGain = entry.profile.attackTypes.filter((t) => !coveredTypes.has(t)).length
   const sameJob = team.filter((member) => member.card.job === entry.card.job).length
-  let score = entry.rel * 60 + gain * 50
+  const teamSustainCount = team.filter((member) => member.profile.sustain).length
+  let score = entry.rel * 60 + gain * 50 + typeGain * 65
   score += sameJob === 0 ? 80 : sameJob === 1 ? 30 : 0
+  if (swapUnlockTurn > 1 && entry.profile.sustain && teamSustainCount < 2) score += 70
   if (entry.profile.activeSkills === 0) score -= 800
   return score
 }
@@ -240,18 +317,27 @@ function toEntries(cards: readonly AutoCard[], filter: AutoFilter): Entry[] {
   return entries
 }
 
-/** 给上场阵容挑候选：战力前 N，再加每种职责、每种属性各自最好的几张，避免角色卡被战力榜淹没 */
+/** 给上场阵容挑候选：战力前 N，再按职责/机制桶/攻击方式/属性各自保底捞几张，避免低星功能卡被战力榜淹没 */
 function candidatePool(ranked: readonly Entry[]): Entry[] {
   const pool = new Map<number, Entry>()
   const add = (entries: readonly Entry[]) => entries.forEach((entry) => pool.set(entry.card.key, entry))
   add(ranked.slice(0, 24))
   add(ranked.filter((e) => e.profile.activeSkills > 0).slice(0, 12))
+  add(ranked.filter((e) => e.profile.hasZeroAp).slice(0, 3))
   add(ranked.filter((e) => e.profile.hasLowAp).slice(0, 6))
   add(ranked.filter((e) => e.profile.hasHighAp).slice(0, 6))
   add(ranked.filter((e) => e.profile.burst >= BURST_EFFICIENCY).slice(0, 6))
   add(ranked.filter((e) => e.profile.attackSkills > 0).slice(0, 6))
   add(ranked.filter((e) => e.profile.sustain && e.profile.activeSkills > 0).slice(0, 6))
   add(ranked.filter((e) => e.profile.support).slice(0, 6))
+  add(ranked.filter((e) => e.profile.hasDispel).slice(0, 3))
+  add(ranked.filter((e) => e.profile.hasCleanse).slice(0, 3))
+  add(ranked.filter((e) => e.profile.hasAntiRegen).slice(0, 3))
+  add(ranked.filter((e) => e.profile.hasDot).slice(0, 3))
+  add(ranked.filter((e) => e.profile.hasDetonate).slice(0, 3))
+  for (const atkType of ["melee", "ranged", "magic"] as const) {
+    add(ranked.filter((e) => e.profile.attackTypes.includes(atkType)).slice(0, 3))
+  }
   for (const job of LINEUP_ORDER) add(ranked.filter((e) => e.card.job === job).slice(0, 3))
   for (const element of new Set(ranked.flatMap((e) => e.profile.attackElements))) {
     add(ranked.filter((e) => e.profile.attackElements.includes(element)).slice(0, 2))
@@ -264,16 +350,16 @@ function replaceAt<T>(list: readonly T[], index: number, item: T): T[] {
 }
 
 /** 从一个起始上场阵容出发，每轮做一次最划算的单卡替换，直到再换不涨分（结果固定） */
-function climb(start: Entry[], pool: readonly Entry[], apCap?: number): Entry[] {
+function climb(start: Entry[], pool: readonly Entry[], apCap?: number, swapUnlockTurn = 8): Entry[] {
   let field = [...start]
-  let score = fieldScore(field, apCap)
+  let score = fieldScore(field, apCap, swapUnlockTurn)
   for (let round = 0; round < 40; round++) {
     let best: { index: number; entry: Entry; score: number } | null = null
     for (let index = 0; index < field.length; index++) {
       for (const entry of pool) {
         if (field.some((member) => member.card.key === entry.card.key)) continue
         const next = replaceAt(field, index, entry)
-        const nextScore = fieldScore(next, apCap)
+        const nextScore = fieldScore(next, apCap, swapUnlockTurn)
         if (nextScore > score + 1e-9 && (!best || nextScore > best.score + 1e-9)) {
           best = { index, entry, score: nextScore }
         }
@@ -305,9 +391,10 @@ export function autoLineup(
 ): AutoPick[] {
   const ranked = toEntries(cards, filter)
   const fieldSize = Math.min(size, Math.max(0, options.fieldSize ?? DEFAULT_FIELD_SIZE), ranked.length)
+  const swapUnlockTurn = options.swapUnlockTurn ?? 8
   const pool = candidatePool(ranked)
 
-  const field = fieldSize > 0 ? climb(pool.slice(0, fieldSize), pool, options.apCap) : []
+  const field = fieldSize > 0 ? climb(pool.slice(0, fieldSize), pool, options.apCap, swapUnlockTurn) : []
   const taken = new Set(field.map((entry) => entry.card.key))
   const bench: Entry[] = []
   while (field.length + bench.length < size) {
@@ -316,7 +403,7 @@ export function autoLineup(
     let bestScore = -Infinity
     for (const entry of ranked.slice(0, 60)) {
       if (taken.has(entry.card.key)) continue
-      const score = benchScore(entry, team)
+      const score = benchScore(entry, team, swapUnlockTurn)
       if (score > bestScore + 1e-9) {
         best = entry
         bestScore = score
